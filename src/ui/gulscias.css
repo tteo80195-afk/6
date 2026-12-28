@@ -25,14 +25,14 @@
   .veil { padding: 8px; } .dialog { padding: 16px 20px; gap: 10px; }
 
   /* Tinklelis: laukas (f), eilutė po juo (s), žaidimų sąrašas (n), valdikliai (c); visa kita – žemiau, slenkant */
-  main:has(> .table, > .slot, > .stage, > .ring, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league) { display: grid; column-gap: 8px; grid-template: 'br br' auto 'q n' var(--qh, 0px) 'f n' calc(var(--nh) - var(--qh, 0px)) 'f c' calc(var(--auk) - var(--nh) - var(--eil)) 's c' var(--eil) / minmax(0, 1fr) var(--kol); }
+  main:has(> .table, > .slot, > .stage, > .ring, > .bracket, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league) { display: grid; column-gap: 8px; grid-template: 'br br' auto 'q n' var(--qh, 0px) 'f n' calc(var(--nh) - var(--qh, 0px)) 'f c' calc(var(--auk) - var(--nh) - var(--eil)) 's c' var(--eil) / minmax(0, 1fr) var(--kol); }
   main > *, main > :is(.slot, .play) > * { grid-column: 1 / -1; min-width: 0; }
-  main:has(> .table, > .slot, > .stage, > .ring, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league)::before { content: ''; grid-area: 1 / 1 / 6 / -1; pointer-events: none; } /* kiti blokai eina tik po žaidimo lauku */
+  main:has(> .table, > .slot, > .stage, > .ring, > .bracket, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league)::before { content: ''; grid-area: 1 / 1 / 6 / -1; pointer-events: none; } /* kiti blokai eina tik po žaidimo lauku */
   main > .onbreak { grid-area: br; margin-bottom: 6px; }
   main > :is(.table, .slot, .play, .opening, .league), main > .league > .centre { display: contents; }
-  main:has(> .table, > .slot, > .stage, > .ring, > .pot-stage, > .race, > .cup-start:not(.room-door)) > .games { grid-area: n; }
+  main:has(> .table, > .slot, > .stage, > .ring, > .bracket, > .pot-stage, > .race, > .cup-start:not(.room-door)) > .games { grid-area: n; }
   .games { position: relative; /* kad aktyvus žaidimas būtų nuslenkamas į juostos vidurį */ margin: 0 0 4px !important; padding: 0 !important; gap: 4px; justify-content: flex-start !important; align-items: start; } .games a { min-height: 44px !important; padding: 0 11px; font-size: 14px; display: flex; align-items: center; } .games a small { display: none; }
-  main .stage:not(.oak), main > :is(.ring, .pot-stage, .race, .cup-start:not(.room-door)), .stage.oak { grid-area: f; margin: 0; min-height: 0 !important; height: 100%; order: 0; }
+  main .stage:not(.oak), main > :is(.ring, .bracket, .pot-stage, .race, .cup-start:not(.room-door)), .stage.oak { grid-area: f; margin: 0; min-height: 0 !important; height: 100%; order: 0; }
   main > .table > .controls, main > .dock:not(.room-set), main > .slot > .dock, .play > .acts-bar { grid-area: c; position: static; margin: 0; padding: 8px 10px !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0 !important; display: flex !important; flex-flow: column nowrap !important; align-items: stretch !important; justify-content: flex-start; gap: 9px !important; }
   main > .table > .controls > *, main > .dock > *, main > .slot > .dock > * { flex: none !important; width: auto; min-width: 0 !important; margin: 0; }
   main > .table > .controls > .first { order: -1; padding: 0; } main > .dock > .first-tip, main > .slot > .dock > .first-tip { order: -2; } main > .dock > .btn.main, main > .slot > .dock > .btn:is(.main, .stop) { order: -1; min-height: 50px; }

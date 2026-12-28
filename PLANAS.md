@@ -34,6 +34,6 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] Pojūtis: po vieną svarbiausią momentą kiekviename kieme
 - [x] Strategijų laboratorija, Omaha, blackjack treniruoklis, automatų premijos, turnyrai keliais stalais
 - [x] Sveikata: priminimas ilsėtis, šiandien ir savaitė, limitas nepadidinamas 24 val.
-- [ ] Pokerio mokykla: 10 pamokų ir išmatuota nauda
-- [ ] Gulsčias telefonas ir planšetė
-- [ ] Nepriklausoma kritika kiekvienam kiemui, po 3 silpniausias vietas
+- [x] Pokerio mokykla: 10 pamokų ir išmatuota nauda
+- [x] Gulsčias telefonas ir planšetė
+- [x] Nepriklausoma kritika kiekvienam kiemui, po 3 silpniausias vietas

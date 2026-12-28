@@ -24,7 +24,8 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 | 21. Turnyrai keliais stalais | padaryta |
 | 22. Gulsčias telefonas ir planšetė | padaryta |
 | 23. `npm run patikra` | padaryta |
-| Užsakovo 16:55: sveikata, 320 px, pokerio mokykla, taisyklės, anglų kalba | daroma |
+| Užsakovo 16:55: sveikata, 320 px, pokerio mokykla, taisyklės, anglų kalba | padaryta |
+| Užsakovo 17:00: išmatuota mokyklos nauda, 7 nepriklausomi kritikai | padaryta |
 
 ## Pataisos po patikrų (K1–K9 ir užsakovo pastabos)
 - K1: crash ir limbo didysis skaičius raundo pabaigoje lygus istorijai; e2e tikrina 14 raundų iš eilės.
@@ -162,6 +163,21 @@ Ko tai neįrodo:
 - Dydis priklauso nuo to, kokį naujoką įsivaizduojame. Mūsiškis žaidžia 62 % rankų ir dažniausiai tik atsako.
 - 2 pamokos nauda (nemesti, kai mokėti nereikia) programoje nepasireikštų: tokio mygtuko ten nėra.
 - 8 pamokos taisyklė pirmame variante net kenkė (−2,4 ± 0,9), todėl pataisyta: kai abu dar turi žetonų, užtenka dviejų trečdalių kainos.
+
+### Nepriklausoma kritika: 3 silpniausios vietos kiekviename kieme
+Septyni atskiri kritikai palygino kiekvieną kiemą su geriausiomis pasaulio svetainėmis, tada savo radinius sutaisė. Šansai, išmokos ir tempo ribos nekeisti. Kiekvienas kiemas gavo savo testą (`tools/e2e/31`–`37`).
+
+| Kiemas | Buvo silpna | Dabar |
+|---|---|---|
+| Blyksnis | 320 px ekrane lauko turinys nukirptas; sprendimo skaičiai ne ten, kur žiūri; raundas nepalieka pėdsako | telpa viskas; „Sustoti“ rodo gyvą sumą, matuoklėje galima įrašyti tikimybę; kritulys rodo kritimo vietas šalia tikimybės |
+| Ąžuolo stalas | tuščias laukimas iki 7 s; grubus statymo dydis; nesimato, kaip žaista | ėjimas iš anksto; − / + ir tiksli suma; rankos eiga ir varžovo įpročiai iš viešų veiksmų |
+| Skrynios | blanki radinio akimirka; dvikova be įtampos; šansai tik skaičiais | juostos atsiskleidžia po vieną; gyva galimybė laimėti; šansų juosta ir „vidutiniškai kartą per N“ |
+| Būgnai | premija be akimirkos; plokšti simboliai; sunku perskaityti laimėjimą | premija turi savo sceną; iškilūs simboliai; suma ant laimėjusių simbolių |
+| Aksomas | ruletė nerodo, ką dengia statymai; kortos tiesiog atsiranda; patarėjas už ekrano | „Dengia 20 iš 37“ ir kiekvieno statymo rezultatas; kortos iš dėžutės; patarimas tarp kortų |
+| Išgalvota lyga | lėtas kuponas; rungtynės be pasakojimo; kaina keičiasi tyliai | greitas sąrašas; „Eiga“ ir „Statistika“; ▲/▼ ir perspėjimas, jei koeficientas krito |
+| Dvikova | dvikova be įtampos; turnyro tinklelis nematomas telefone; sąžiningumas neskaitomas | gyva galimybės juosta; tinklelis – scena; trys žingsniai ir „O jei kas pakeistų skaičių?“ |
+
+Liko: keno langeliai 320×640 ekrane apie 38×36 px (ne 44); telefone iki 700 px aukščio pokeryje nėra tikslios sumos lauko; skrynių lentynoje dar nematyti, kas viduje.
 
 ### Tempas ir sveikata
 - Po 30 min. (galima keisti) rodoma sesijos santrauka: laikas, raundai, rezultatas ir kiek būtų vidutiniškai. Mygtukai „Pailsėti 15 min.“, „Baigti“, „Tęsti“. Pasirodo tik raundui pasibaigus ir sustabdo automatinį žaidimą.
