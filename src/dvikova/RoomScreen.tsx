@@ -1,3 +1,4 @@
+import { First } from '../ui/first';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, num, plural } from '../app/i18n';
 import { now, onBreak, profile, settings } from '../app/bank';
@@ -34,6 +35,7 @@ function Door() {
       <p>{L('Susitarkite kodą ir žaiskite kiekvienas iš savo įrenginio.', 'Agree on a code and play, each on your own device.')}</p>
       <div class="panel stack">
         <label class="field"><span>{L('Vardas', 'Name')} <em>{L('slapyvardis, ne tikras vardas', 'a nickname, not your real name')}</em></span><div class="inp"><input value={name} maxLength={16} onInput={(e) => setName(e.currentTarget.value)} /></div></label>
+        <First />
         <button class="btn main wide" disabled={busy || !name.trim() || onBreak.value} onClick={() => go(newCode())}>{L('Sukurti kambarį', 'Create a room')}</button>
         <form class="row" onSubmit={(e) => { e.preventDefault(); go(code); }}><div class="inp" style="flex:1"><input aria-label={L('Kambario kodas', 'Room code')} placeholder={L('draugo kodas', 'your friend’s code')} value={code} maxLength={6} autocomplete="off" onInput={(e) => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''))} /></div><button class="btn" disabled={busy || code.length < 4 || !name.trim() || onBreak.value}>{L('Prisijungti', 'Join')}</button></form>
         {fault.value && <p role="alert"><b>{(ERR[fault.value] ?? (() => fault.value))()}</b></p>}

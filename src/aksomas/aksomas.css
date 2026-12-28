@@ -111,3 +111,5 @@
 
 @media (max-width: 860px) and (max-height: 760px) { .table .stage:has(.bj) { min-height: calc(var(--free) - 84px); } .bj { padding: 12px 10px 8px; gap: 6px; } .bj-side { gap: 5px; } .bj .card { --cw: 62px !important; } .stage.rl { padding-block: 8px; } }
 @media (max-width: 860px) and (max-height: 760px) { .first .acts { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 5px; } .first .acts .btn { grid-column: auto !important; min-height: 56px; padding: 0 2px; font-size: 14px; line-height: 1.15; white-space: normal; } }
+@media (max-width: 400px) { .bac .verdict { font-size: 19px; padding-inline: 6px; } }
+@media (max-width: 860px) and (max-height: 760px) { .bac:has(.first-tip) .verdict { display: none; } }

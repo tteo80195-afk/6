@@ -1,3 +1,4 @@
+import { First } from '../ui/first';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, cr, signed } from '../app/i18n';
 import { active, balance, closeRound, setActive, settings, take, type SeedRef } from '../app/bank';
@@ -56,6 +57,7 @@ export function CupView() {
           <div class="field"><span class="lab">{L('Vietų', 'Seats')}</span><Seg value={p.n} onChange={(n) => set({ n })} options={[4, 8, 16].map((x) => [x, String(x)] as const)} /></div>
           <div class="field"><span class="lab">{L('Žaidimas', 'Game')}</span><Seg value={p.game} onChange={(game: CupGame) => { setRun(null); set({ game }); }} options={(['moneta', 'kauliukai', 'kortos'] as CupGame[]).map((g) => [g, T(DUEL_SHORT[g])] as const)} /></div>
           <div class="field"><span class="lab">{L('Įnašas', 'Entry')} <em>{L('žaidimo kreditai', 'play credits')}</em></span><Seg value={p.fee} onChange={(fee) => set({ fee })} options={[10, 50, 200, 1000].map((x) => [x * UNIT, String(x)] as const)} /></div>
+          <First />
           <button class="btn main wide" disabled={balance.value < p.fee} onClick={() => { setRun(null); enter(); }}>{done ? L('Naujas turnyras', 'New cup') : L('Dalyvauti', 'Join')}</button></>}
       </div>
       {o && c && <div class="panel bracket" ref={box} tabIndex={0} role="region" aria-label={L('Tinklelis', 'Bracket')}>{Array.from({ length: rounds }, (_, r) => (

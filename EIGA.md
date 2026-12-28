@@ -71,6 +71,10 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - 1,6 Mb/s, 150 ms delsa ir 4× lėtesnis procesorius: pirmas vaizdas 0,8–1,2 s, mygtukai naudojami po 1,7–2,0 s. Matuota šiame serveryje, ne tikrame telefone.
 - `npm audit --omit=dev`: 0 pažeidžiamumų.
 
+### 15 užduotis: pirmos 10 sekundžių
+- Kiekviename iš 29 ekranų pirmą kartą virš mygtuko yra viena eilutė iki 60 ženklų. Dingsta po pirmo raundo, antrą kartą nerodoma (testas `naujokui`).
+- „Kaip žaisti“ prasideda vienu sakiniu ir vienu pavyzdžiu. Pavyzdžių skaičius unit testas perskaičiuoja iš tikrų išmokų lentelių. Kur išmoka mažesnė už statymą, taip ir parašyta.
+
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - Kambariai veikia tik paleidus serverį (`npm run kambariai`); be jo puslapis tai aiškiai parašo. Serveris niekur neskelbiamas, internete nebandytas.

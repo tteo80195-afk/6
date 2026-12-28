@@ -30,5 +30,5 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] README su paleidimu ir pinigų riba
 - [x] Savarankiškas tikrintojas viename faile
 - [x] Veikia be interneto, puslapio kodas iki 60 KB
-- [ ] Pirmos 10 sekundžių: viena eilutė kiekviename žaidime
+- [x] Pirmos 10 sekundžių: viena eilutė kiekviename žaidime
 - [ ] Pojūtis: po vieną svarbiausią momentą kiekviename kieme, 60 kadrų/s

@@ -224,6 +224,9 @@ export function refill() {
   balance.value = START_BALANCE;
 }
 
+/** Kuriuose žaidimuose pirmo karto eilutė jau parodyta. */
+export const firstSeen = persisted<Record<string, 1>>('pirmas', {});
+
 /* ============ Raundai ============ */
 /**
  * Jau nulemti, bet dar animuojami raundai. Uždarius ar perkrovus puslapį jie užbaigiami pagal tą patį rezultatą.

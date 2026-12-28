@@ -1,3 +1,4 @@
+import { First, Intro } from '../ui/first';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { L, T, cr, crs, num, plural, signed } from '../app/i18n';
 import { balance } from '../app/bank';
@@ -40,6 +41,7 @@ function Lobby() {
           <div class="field"><span class="lab">{L('Įnašas', 'Entry')} <em>{L('žaidimo kreditai', 'play credits')}</em></span><Seg value={fee} onChange={setFee} options={[10, 50, 200, 1000].map((x) => [x * UNIT, num(x)] as const)} /></div>
           <p class="soft small">{L('Visi įnašai padalijami: ', 'All entries are paid out: ')}{PAYS[n].map((_, i) => L(`${i + 1}-a vieta ${cr(prizeOf(fee, n, i + 1))}`, `place ${i + 1} gets ${cr(prizeOf(fee, n, i + 1))}`)).join(', ')}. {L(`Blindai auga kas ${LEVEL_HANDS} rankas.`, `Blinds rise every ${LEVEL_HANDS} hands.`)}</p>
         </>}
+        <First />
         <button class="btn main wide" disabled={poor} onClick={() => { sfx.bet(); if (mode === 'cash') sitCash(n, bb, sit); else sitSng(n, fee); }}>{mode === 'cash' ? L('Sėsti prie stalo', 'Sit down') : L('Pradėti turnyrą', 'Start the tournament')}</button>
         {poor && <p class="small">{L('Neužtenka kreditų. Juos nemokamai papildysi paspaudęs balansą.', 'Not enough credits. Tap your balance for a free top-up.')}</p>}
       </div>
@@ -127,7 +129,7 @@ function Info() {
       <div class="stack prose"><dl class="kv"><dt>{L('Sužaista rankų', 'Hands played')}</dt><dd>{num(t.hands)}</dd><dt>{L('Įeini į banką savo noru (VPIP)', 'You enter the pot by choice (VPIP)')}</dt><dd>{per(t.vpip, t.hands)}</dd><dt>{L('Keli prieš flopą (PFR)', 'You raise before the flop (PFR)')}</dt><dd>{per(t.pfr, t.hands)}</dd><dt>{L('Keli prieš kėlusį (3-bet)', 'You re-raise (3-bet)')}</dt><dd>{per(t.three, t.threeN)}</dd><dt>{L('Statymai ir pakėlimai vienam atsakymui', 'Bets and raises per call')}</dt><dd>{t.calls ? num(t.agg / t.calls, 1) : '–'}</dd><dt>{L('Rezultatas per 100 rankų', 'Result per 100 hands')}</dt><dd>{(t.net > 0 ? '+' : t.net < 0 ? '−' : '') + num(Math.abs((100 * t.net) / t.hands), 1)} BB</dd></dl>
         <p>{t.hands < 50 ? L(`Stilių galima spręsti maždaug nuo 50 rankų, dabar jų ${t.hands}.`, `Style becomes visible after about 50 hands; you have ${t.hands}.`) : L(`Labiausiai panašus į botą „${near.name[0]}“: ${near.about[0]}.`, `Closest to the bot “${near.name[1]}”: ${near.about[1]}.`)}</p></div>) },
     { label: L('Taisyklės', 'Rules'), body: () => (
-      <div class="prose"><p>{L('Gauni dvi kortas, ant stalo atverčiamos penkios. Laimi geriausia penkių kortų ranka arba tas, prieš kurį visi numetė.', 'You get two cards and five are dealt on the table. The best five-card hand wins, or the player everyone folded to.')}</p>
+      <div class="prose"><Intro /><p>{L('Gauni dvi kortas, ant stalo atverčiamos penkios. Laimi geriausia penkių kortų ranka arba tas, prieš kurį visi numetė.', 'You get two cards and five are dealt on the table. The best five-card hand wins, or the player everyone folded to.')}</p>
         <ol>{[...CATS].reverse().map((c) => <li key={c[1]}>{T(c)}</li>)}</ol>
         <ul><li>{L('Mažiausias pakėlimas – paskutinio pilno pakėlimo dydžio. Nepilnas „viskas“ jau veikusiam kelti iš naujo neleidžia.', 'The minimum raise equals the last full raise. An incomplete all-in does not reopen betting for those who already acted.')}</li><li>{L('Kai kas nors stato viską, susidaro šoniniai bankai: iš kiekvieno varžovo gali laimėti tik tiek, kiek pats įdėjai.', 'When someone is all in, side pots form: you can win from each opponent only as much as you put in.')}</li><li>{L('Banko mokesčio nėra, visi žetonai atitenka žaidėjams.', 'There is no fee; every chip goes to the players.')}</li><li>{L('Kaladė kiekvienai rankai maišoma iš tavo sėklos ir rankos numerio, todėl dalijimą gali patikrinti.', 'The deck for every hand comes from your seed and the hand number, so you can verify the deal.')}</li></ul>
         <p class="soft small">{L('Klavišai: F mesti, C atsakyti arba nestatyti, R kelti, ↑ ↓ keisti dydį.', 'Keys: F fold, C call or check, R raise, ↑ ↓ change the size.')}</p></div>) },

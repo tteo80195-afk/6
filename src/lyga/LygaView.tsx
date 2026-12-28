@@ -1,3 +1,4 @@
+import { First } from '../ui/first';
 import { useMemo, useState } from 'preact/hooks';
 import { L, T, cr, num, pct, signed } from '../app/i18n';
 import { stats } from '../app/bank';
@@ -65,6 +66,7 @@ function Centre({ m }: { m: Match }) {
     <header class="board" style={`--a:${A.col};--b:${B.col}`}><div class="sideA"><Crest t={A} /><h1><small>{m.s === 't' ? '\u00a0' : A.place}</small>{A.name}</h1></div><div class="sc"><strong>{s.a || '–'}<i>:</i>{s.b || '–'}</strong><span class={s.live ? 'live' : ''}>{s.when}</span></div><div class="sideB"><h1><small>{m.s === 't' ? '\u00a0' : B.place}</small>{B.name}</h1><Crest t={B} /></div>{s.sub && <p>{s.sub}</p>}</header>
     <div class={'pitch ' + m.s}><Field key={m.hash} m={m} /></div>
     <Curve m={m} /><Events m={m} />
+    {openFor(m) && <First gone={cart.value.length > 0} />}
     <div class="markets">{left.map((k) => { const ids = k.picks.map((x) => x[0]); return <section key={k.id}><h3>{T(k.name)}</h3><div class={'n' + k.picks.length}>{k.picks.map(([id, t], i) => <Odds key={id} m={m} id={id} group={ids} q={k.q[i]} text={/^(1|w1|s1)$/.test(id) ? A.name : /^(2|w2|s2)$/.test(id) ? B.name : T(t).replace(/^1 /, A.name + ' ').replace(/^2 /, B.name + ' ')} />)}</div></section>; })}{m.s === 'f' && openFor(m) && <ScoreMap m={m} d={d} />}</div>
     {settled > 0 && <p class="soft small">{openFor(m) ? L(`Jau aiškios ir paslėptos rinkos: ${settled}`, `Already decided and hidden markets: ${settled}`) : L('Rungtynės baigtos, spėjimai įskaityti.', 'The match is over and its bets are settled.')}</p>}
     <p class="soft small hashline">{L(`${league(m)}, rungtynės nr. ${m.no}. Eigos maiša, paskelbta prieš pradžią: `, `${league(m)}, match no. ${m.no}. Course hash, published before the start: `)}<span class="mono">{m.hash}</span></p>
@@ -82,7 +84,7 @@ function Slip({ go }: { go: (no: number) => void }) {
     {clash && <p class="bad"><b>{L('Šie spėjimai kartu pasitvirtinti negali.', 'These picks cannot all come true.')}</b></p>}
     {!solo && <dl class="price"><div><dt>{L('Koeficientas', 'Odds')}</dt><dd>{k === null ? '–' : odd(k)}</dd></div><div><dt>{L('Tikroji tikimybė', 'True chance')}</dt><dd>{pct(q, q < 0.01 ? 3 : 1)}</dd></div><div><dt>{L('Teisingas koeficientas', 'Fair odds')}</dt><dd>{q > 0 ? odd(1 / q) : '–'}</dd></div><div><dt>{L('Mūsų marža', 'Our margin')}</dt><dd>{k === null ? '–' : pct(1 - k * q, 1)}</dd></div></dl>}
     <BetInput label={solo ? L('Kiekvienam spėjimui', 'Per pick') : undefined} />
-    <MainBtn disabled={!ok} onClick={() => { if (place(solo ? legs.map((l) => [l]) : [legs], bet.value)) cart.value = []; }}>{ok ? solo ? L(`Spėti ${legs.length} kartus`, `Place ${legs.length} bets`) : <>{L('Spėti', 'Place bet')}<em>{L(`galima grąža ${cr(Math.floor(bet.value * k!))}`, `returns ${cr(Math.floor(bet.value * k!))}`)}</em></> : L('Rinka uždaryta', 'Market closed')}</MainBtn>
+    <MainBtn tip={false} disabled={!ok} onClick={() => { if (place(solo ? legs.map((l) => [l]) : [legs], bet.value)) cart.value = []; }}>{ok ? solo ? L(`Spėti ${legs.length} kartus`, `Place ${legs.length} bets`) : <>{L('Spėti', 'Place bet')}<em>{L(`galima grąža ${cr(Math.floor(bet.value * k!))}`, `returns ${cr(Math.floor(bet.value * k!))}`)}</em></> : L('Rinka uždaryta', 'Market closed')}</MainBtn>
   </>;
 }
 const status = (b: Bet) => (b.end!.how === 'won' ? L('Laimėta', 'Won') : b.end!.how === 'cash' ? L('Atsiimta', 'Cashed out') : L('Pralaimėta', 'Lost'));

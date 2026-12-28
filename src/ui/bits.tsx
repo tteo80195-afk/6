@@ -1,3 +1,4 @@
+import { First, Intro } from './first';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
@@ -96,15 +97,16 @@ function showStage() {
   if (Math.min(r.bottom, bottom) - Math.max(r.top, top) < Math.min(r.height, bottom - top) / 2) scrollTo({ top: scrollY + r.top - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 /** Pagrindinis mygtukas. Kol nepraėjo tempo laikas, paspaudimai ignoruojami, o juostelė rodo likusį laiką. */
-export function MainBtn(p: { onClick: () => void; disabled?: boolean; cool?: boolean; children: ComponentChildren }) {
+export function MainBtn(p: { onClick: () => void; disabled?: boolean; cool?: boolean; tip?: false; children: ComponentChildren }) {
   void now.value;
   const left = p.cool === false ? 0 : readyAt.value - Date.now();
-  return (
+  return (<>
+    {p.tip !== false && <First />}
     <button class="btn main wide" disabled={p.disabled} onClick={() => { p.onClick(); showStage(); }}>
       {p.children}
       {left > 30 && <i key={readyAt.value} class="cool" style={`animation-duration:${gapMs.value}ms;animation-delay:${left - gapMs.value}ms`} />}
     </button>
-  );
+  </>);
 }
 
 export function Tabs(p: { tabs: { label: string; body: () => ComponentChildren }[] }) {
@@ -154,7 +156,7 @@ export function SimTable({ def }: { def: GameDef }) {
 /** Bendri skirtukai po kiekvienu žaidimu. */
 export function GameInfo({ def, how, extra }: { def: GameDef; how: ComponentChildren; extra?: { label: string; body: () => ComponentChildren }[] }) {
   return <Tabs tabs={[
-    { label: L('Kaip žaisti', 'How to play'), body: () => <div class="prose">{how}</div> },
+    { label: L('Kaip žaisti', 'How to play'), body: () => <div class="prose"><Intro />{how}</div> },
     ...(extra ?? []),
     { label: L('RTP ir simuliacija', 'RTP and simulation'), body: () => <SimTable def={def} /> },
     { label: L('Istorija', 'History'), body: () => <RecTable list={history.value.filter((r) => r.game === def.id).slice(0, 25)} /> },
