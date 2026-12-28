@@ -1,6 +1,7 @@
+import { useMemo } from 'preact/hooks';
 import { L, num, pct } from '../app/i18n';
-import { Court, type Sport } from '../core/games/sportas';
-import { curve, formOf, info, isOver, meets, standings, type Match } from './state';
+import { Court } from '../core/games/sportas';
+import { curve, formOf, info, isOver, meets, past, standings, type Match } from './state';
 import { inkOn, TEAMS } from './teams';
 
 /** Rungtynių pasakojimas ir statistika – tik iš jau parodytų žingsnių, todėl būsimos eigos neišduoda. */
@@ -48,15 +49,15 @@ function tally(m: Match, st: number): Stat[] {
   return [[L('Laimėti taškai', 'Points won'), won[0], won[1]], [L('Taškai savo padavimu', 'Points won on own serve'), own[0] / (srvd[0] || 1), own[1] / (srvd[1] || 1), (v) => pct(v, 0)], [L('Laimėti varžovo padavimai', 'Breaks of serve'), brk[0], brk[1]], [inRow, best[0], best[1]]];
 }
 const SIGN: Record<string, string> = { w: '+', x: '=', l: '−' };
-const Form = ({ s, i }: { s: Sport; i: number }) => <span class="form" role="img" aria-label={[...formOf(s, i)].map((k) => (k === 'w' ? L('pergalė', 'win') : k === 'x' ? L('lygiosios', 'draw') : L('pralaimėjimas', 'loss'))).join(', ')}>{[...formOf(s, i)].map((k, j) => <i key={j} class={k}>{SIGN[k]}</i>)}</span>;
+const Form = ({ f }: { f: string }) => <span class="form" role="img" aria-label={[...f].map((k) => (k === 'w' ? L('pergalė', 'win') : k === 'x' ? L('lygiosios', 'draw') : L('pralaimėjimas', 'loss'))).join(', ')}>{[...f].map((k, j) => <i key={j} class={k}>{SIGN[k]}</i>)}</span>;
 export function Stats({ m, st }: { m: Match; st: number }) {
-  const A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], rows = standings(m.s), at = (i: number) => rows.findIndex((r) => r.i === i), a = rows[at(m.h)], b = rows[at(m.a)], avg = (r: typeof a, k: number) => num(r.r[k] / r.n, 1, 1);
+  const A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], rows = standings(m.s), at = (i: number) => rows.findIndex((r) => r.i === i), a = rows[at(m.h)], b = rows[at(m.a)], [fa, fb, met] = useMemo(() => [formOf(m.s, m.h), formOf(m.s, m.a), meets(m.s, m.h, m.a)] as const, [m.hash, past.value]), avg = (r: typeof a, k: number) => num(r.r[k] / r.n, 1, 1);
   return <div class="tally" style={`--a:${A.col};--b:${B.col}`}>
     {st > 0 && <><h3>{isOver(m, st) ? L('Rungtynių suvestinė', 'Match summary') : L('Rungtynės iki šiol', 'The match so far')}</h3><dl>{tally(m, st).map(([name, x, y, show = String]) => <div key={name}><dd>{show(x)}</dd><dt>{name}</dt><dd>{show(y)}</dd><i style={`--x:${x + y ? ((x / (x + y)) * 100).toFixed(1) : 50}%`} class={x + y ? '' : 'none'} /></div>)}</dl></>}
     <h3>{L('Šis sezonas', 'This season')}</h3><dl>
       <div><dd>{at(m.h) + 1}</dd><dt>{L('Vieta lentelėje', 'Table position')}</dt><dd>{at(m.a) + 1}</dd></div>
-      <div><dd><Form s={m.s} i={m.h} /></dd><dt>{L('Paskutinės 5', 'Last 5')}</dt><dd><Form s={m.s} i={m.a} /></dd></div>
+      <div><dd><Form f={fa} /></dd><dt>{L('Paskutinės 5', 'Last 5')}</dt><dd><Form f={fb} /></dd></div>
       {m.s !== 't' && [L('Vidutiniškai pelno', 'Scored per match'), L('Vidutiniškai praleidžia', 'Conceded per match')].map((name, k) => <div key={name}><dd>{avg(a, 3 + k)}</dd><dt>{name}</dt><dd>{avg(b, 3 + k)}</dd></div>)}</dl>
-    <h3>{L('Tarpusavio rungtynės', 'Head to head')}</h3><ul>{meets(m.s, m.h, m.a).map(([h, g, r], i) => <li key={i}><span>{TEAMS[m.s][h].name}</span><b>{r}</b><span>{TEAMS[m.s][g].name}</span></li>)}</ul>
+    <h3>{L('Tarpusavio rungtynės', 'Head to head')}</h3><ul>{met.map(([h, g, r], i) => <li key={i}><span>{TEAMS[m.s][h].name}</span><b>{r}</b><span>{TEAMS[m.s][g].name}</span></li>)}</ul>
     <p class="soft small">{L('Koeficientai skaičiuojami iš pastovaus stiprumo ir rezultato. Forma ir serijos jų nekeičia.', 'Odds come from fixed strength and the score. Form and streaks do not change them.')}</p></div>;
 }
