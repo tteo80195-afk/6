@@ -1,5 +1,5 @@
 import { useRound } from '../app/useround';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, cr, mul, num, signed } from '../app/i18n';
 import { active, drawStream, closeRound, setActive, streamOf, begin, type SeedRef } from '../app/bank';
 import { sfx } from '../app/audio';
@@ -55,6 +55,14 @@ export function HiLo() {
   useKeys({ space: () => (live.current ? cash() : start()), arrowup: () => move('hi'), arrowdown: () => move('lo'), arrowright: () => move('skip') });
 
   const cards = v?.cards ?? end?.cards ?? [], cur = cards.length ? cards[cards.length - 1] : null, rank = cur === null ? 5 : cur % 13;
+  // Raundo eiga: po kiekviena korta – kas spėta ir koks daugiklis po to susidarė
+  const moves = st?.moves ?? end?.moves ?? [], chain = useRef<HTMLOListElement>(null);
+  useEffect(() => { const e = chain.current; if (e) e.scrollLeft = e.scrollWidth; }, [cards.length]);
+  const path = () => { const wins: number[] = []; return moves.map((m, i) => {
+    const r = cards[i] % 13; if (m.g === 'skip') return { c: cards[i], sign: '→', say: L('praleista', 'skipped'), ok: null, m: 0 };
+    const o = hiloOption(r, m.g), ok = hiloWins(r, m.g, cards[i + 1] % 13); if (ok) wins.push(o.win);
+    return { c: cards[i], sign: o.label === 'same' ? '=' : m.g === 'hi' ? '↑' : '↓', say: label[o.label], ok, m: ok ? hiloChain(wins) : 0 };
+  }); };
   const label = { hiEq: L('Aukštesnė arba lygi', 'Higher or same'), loEq: L('Žemesnė arba lygi', 'Lower or same'), hi: L('Aukštesnė', 'Higher'), lo: L('Žemesnė', 'Lower'), same: L('Lygi', 'Same') };
   const opt = (g: HiLoGuess) => {
     const o = hiloOption(rank, g), nm = hiloChain([...(v?.wins ?? []), o.win]);
@@ -76,7 +84,8 @@ export function HiLo() {
           <div class="hl">
             <div class="hl-main">{opt('lo')}<Card key={cards.length} c={cur} w={innerWidth < 860 ? 116 : 170} />{opt('hi')}</div>
             <p aria-live="polite" style="font-weight:600">{end ? signed(end.net) + (end.mult ? ', ' + mul(end.mult) : L('. Neatspėta.', '. Wrong guess.')) : st ? L('Kokia bus kita korta?', 'What will the next card be?') : L('Spėk, ar kita korta bus aukštesnė, ar žemesnė.', 'Guess whether the next card is higher or lower.')}</p>
-            <div class="hl-chain">{cards.slice(-9, -1).map((c, i) => <Card key={i + '-' + c} c={c} w={52} dim />)}</div>
+            <ol class="hl-chain" ref={chain} tabIndex={path().length > 4 ? 0 : undefined} aria-label={L('Raundo eiga', 'Round so far')}>{path().map((x, i) => <li key={i} class={x.ok === false ? 'miss' : ''}>
+              <Card c={x.c} w={44} /><span aria-hidden="true"><em>{x.sign}</em>{x.ok ? ' ' + mul(x.m) : ''}</span><span class="sr">{x.say}{x.ok ? ', ' + mul(x.m) : x.ok === false ? L(', neatspėta', ', wrong') : ''}</span></li>)}</ol>
           </div>
         </div>
       </div>
