@@ -14,10 +14,11 @@
   header .strip .tag { display: block !important; order: -1; font-weight: 700; flex: 0 1 auto; margin-right: auto; }
   header .strip-in > * { white-space: nowrap; } header .strip a { margin: 0; min-height: var(--virs); white-space: normal; max-width: 128px; }
   header .iconbtn { order: 2; width: 44px; height: var(--virs); min-height: 0; } header .iconbtn:hover { background: none; opacity: 0.8; }
-  header .bal { order: 3; padding: 3px 10px; min-width: 76px; height: 36px; align-content: center; color: var(--ink); } header .bal strong { font-size: 17px; } header .bal span { font-size: 10.5px; }
+  header .bal { order: 3; padding: 3px 10px; min-width: 76px; align-content: center; background: none; } header .bal strong { font-size: 17px; } header .bal span { font-size: 10.5px; color: inherit; opacity: 0.85; }
   .pier { position: fixed; z-index: 40; inset: var(--virs) auto 0 0; width: var(--juosta); height: auto; padding: 0 0 env(safe-area-inset-bottom) env(safe-area-inset-left); flex-direction: column; background: var(--panel); border: 0; border-right: 1px solid var(--line); }
   .pier a { flex: 1 1 0; min-height: 0; padding: 0; flex-direction: column; justify-content: center; gap: 1px; } .pier a i { font-size: 21px; } .pier a > span:is(.only-m, :not(.hide-m)) { display: block !important; position: static !important; width: auto !important; height: auto !important; clip-path: none !important; font-size: 11px !important; line-height: 1; letter-spacing: -0.02em; }
 
+  header :is(.brand, .iconbtn, .bal, .strip-in > a) { height: 44px !important; min-height: 44px !important; align-self: flex-start; padding-bottom: 4px !important; } /* eilutė 40 px, o liesti galima 44: likę 4 px – tarpas virš lauko */
   main { padding: 6px var(--des) 30px 6px; min-height: 0; max-width: none; }
   .foot { padding: 14px 14px 20px; }
   .toasts { bottom: 10px; }
@@ -30,25 +31,26 @@
   main > .onbreak { grid-area: br; margin-bottom: 6px; }
   main > :is(.table, .slot, .play, .opening, .league), main > .league > .centre { display: contents; }
   main:has(> .table, > .slot, > .stage, > .ring, > .pot-stage, > .race, > .cup-start:not(.room-door)) > .games { grid-area: n; }
-  .games { position: relative; /* kad aktyvus žaidimas būtų nuslenkamas į juostos vidurį */ margin: 0 0 6px !important; padding: 0 !important; gap: 4px; justify-content: flex-start !important; align-items: start; } .games a { min-height: 42px !important; padding: 0 11px; font-size: 14px; display: flex; align-items: center; } .games a small { display: none; }
+  .games { position: relative; /* kad aktyvus žaidimas būtų nuslenkamas į juostos vidurį */ margin: 0 0 4px !important; padding: 0 !important; gap: 4px; justify-content: flex-start !important; align-items: start; } .games a { min-height: 44px !important; padding: 0 11px; font-size: 14px; display: flex; align-items: center; } .games a small { display: none; }
   main .stage:not(.oak), main > :is(.ring, .pot-stage, .race, .cup-start:not(.room-door)), .stage.oak { grid-area: f; margin: 0; min-height: 0 !important; height: 100%; order: 0; }
   main > .table > .controls, main > .dock:not(.room-set), main > .slot > .dock, .play > .acts-bar { grid-area: c; position: static; margin: 0; padding: 8px 10px !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0 !important; display: flex !important; flex-flow: column nowrap !important; align-items: stretch !important; justify-content: flex-start; gap: 9px !important; }
   main > .table > .controls > *, main > .dock > *, main > .slot > .dock > * { flex: none !important; width: auto; min-width: 0 !important; margin: 0; }
   main > .table > .controls > .first { order: -1; padding: 0; } main > .dock > .first-tip, main > .slot > .dock > .first-tip { order: -2; } main > .dock > .btn.main, main > .slot > .dock > .btn:is(.main, .stop) { order: -1; min-height: 50px; }
-  main .btn.main, main .btn.cash { min-height: 50px; font-size: 17px; } .first-tip { font-size: 13px; line-height: 1.2; } .field { gap: 3px; } .field > span, .lab { font-size: 13px; } .controls .inp, .dock .inp { min-height: 44px; } .dock .field > span, .dock .lab { display: flex !important; }
+  main .btn.main, main .btn.cash { min-height: 50px; font-size: 17px; } .first-tip { font-size: 13px; line-height: 1.2; } .field { gap: 3px; } .field > span, .lab { font-size: 13px; } .controls .inp, .dock .inp { min-height: 46px; } .controls .inp button, .dock .inp button { min-width: 44px !important; } .dock .field > span, .dock .lab { display: flex !important; }
   .seg button, .btn.slim, .switch, .linkbtn, .foot nav a, .rtp a { min-height: 44px; } .rtp a { margin-block: -8px; }
   .dv-say { grid-area: s; min-height: 0 !important; padding: 2px 14px !important; font-size: 14px !important; line-height: 1.2 !important; border-block: 0 !important; border-top: 3px solid #f5b301 !important; overflow: hidden; align-content: center; } .dv-say strong { font-size: 17px; }
   main:has(> .dv-say) { --eil: 46px; }
   .last { top: 8px; right: 10px; left: 10px; } .last span { font-size: 13px; padding: 3px 7px; }
   .last span:nth-last-child(n + 6) { display: none; }
 
-  .controls .inp button:nth-of-type(n + 3), .dock .inp button:nth-of-type(n + 3) { display: none; }
+  .controls .inp button:nth-of-type(n + 3), .dock .inp button:nth-of-type(n + 3), .slip .inp button:nth-of-type(n + 3) { display: none; }
   main > .rtp, main > .slot > .rtp { margin-top: 12px; }
+  .hero { margin: -6px calc(var(--des) * -1) 0 -6px; border-radius: 0; height: min(270px, 70svh); }
   /* Blyksnis */
   .readout { top: 40px; left: 24px; } .readout .huge { font-size: 62px; } .readout p { margin-top: 6px; font-size: 14px; }
   .sea { --t: calc((var(--auk) - 82px) / 5); grid-template-columns: repeat(5, minmax(44px, min(var(--t), 58px))); justify-content: center; gap: 4px; padding: 32px 0 2px; width: 100%; } .sea button { aspect-ratio: auto; height: clamp(44px, var(--t), 58px); }
   .side { gap: 0 16px; font-size: 13px; flex-wrap: nowrap; white-space: nowrap; padding: 0 0 4px; } .stage > .side > div { display: flex; align-items: baseline; gap: 8px; } .stage > .side b { font-size: 20px; }
-  .stage > .board { grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 34px 10px 2px; width: 100%; } .stage > .board button { aspect-ratio: auto; height: clamp(38px, calc((var(--auk) - 136px) / 5), 46px); font-size: 18px; } .pays { padding: 0 10px 6px; width: 100%; } .pays div { padding: 3px 1px; font-size: 13px; } .pays small { font-size: 11px; }
+  .stage > .board { grid-template-columns: repeat(8, 1fr); gap: 3px; padding: 30px 10px 0; width: 100%; } .stage > .board button { aspect-ratio: auto; height: clamp(38px, calc((var(--auk) - 116px) / 5), 46px); font-size: 18px; } .pays { padding: 0 10px 6px; width: 100%; } .pays div { padding: 3px 1px; font-size: 13px; } .pays small { font-size: 11px; }
   .hl { padding: 34px 10px 6px; gap: 8px; } .hl-main { gap: 12px; } .hl-main > .card { --cw: 84px !important; } .hl-opt { min-width: 104px; min-height: 104px; padding: 8px; font-size: 14px; } .hl-opt b { font-size: 26px; } .hl-chain { min-height: 60px; }
   /* Stalas */
   .lobby { min-height: var(--auk); margin: 0 0 8px; padding: 18px; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); } .lob-text h1 { font-size: 32px; } .lob-text p { display: none; } .lob-form { padding: 8px 12px; gap: 6px; } .lob-form > .btn.main { order: 1; min-height: 46px; } .lob-form > p { order: 2; } .lob-form .seg { padding: 0; } .lob-two { flex-wrap: nowrap; } .lob-two .field { min-width: 0; flex: 1 1 0 !important; } .lob-two .field:first-child { flex-grow: 1.45 !important; }
@@ -63,7 +65,7 @@
   main:has(> .opening) { --nh: 96px; } .opening > .o-left { grid-area: n; grid-template-columns: minmax(0, 1fr) 84px; align-content: center; gap: 0 8px; } .o-left > * { grid-column: 1; margin: 0 !important; } .o-left h1 { font-size: 25px; } .o-left .chestart { width: 84px; grid-column: 2; grid-row: 1 / 5; } .o-left :is(p, span) { font-size: 13px; line-height: 1.25; }
   .opening > .o-reels { grid-area: f; align-content: center; gap: 6px; } .reel { --s: min(188px, calc((var(--auk) - 74px) / 1.3)); } .n2 .reel { --s: calc((var(--auk) - 72px) / 2.6); } .n3 .reel { --s: calc((var(--auk) - 80px) / 3.9); } .o-say { min-height: 58px; } .o-say strong { font-size: 21px; } .o-say span { font-size: 14px; }
   .bt-head { grid-area: n; display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 8px; margin: 0; } .bt-head h1 { font-size: 24px; } .bt-head p { display: none; } .bt-head .linkbtn { display: inline-flex !important; } main:has(> .arena) > .crumb { display: none; }
-  main:has(> .arena) { --qh: 48px; --eil: 24px; } main > .queue { grid-area: q; min-height: 0; height: 48px; align-items: center; } .queue li { width: 40px; } .queue span { font-size: 13px; line-height: 1; } .queue .on { transform: none; }
+  main:has(> .arena) { --qh: 48px; --eil: 24px; } main > .queue { grid-area: q; min-height: 0; height: 48px; align-items: center; } .queue li { width: 44px; } .queue span { font-size: 13px; line-height: 1; } .queue .on { transform: none; }
   main > .bt-say { grid-area: s; margin: 0; min-height: 0; font-size: 14px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bt-say strong { font-size: 18px; }
   main > .arena { grid-area: f-start / f-start / f-end / f-end; grid-row: 3 / 5; margin: 0 !important; max-width: none !important; gap: 6px; height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); } .arena > .side { min-height: 0; display: grid; white-space: normal; padding: 0; gap: 3px; grid-template-rows: auto minmax(0, 1fr) auto auto; } .arena .side h2 { font-size: 16px; } .n4 .side h2 { flex-direction: row; gap: 4px; padding: 0 !important; } .arena .reel.up, .arena.n4 .reel.up { height: 100%; --s: 104px; } .side .sum { font-size: 22px; } .finds { min-height: 22px; } .finds .art { width: 20px; }
   .bt-head ~ .dock .field { display: grid !important; } .bt-head ~ .dock.run .field { display: none !important; }
@@ -108,8 +110,15 @@
   .g-minos.ring { grid-template-columns: 246px minmax(0, 1fr) !important; } .g-minos.ring::before { clip-path: polygon(0 0, 246px 0, 236px 100%, 0 100%) !important; } .g-minos.ring .half { padding: 6px !important; } .g-minos .half.b h2 { font-size: 11px !important; } .g-minos .sign { width: 26px; height: 26px; }
   .pot-stage { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 4px 6px; } .hub b { font-size: 13px; } .hub span { font-size: 10px; } .shares { gap: 2px; } .shares li { font-size: 12.5px; line-height: 1.1; padding: 1px 6px 1px 4px; }
   main:has(> .rl) { --kol: 160px; } .o-left h1 { font-size: 20px; } .opening > .o-left { grid-template-columns: minmax(0, 1fr) 64px; } .o-left .chestart { width: 64px; }
+  .dock .seg { padding: 0; gap: 0; } main > .dock.dv-dock { padding-inline: 4px !important; } .dv-dock .seg button { padding: 0; }
   .lobby { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; } .lob-text h1 { font-size: 23px; } .room-top .switch { flex: 1 1 100px; } .room-top .btn { flex: 0 1 96px; font-size: 12px; line-height: 1.1; padding: 0 6px; }
+  .half h2 { font-size: 17px !important; } .play .felt.full.full { --bw: 28px !important; } .play .felt.full.full .seat:not(.me) { width: 74px !important; } .play .felt.full.full .seat.me { width: 84px; }
   .play > .stage.oak { padding-inline: 48px !important; } .play .felt, .play .felt:not(.small) { --bw: 32px !important; } .play .seat, .play .felt.full .seat:not(.me) { width: 84px; }
+}
+/* Dar žemiau, kai naršyklė rodo savo juostas (apie 320–350 px): langeliai mažesni, bet matomi visi */
+@media (orientation: landscape) and (max-height: 350px) {
+  .sea { padding-top: 28px; gap: 3px; grid-template-columns: repeat(5, minmax(34px, min(var(--t), 58px))); } .sea button { height: clamp(34px, var(--t), 58px); } .stage > .board { padding-top: 28px; } .stage > .board button { height: clamp(30px, calc((var(--auk) - 126px) / 5), 46px); }
+  .bj .card { --cw: 50px !important; } .bj .verdict { font-size: 17px; min-height: 20px; } .pier a > span:is(.only-m, :not(.hide-m)) { font-size: 10px !important; } .bac-hand .card { --cw: 40px !important; } .bac-bet { min-height: 72px; } .ring .sign { width: 26px; height: 26px; }
 }
 /* Planšetė (600–860 px pločio, stačia): ruletės ratas tikro dydžio, lentelė – per visą plotį */
 @media (min-width: 600px) and (max-width: 860px) and (min-height: 761px) {
