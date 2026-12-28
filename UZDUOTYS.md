@@ -191,7 +191,7 @@
   - **K30. EN „Velvet“ 360 px:** skirtukas „Baccarat“ nukirstas dešinėje.
   - **K31. Šriftų licencijos.** Visi 9 šriftai – OFL, ji reikalauja kartu platinti autorių teisių ir licencijos tekstą. `dist/` jo nėra. `build` turi surinkti `dist/licencijos.txt` iš `node_modules/*/LICENSE` (šriftai, preact) ir nuoroda „Licencijos“ apačioje.
 - **Tikrinsiu:** `elementFromPoint` kiekvieno lauko centre 390×664 ir 360×640; pokerio testas 10 kartų iš eilės; meniu vardai 1100, 1280, 1366 px vienoje eilutėje.
-- **Svarba:** kritinė · **Būsena:** neatlikta
+- **Svarba:** kritinė · **Būsena:** **patikrinta, priimta** (K22–K31): laukai matomi 390×664 ir 360×640, meniu vardai 1100–1366 px, licencijos `dist/licencijos.txt`
 
 ### 16. Svarbiausių srautų ištvermė
 - **Kodėl:** geriausi produktai nelūžta po valandos žaidimo; mūsų testai trunka sekundes.
@@ -209,7 +209,7 @@
 - **Kodėl:** rimtas pokerio kambarys negali turėti vieno žaidimo.
 - **Padaryti:** 4 kortos, privaloma naudoti lygiai 2 savo ir 3 bendras; didžiausias pakėlimas = bankas po atsakymo; tie patys šoniniai bankai; botai ir analizė pritaikyti (lygybė 4 kortoms). `tools/pokeris.mjs` priima `"variantas":"omaha"`, `maxRaiseTo` pagal banko limitą.
 - **Tikrinsiu:** savo etalonu – 20 000 atsitiktinių rankų ir 5 000 vertinimų; atvejai: 4 vienos spalvos savo kortos be 3 lentoje nėra spalva; lentoje keturi vienodi nėra „keturi“ su viena sava; pirmas pakėlimas 50/100 blinduose daugiausia iki 350.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: 20 000 atsitiktinių Omahos rankų (banko limitas, šoniniai bankai, 2+3 kortos) – 0 nesutapimų su mano etalonu; sužaista telefono dydžiu
 
 ### 19. Blackjack treniruoklis
 - **Kodėl:** patarėjas jau yra, bet žmogus nemato, ko išmoko.
@@ -228,6 +228,12 @@
 - **Padaryti:** 18 ir 27 vietų turnyrai prieš botus: blindų lentelė, stalų lyginimas ir sujungimas, finalinis stalas, vietų skaičiavimas, kai keli iškrenta tą pačią ranką (didesnis pradinis stekas – aukštesnė vieta), kiti stalai suskaičiuojami greitai fone.
 - **Tikrinsiu:** 500 turnyrų: visi žetonai išsaugomi, stalų dydis skiriasi ne daugiau kaip 1, kiekvienas iškrinta tik kartą, vietų eilė teisinga.
 - **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: 500 turnyrų, 96 395 rankos – žetonai išsaugomi, stalai skiriasi ≤ 1, kiekvienas iškrinta kartą, vietų eilė teisinga
+
+### K6. Klaidos iš 5 rato
+- **Kodėl:** du mygtukai „Atsakyti“ viename puslapyje – vienas tikras, kitas treniruoklio.
+- **Padaryti:** **K32.** Kai sėdi prie stalo, treniruoklis po stalu paslepiamas (jo „Mesti“ ir „Atsakyti“ painiojasi su tikrais). **K33.** „Holdem“ → „Hold’em“; pasirinkus Omaha užuomina „gausi dvi kortas“ → „keturias“. **K34.** e2e ankstesnėje versijoje krito: „pokeris: turnyras dviese iki galo“, 320 px perteklius 30 px pokeryje, laboratorijos mygtukas žemame ekrane – patikrinti, ar naujausioje praeina; „Skaičiuotojas“ siekia lentelės kraštą.
+- **Tikrinsiu:** visas e2e be nė vieno ✗ du kartus iš eilės.
+- **Svarba:** aukšta · **Būsena:** neatlikta
 
 ### 22. Gulsčias telefonas ir planšetė
 - **Kodėl:** pasukus telefoną (844×390) žaisti neįmanoma: „Būgnuose“ matyti tik stogelis, ruletėje – nė vieno lauko, „Dvikovoje“ laukas po juosta, plinko – mažas trikampis, pradžioje virš scenos juoda juosta. Puslapio viršus ir apačia suvalgo 200 iš 390 taškų.
