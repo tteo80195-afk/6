@@ -1,11 +1,12 @@
 import { reelStop } from '../app/moments';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { L, T, cr, crs, mul, num, pct, plural, signed } from '../app/i18n';
-import { play, settings } from '../app/bank';
+import { onBreak, play, settings, stopReason, toast } from '../app/bank';
 import { sfx } from '../app/audio';
-import { BetInput, GameInfo, MainBtn, RtpStrip, bet, useKeys } from '../ui/bits';
+import { BetInput, GameInfo, MainBtn, RtpStrip, bet, showStage, useKeys } from '../ui/bits';
 import { Canvas, reduced } from '../ui/canvas';
 import { LINES, ONE, automatas, type Slot, type SlotO, type Win } from '../core/games/slots';
+import { DEMO_OF, demoOf, falls } from '../core/premijos';
 import DATA from '../data/automatai.json';
 import { Glyph } from './art';
 import { Machine } from './machine';
@@ -13,33 +14,45 @@ import { SKINS } from './scenes';
 
 type Stat = { rounds: number; rtp: number; se: number; sd: number; hit: number; over: number; big: number; cap: number; max: number };
 const stat = (id: string) => (DATA as unknown as Record<string, Stat>)[id];
-interface Say { kind: 'idle' | 'run' | 'end'; sum: number; note: string; left?: number; mult?: number; spins?: number; star?: number }
+interface Say { kind: 'idle' | 'run' | 'end'; sum: number; note: string; left?: number; mult?: number; star?: number }
 
 export function SlotView({ slot }: { slot: Slot }) {
   const m = useMemo(() => new Machine(slot), [slot.id]), [busy, setBusy] = useState(false), [say, setSay] = useState<Say>({ kind: 'idle', sum: 0, note: '' }), [res, setRes] = useState<{ o: SlotO; bet: number; payout: number } | null>(null);
   const alive = useRef(true), tumble = slot.reels.length < 2, sk = SKINS[slot.id];
   useEffect(() => { alive.current = true; m.sound = { stop: reelStop, pop: () => sfx.drop(0.8), grow: () => sfx.whoosh(0.35), comb: () => sfx.chip() }; return () => { alive.current = false; m.skip = true; }; }, [m]);
+  // Pavyzdys: ta pati animacija su iš anksto žinoma sėkla. Bankas nekviečiamas, todėl kreditai, istorija, sėklos ir ribos nepaliečiami; vietoj kreditų rodomi daugikliai
+  const [demo, setDemo] = useState(false), halt = useRef(false), fmt = (v: number, d = demo) => (d ? mul(v / ONE) : cr(v));
   const value = (pay: number, b: number) => Math.floor((b * pay) / ONE);
-  const describe = (w: Win, b: number, mult = 1) => { const x = `${w.n} × ${T(slot.syms[w.sym])}`, v = cr(value(w.pay * mult, b)); return (w.line !== undefined ? L(`${w.line + 1} linija: `, `Line ${w.line + 1}: `) : w.ways ? L(`${w.ways} ${plural(w.ways, 'būdas', 'būdai', 'būdų')}: `, `${w.ways} ${w.ways > 1 ? 'ways' : 'way'}: `) : '') + x + ', ' + v; };
+  const describe = (w: Win, b: number, mult = 1, d = demo) => { const x = `${w.n} × ${T(slot.syms[w.sym])}`, v = fmt(value(w.pay * mult, b), d); return (w.line !== undefined ? L(`${w.line + 1} linija: `, `Line ${w.line + 1}: `) : w.ways ? L(`${w.ways} ${plural(w.ways, 'būdas', 'būdai', 'būdų')}: `, `${w.ways} ${w.ways > 1 ? 'ways' : 'way'}: `) : '') + x + ', ' + v; };
 
   const go = async () => {
-    if (busy) { m.skip = true; return; }
-    const b = bet.value, r = play(automatas, { slot: slot.id }, b, 2500, 90_000); if (!r) return;
-    const o = r.o, q = settings.value.fast || reduced(); m.skip = false; m.fast = q ? 0.55 : 1; setBusy(true); setRes(null); sfx.bet(); let sum = 0;
+    if (demo) return; if (busy) { m.skip = true; return; }
+    const b = bet.value, r = play(automatas, { slot: slot.id }, b, 2500, 90_000); if (!r) return; sfx.bet();
+    if (await show(r.o, b, false)) { r.finish(); end(r.o, b, r.payout); }
+  };
+  const example = async () => {
+    if (busy || demo) return; const s = stopReason(); if (s) return toast(s, 'warn');
+    const o = demoOf(slot); setDemo(true); showStage(true); setTimeout(() => document.querySelector<HTMLElement>('.dock .stop')?.focus({ preventScroll: true }), 60);
+    if (await show(o, ONE, true)) end(o, ONE, o.total); else if (alive.current) close();
+  };
+  const close = () => { setBusy(false); setDemo(false); setRes(null); setSay({ kind: 'idle', sum: 0, note: '' }); m.reset(); setTimeout(() => document.querySelector<HTMLElement>('.dock .btn.main')?.focus({ preventScroll: true }), 60); };
+  const end = (o: SlotO, b: number, payout: number) => { setBusy(false); setRes({ o, bet: b, payout }); setSay({ kind: 'end', sum: payout, note: '' }); m.skip = false; if (payout > b) sfx.win(payout / b); };
+  /** Parodo visus žingsnius; false – puslapis uždarytas arba pavyzdys sustabdytas. */
+  const show = async (o: SlotO, b: number, ex: boolean) => {
+    const off = () => !alive.current || halt.current, q = settings.value.fast || reduced(); halt.current = m.skip = false; m.fast = q ? 0.55 : 1; setBusy(true); setRes(null); let sum = 0;
     for (const [i, st] of o.steps.entries()) {
-      const base: Say = { kind: 'run', sum: value(sum, b), note: '', left: st.kind === 'free' ? (o.steps[i - 1]?.kind === 'free' ? o.steps[i - 1].left! : 10) - 1 : st.left, mult: tumble && slot.id === 'kalve' ? st.mult : undefined, spins: i, star: st.kind === 'free' ? o.star : undefined };
+      const base: Say = { kind: 'run', sum: value(sum, b), note: '', left: st.kind === 'free' ? (o.steps[i - 1]?.kind === 'free' ? o.steps[i - 1].left! : 10) - 1 : st.left, mult: tumble && slot.id === 'kalve' ? st.mult : undefined, star: st.kind === 'free' ? o.star : undefined };
       if (st.kind === 'respin') base.note = L('Pakartotinis sukimas', 'Respin'); setSay(base);
-      await m.play(st, i === 0 || o.steps[i - 1].kind !== st.kind); if (!alive.current) return;
+      await m.play(st, i === 0 || o.steps[i - 1].kind !== st.kind); if (off()) return false;
       const wide = st.kind === 'free' && st.grown?.length ? st.wins[st.wins.length - 1] : null, plain = wide ? st.wins.slice(0, -1) : st.wins;
-      if (plain.length) { sum += plain.reduce((a, w) => a + w.pay, 0) * st.mult; m.showWin(plain.flatMap((w) => w.cells), plain.length === 1 ? plain[0].line : -1); setSay({ ...base, sum: value(sum, b), note: plain.length > 1 ? L(`${plain.length} laimėjimai`, `${plain.length} wins`) : describe(plain[0], b, st.mult), left: st.left ?? base.left }); sfx.bell(Math.min(i, 9)); await m.wait(st.kind === 'free' ? 620 : tumble ? 560 : o.steps.length > 1 ? 800 : 500); }
-      if (wide) { await m.expand(st.grown!, wide.sym); sum += wide.pay; m.showWin(wide.cells); setSay({ ...base, sum: value(sum, b), note: describe(wide, b), left: st.left ?? base.left }); sfx.bell(6); await m.wait(1000); }
+      if (plain.length) { sum += plain.reduce((a, w) => a + w.pay, 0) * st.mult; m.showWin(plain.flatMap((w) => w.cells), plain.length === 1 ? plain[0].line : -1); setSay({ ...base, sum: value(sum, b), note: plain.length > 1 ? L(`${plain.length} laimėjimai`, `${plain.length} wins`) : describe(plain[0], b, st.mult, ex), left: st.left ?? base.left }); sfx.bell(Math.min(i, 9)); await m.wait(st.kind === 'free' ? 620 : tumble ? 560 : o.steps.length > 1 ? 800 : 500); }
+      if (wide) { await m.expand(st.grown!, wide.sym); sum += wide.pay; m.showWin(wide.cells); setSay({ ...base, sum: value(sum, b), note: describe(wide, b, 1, ex), left: st.left ?? base.left }); sfx.bell(6); await m.wait(1000); }
       if (st.add) { setSay({ ...base, sum: value(sum, b), note: L(`+${st.add} nemokamų sukimų`, `+${st.add} free spins`), left: st.kind === 'free' ? st.left : 10, star: o.star }); sfx.horn(); await m.wait(1300); }
       if (slot.id === 'koriai' && i === 0 && o.steps.length > 1) { setSay({ ...base, note: L('Koriai lieka, lentyna pildoma', 'Combs stay, the shelf fills up'), left: 3 }); sfx.horn(); await m.wait(700); }
       if (tumble && st.wins.length && i < o.steps.length - 1) await m.burst(st.wins.flatMap((w) => w.cells));
-      if (!alive.current) return;
+      if (off()) return false;
     }
-    r.finish(); setBusy(false); setRes({ o, bet: b, payout: r.payout }); setSay({ kind: 'end', sum: r.payout, note: '', spins: o.steps.length }); m.skip = false;
-    if (r.payout > b) sfx.win(r.mult);
+    return true;
   };
   // Po raundo paskutinio žingsnio laimėjimai rodomi po vieną
   const last = res?.o.steps[res.o.steps.length - 1], [k, setK] = useState(0);
@@ -49,25 +62,28 @@ export function SlotView({ slot }: { slot: Slot }) {
   useKeys({ space: () => void go() });
 
   const net = res ? res.payout - res.bet : 0, d = stat(slot.id), free = say.star !== undefined || (say.kind === 'run' && say.left !== undefined && slot.id === 'svente');
+  // Premijos pabaiga: suma, kiek sukimų, daugiklis. Grąžinus mažiau nei statyta – be spalvos ir garso, tik skaičiai
+  const n = res ? (tumble ? falls(res.o) : res.o.steps.length - 1) : 0, sumup = res && slot.bonus.is(res.o) ? (tumble ? L('Griūčių', 'Collapses') : slot.extra.nemokami ? L('Nemokamų sukimų', 'Free spins') : L('Kartojimų', 'Respins')) + `: ${n} · ` + (demo ? L(`iš 100 grįžtų ${num(res.payout / 100, 2, 0)}`, `100 would return ${num(res.payout / 100, 2, 0)}`) : L(`iš viso ${mul(res.payout / res.bet)} statymo`, `${mul(res.payout / res.bet)} the bet in total`)) : '';
   const status = say.kind === 'run' && say.left !== undefined ? (slot.id === 'koriai' ? L(`Liko kartojimų: ${say.left}`, `Respins left: ${say.left}`) : free || slot.id === 'observatorija' ? L(`Liko nemokamų sukimų: ${say.left}`, `Free spins left: ${say.left}`) + (slot.id === 'svente' ? L(', išmokos ×2', ', pays ×2') : '') : '') : '';
   return (
     <div class="slot" style={`--sink:${sk.ink};--sglow:${sk.glow};--sframe:${sk.frame};--ssky:${sk.sky}`}>
-      <div class={'stage cab ' + slot.id}>
+      <div class={'stage cab ' + slot.id + (demo ? ' demo' : '')}>
         <Canvas draw={m.back} label={T(slot.name)} />
-        <div class="reelbox" aria-hidden="true" ref={(e) => { m.place = e && ((b) => { e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`; }); }}><Canvas draw={m.draw} wake={m.wake} /></div>
+        <div class="reelbox" aria-hidden="true" ref={(e) => { m.place = e && ((b) => { e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`; e.parentElement!.style.setProperty('--ry', m.geom.y + 'px'); }); }}><Canvas draw={m.draw} wake={m.wake} /></div>
+        {demo && <p class="ex">{L('pavyzdys', 'example')}</p>}
         <header class="cab-top">
           {slot.id === 'kalve' ? <ol class="ladder" aria-label={L('Daugiklis', 'Multiplier')}>{[1, 2, 3, 4, 5, 6].map((x) => <li key={x} class={(say.mult ?? 1) === x || (x === 6 && (say.mult ?? 1) > 6) ? 'on' : ''}>×{x === 6 && (say.mult ?? 1) > 6 ? say.mult : x}</li>)}</ol>
             : status ? <p class="status">{status}{say.star !== undefined && <span>{L('Ženklas', 'Sign')} <Glyph slot={slot.id} s={say.star} size={34} /></span>}</p> : <h1>{T(slot.name)}</h1>}
         </header>
         <div class="cab-say" aria-live="polite">
-          {say.kind === 'run' ? <><strong>{say.sum > 0 ? cr(say.sum) : '\u00a0'}</strong><span>{say.note || '\u00a0'}</span></>
-            : res ? <><strong class={net > 0 ? 'plus' : ''}>{res.payout > 0 ? cr(res.payout) : '0'}{net > 0 && <em>{mul(res.payout / res.bet)}</em>}</strong><span>{res.o.capped ? L('Pasiekta 5 000× riba. ', 'The 5,000× cap was reached. ') : ''}{cur && res.o.steps.length === 1 ? describe(cur, res.bet, last!.mult) : res.payout === 0 ? L('Laimėjimo nėra', 'No win') : net > 0 ? signed(net) : L(`Grąžinta ${cr(res.payout)} iš ${cr(res.bet)}`, `${cr(res.payout)} of ${cr(res.bet)} returned`)}</span></>
+          {say.kind === 'run' ? <><strong>{say.sum > 0 ? fmt(say.sum) : '\u00a0'}</strong><span style={say.note ? '' : 'visibility:hidden'}>{say.note || '\u00a0'}</span></>
+            : res ? <><strong class={net > 0 ? 'plus' : ''}>{res.payout > 0 ? fmt(res.payout) : '0'}{net > 0 && !sumup && <em>{mul(res.payout / res.bet)}</em>}</strong><span>{res.o.capped ? L('Pasiekta 5 000× riba. ', 'The 5,000× cap was reached. ') : ''}{sumup ? sumup : cur && res.o.steps.length === 1 ? describe(cur, res.bet, last!.mult) : res.payout === 0 ? L('Laimėjimo nėra', 'No win') : net > 0 ? signed(net) : L(`Grąžinta ${cr(res.payout)} iš ${cr(res.bet)}`, `${cr(res.payout)} of ${cr(res.bet)} returned`)}</span></>
               : <><strong>{'\u00a0'}</strong><span>{T(slot.mech)}</span></>}
         </div>
       </div>
       <div class="panel dock">
-        <BetInput disabled={busy} />
-        <MainBtn onClick={() => void go()}>{busy ? L('Praleisti animaciją', 'Skip the animation') : <>{L('Sukti', 'Spin')}<span class="only-m">&nbsp;{crs(bet.value)}</span></>}</MainBtn>
+        {demo ? <><p class="small">{L('Pavyzdys be kreditų. Balansas, istorija ir ribos nesikeičia.', 'An example without credits. Balance, history and limits stay as they are.')}</p><button type="button" class="btn dark wide stop" onClick={() => { if (busy) halt.current = m.skip = true; else close(); }}>{busy ? L('Sustabdyti pavyzdį', 'Stop the example') : L('Baigti pavyzdį', 'Close the example')}</button></>
+          : <><BetInput disabled={busy} /><MainBtn onClick={() => void go()}>{busy ? L('Praleisti animaciją', 'Skip the animation') : <>{L('Sukti', 'Spin')}<span class="only-m">&nbsp;{crs(bet.value)}</span></>}</MainBtn></>}
       </div>
       {d?.sd && <dl class="facts">
         <div><dt>{L('Grąžina bent kiek', 'Returns something')}</dt><dd>{pct(d.hit, 1)} <small>{L('sukimų', 'of spins')}</small></dd></div>
@@ -76,11 +92,17 @@ export function SlotView({ slot }: { slot: Slot }) {
         <div><dt>{L(`Didžiausias per ${num(d.rounds / 1e9)} mlrd. sukimų`, `Largest in ${num(d.rounds / 1e9)} billion spins`)}</dt><dd>{num(Math.min(d.max, slot.cap / ONE))}× <small>{d.cap ? L(`riba 5 000×, ją pasiekia 1 iš ${num(Math.round(d.rounds / d.cap / 1e5) / 10, 1)} mln.`, `cap 5,000×, hit by 1 in ${num(Math.round(d.rounds / d.cap / 1e5) / 10, 1)}M`) : L('riba 5 000× nepasiekta', 'cap 5,000× never reached')}</small></dd></div>
       </dl>}
       <RtpStrip def={automatas} p={{ slot: slot.id }} cfg={slot.id} />
-      <GameInfo def={automatas} how={<Rules slot={slot} />} extra={[{ label: L('Išmokos', 'Pays'), body: () => <Pays slot={slot} /> }, { label: L('Juostos', 'Reel strips'), body: () => <Strips slot={slot} /> }]} />
+      <GameInfo def={automatas} how={<><Bonus slot={slot} off={busy || demo || onBreak.value} go={() => void example()} /><Rules slot={slot} /></>} extra={[{ label: L('Išmokos', 'Pays'), body: () => <Pays slot={slot} /> }, { label: L('Juostos', 'Reel strips'), body: () => <Strips slot={slot} /> }]} />
     </div>
   );
 }
 
+/** Premijos pavyzdys ir tikras jos dažnis – tas pats skaičius, kaip matematika.json (Slot.bonus.p). */
+function Bonus({ slot, off, go }: { slot: Slot; off: boolean; go: () => void }) {
+  const { name, p, exact } = slot.bonus, every = num(1 / p, p > 0.01 ? 1 : 0);
+  return <div class="bonus"><button type="button" class="btn" disabled={off} onClick={go}>{L('Parodyti premiją', 'Show the bonus')}</button>
+    <p><b>{T(name)}: {L(`1 iš ${every} sukimų`, `1 in ${every} spins`)}</b><small>{exact ? L('Dažnis apskaičiuotas tiksliai.', 'The frequency is calculated exactly.') : L('Dažnis išmatuotas per 1 mlrd. sukimų.', 'The frequency is measured over 1 billion spins.')} {L(`Rodomas vidurinis iš ${DEMO_OF} atvejų: pusė būna mažesni.`, `Shown is the middle one of ${DEMO_OF} cases: half are smaller.`)}</small></p></div>;
+}
 const x4 = (v: number) => '×' + num(v / ONE, 3, 0);
 function Pays({ slot }: { slot: Slot }) {
   const lim = slot.extra.ribos as number[] | undefined, scat = slot.extra.skliaidosIsmokos as number[] | undefined, ids = slot.syms.map((_, i) => i).reverse(), lines = !lim && !!slot.extra.linijos, spec = [slot.extra.laukinis, slot.extra.laukinisIrSkliaida, slot.extra.skliaida, slot.extra.korys];

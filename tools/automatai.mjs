@@ -16,8 +16,8 @@ writeFileSync(join(dir, 'a.c'), readFileSync(new URL('../sim/automatai.c', impor
 execFileSync('gcc', ['-O3', '-march=native', '-o', join(dir, 'a'), join(dir, 'a.c'), '-lm', '-lpthread'], { stdio: 'inherit' });
 const file = new URL('../src/data/automatai.json', import.meta.url), T = availableParallelism(); let out = {}, bad = 0; try { out = JSON.parse(readFileSync(file)); } catch { /* dar nėra */ }
 for (const [i, id] of ids.entries()) {
-  if (only && !only.includes(id)) continue; const t0 = Date.now(), { stdout } = await promisify(execFile)(join(dir, 'a'), [i, N, T, opt('sekla', '1')]), r = JSON.parse(stdout), z = (r.rtp - m[id].rtp) / r.se;
-  out[id] = r; if (m[id].rtpTikslus ? Math.abs(z) > 4 : Math.abs(r.rtp - 0.96) > 0.003) bad++;
-  console.log(`${id.padEnd(14)} ${m[id].rtpTikslus ? 'tiksliai' : 'įrašyta '} ${(m[id].rtp * 100).toFixed(3)}%  C ${(r.rtp * 100).toFixed(3)}% ±${(r.se * 100).toFixed(3)} z=${z.toFixed(2)} sd ${r.sd} moka ${(r.hit * 100).toFixed(2)}% daugiau nei statymą ${(r.over * 100).toFixed(2)}% ≥1000× ${r.big} riba ${r.cap} maks ${r.max}  ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  if (only && !only.includes(id)) continue; const t0 = Date.now(), { stdout } = await promisify(execFile)(join(dir, 'a'), [i, N, T, opt('sekla', '1')]), r = JSON.parse(stdout), z = (r.rtp - m[id].rtp) / r.se, P = m[id].premija, f = r.prem / r.rounds, zp = (f - P.tikimybe) / Math.sqrt((P.tikimybe * (1 - P.tikimybe)) / r.rounds);
+  out[id] = r; if (m[id].rtpTikslus ? Math.abs(z) > 4 : Math.abs(r.rtp - 0.96) > 0.003) bad++; if (P.tikslu && Math.abs(zp) > 4) bad++;
+  console.log(`${id.padEnd(14)} ${m[id].rtpTikslus ? 'tiksliai' : 'įrašyta '} ${(m[id].rtp * 100).toFixed(3)}%  C ${(r.rtp * 100).toFixed(3)}% ±${(r.se * 100).toFixed(3)} z=${z.toFixed(2)} sd ${r.sd} moka ${(r.hit * 100).toFixed(2)}% daugiau nei statymą ${(r.over * 100).toFixed(2)}% ≥1000× ${r.big} riba ${r.cap} maks ${r.max} premija 1 iš ${(1 / f).toFixed(3)} (${P.tikslu ? 'tiksliai' : 'įrašyta'} ${P.vienasIs.toFixed(3)}, z=${zp.toFixed(2)})  ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }
 if (a.includes("--rasyti")) writeFileSync(file, JSON.stringify(out, null, 1) + '\n'); rmSync(dir, { recursive: true }); process.exit(bad ? 1 : 0);

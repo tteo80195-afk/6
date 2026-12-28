@@ -17,6 +17,8 @@ export class Machine {
   constructor(readonly slot: Slot) { this.spins = Array(slot.cols).fill(null); this.grid = this.rest(); }
   /** Pradinis vaizdas be laimėjimo. */
   private rest() { const s = this.slot, g: number[] = []; for (let c = 0; c < s.cols; c++) for (let k = 0; k < s.rows; k++) { const r = s.reels[s.reels.length > 1 ? c : 0]; g.push(s.reels.length > 1 ? r[(c * 7 + 3 + k) % r.length] : r[(c * 5 + k * 3 + ((c * k) % 4)) % r.length]); } return g; }
+  /** Vėl pradinis vaizdas: po pavyzdžio ekrane nelieka baigties, kurios žaidėjas nesukė. */
+  reset() { this.clear(); this.grid = this.rest(); this.values = []; this.holdOn = false; this.gone = null; this.spins.fill(null); this.fall.clear(); this.fresh.clear(); this.grown.clear(); this.bits = []; this.skip = false; this.wake.current?.(); }
   private now = () => performance.now();
   wait(ms: number) { this.wake.current?.(); return new Promise<void>((ok) => { const end = this.now() + ms * this.fast, f = () => (this.skip || this.now() >= end ? ok() : void setTimeout(f, Math.min(40, Math.max(4, end - this.now())))); f(); }); }
 

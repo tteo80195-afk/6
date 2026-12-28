@@ -31,3 +31,6 @@
   .slot .dock { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; margin-top: 8px; padding: 8px; }
 }
 @media (max-width: 860px) and (max-height: 760px) { .slot .dock .inp input { padding: 0 4px 0 9px; font-size: 18px; } .slot .dock .inp button { min-width: 38px; padding: 0 4px; } }
+.cab .ex { position: absolute; z-index: 3; top: calc(var(--ry, 60px) - 21px); left: 50%; transform: translateX(-50%); font: 700 15px/22px var(--body); padding: 0 14px; border-radius: 11px; background: #fff; color: #2a0f3a; box-shadow: 0 0 0 2px #2a0f3a; pointer-events: none; }
+.bonus { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 16px; } .bonus p { flex: 1 1 230px; margin: 0; } .bonus small { display: block; color: var(--soft); font-size: 14px; } .slot .dock .stop { min-height: 50px; }
+@media (max-width: 860px) and (max-height: 760px) { .cab .ex { top: calc(var(--ry, 60px) - 13px); font-size: 14px; line-height: 18px; } }
