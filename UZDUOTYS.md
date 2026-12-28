@@ -186,6 +186,9 @@
   - **K25.** e2e `pokerio išdėstymas 360×640, 6 vietos` kartais krenta: „dealer dengia 1 kortą“ (1 iš 4 paleidimų). Rasti padėtį, kurioje „D“ užeina ant kortos, ir ištaisyti vietą, ne testą.
   - **K26. 1280 px pločiu meniu liko tik skaičiai 1–7 be vardų** (K21 taisymas). Tai dažniausias nešiojamojo kompiuterio plotis. Vardai privalo būti nuo 1100 px: mažesnis šriftas ar tarpai, „Stalas“ ir „Lyga“ kaip telefone.
   - **K27. Istorijoje lietuviškai rašoma „iškrito 5.49“, „×2.00“** – turi būti kablelis („5,49“), EN – taškas. Visuose raundų aprašymuose.
+  - **K28. EN laboratorijoje automatai lietuviškai** („Pajūrio gintaras“, „Požeminė kalvė“).
+  - **K29. Skrynių dvikova 360×740 ir žemiau:** lipni juosta uždengia pusę radinių juostų – matyti tik gilės viršus. Žaidimo eiga turi matytis visa.
+  - **K30. EN „Velvet“ 360 px:** skirtukas „Baccarat“ nukirstas dešinėje.
 - **Tikrinsiu:** `elementFromPoint` kiekvieno lauko centre 390×664 ir 360×640; pokerio testas 10 kartų iš eilės; meniu vardai 1100, 1280, 1366 px vienoje eilutėje.
 - **Svarba:** kritinė · **Būsena:** neatlikta
 
