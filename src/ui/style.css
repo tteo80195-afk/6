@@ -88,7 +88,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .brand strong { font: var(--headw) calc(27px * var(--headk)) / 1 var(--head); }
 .brand small { font-size: 12px; font-weight: 600; color: var(--soft); line-height: 1.2; }
 .pier { display: flex; flex: 1; justify-content: center; align-self: stretch; }
-.pier a { display: flex; align-items: center; gap: 7px; padding: 0 12px; text-decoration: none; font-weight: 600; font-size: 15px; position: relative; color: var(--soft); }
+.pier a { white-space: nowrap; display: flex; align-items: center; gap: 7px; padding: 0 12px; text-decoration: none; font-weight: 600; font-size: 15px; position: relative; color: var(--soft); }
 .pier a i { font: 900 23px/1 'Big Shoulders Stencil Variable', sans-serif; color: var(--c); }
 :root:is([data-theme='night'], [data-theme='own']) .pier a i { color: color-mix(in srgb, var(--c) 55%, white); }
 .pier a:hover { color: var(--ink); }
@@ -210,7 +210,7 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 .toast { background: var(--strip); color: var(--onstrip); border: 1px solid var(--line); padding: 13px 16px; border-radius: var(--r); font-weight: 600; }
 .toast.warn { border-left: 6px solid #e8a11d; }
 
-@media (max-width: 1180px) {
+@media (max-width: 1340px) {
   .pier a { padding: 0 10px; }
   .pier a:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

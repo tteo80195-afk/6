@@ -238,6 +238,7 @@ export const firstSeen = persisted<Record<string, 1>>('pirmas', {});
 type Pend = Omit<Rec, 'id' | 'at'> & { due: number };
 const pending = persisted<Record<string, Pend>>('pending', {}, each((x) => x.game && x.text && x.bet >= 0 && x.payout >= 0 && x.due));
 function claim(key: string) {
+  if (document.hidden) { document.addEventListener('visibilitychange', () => claim(key), { once: true }); return; } // piniginę keičia tik matomas skirtukas
   syncAll();
   const r = pending.value[key];
   if (!r) return;

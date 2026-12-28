@@ -110,6 +110,7 @@ export default function Home() {
       <section class="index">
         {YARDS.map((p) => <a key={p.n} href={url(p.id)} data-c={p.n}><i>{p.n}</i><span><b>{T(p.name)}</b>{T(p.about)}</span></a>)}
         <a href="#/tikrinti" class="plain"><i>#</i><span><b>{L('Patikrink pats', 'Check it yourself')}</b>{L(`Kiekvienas raundas atkuriamas iš sėklų. RTP sutikrintas ${num(rounds / 1e6)} mln. simuliuotų raundų.`, `Every round can be rebuilt from its seeds. RTP checked over ${num(rounds / 1e6)}M simulated rounds.`)}</span></a>
+        <a href="./laboratorija.html" class="plain"><i>%</i><span><b>{L('Strategijų laboratorija', 'Strategy lab')}</b>{L('Ar dvigubinimas įveikia kazino? Pažiūrėk, kas nutinka tūkstančiams žaidėjų.', 'Does doubling beat the house? See what happens to thousands of players.')}</span></a>
       </section>
       <p class="soft home-note">{L('Žaidžiama tik nemokamais žaidimo kreditais. Jų negalima nusipirkti, išsiimti ar į ką nors iškeisti, o visi varžovai yra botai.', 'You play only with free play credits. They cannot be bought, withdrawn or exchanged, and all opponents are bots.')}</p>
     </div>

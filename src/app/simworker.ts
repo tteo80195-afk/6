@@ -1,9 +1,11 @@
 import { gameById } from '../core/registry';
 import { FairStream, randomHex } from '../core/sg1';
 import { Hmac } from '../core/sha256';
+import { SYSTEMS, odds, rng, simulate, type Plan } from '../core/strategijos';
 
 /** Naršyklės simuliacija: tas pats kodas kaip žaidime, tik be ekrano. */
-self.onmessage = (e: MessageEvent<{ game: string; config: string; rounds: number }>) => {
+self.onmessage = (e: MessageEvent<{ game: string; config: string; rounds: number; plan?: Plan }>) => {
+  if (e.data.plan) return lab(e.data.game, e.data.config, e.data.plan);
   const { game, config, rounds } = e.data;
   const g = gameById(game)!, p = g.configs.find((c) => c.key === config)!.p;
   const s = new FairStream(new Hmac(randomHex(32)), 'narsykle', 0);
@@ -19,3 +21,10 @@ self.onmessage = (e: MessageEvent<{ game: string; config: string; rounds: number
     }
   }
 };
+
+/** „Strategijų laboratorija“: pirma pasirinkta sistema (su keliais piešiniui), tada likusios palyginimui. */
+function lab(game: string, config: string, plan: Plan) {
+  const g = gameById(game)!, o = odds(g, g.configs.find((c) => c.key === config)!.p), rand = rng(crypto.getRandomValues(new Int32Array(4)));
+  for (const system of [plan.system, ...SYSTEMS.filter((s) => s !== plan.system && s !== 'sava')]) { const main = system === plan.system, r = simulate({ ...plan, system }, o, rand, 200_000, performance.now() + (main ? 2500 : 900)); if (!main) r.paths = []; self.postMessage({ system, r, rtp: o.rtp }); }
+  self.postMessage({ done: true });
+}

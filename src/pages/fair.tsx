@@ -21,6 +21,7 @@ export default function Fair({ sub }: { sub: string[] }) {
   return (
     <div class="stack">
       <header class="pav-head"><h1>{L('Tikrinti raundus', 'Verify rounds')}</h1></header>
+      {!rec && <Latest />}
       <div class="cards">
         <Seeds />
         <Verify key={rec?.id ?? 0} rec={rec} />
@@ -41,19 +42,24 @@ export default function Fair({ sub }: { sub: string[] }) {
   );
 }
 
+/** Paskutiniai raundai: jei sėkla dar slapta, vienu paspaudimu atskleidžiama ir iškart tikrinama. */
+function Latest() {
+  const list = history.value.filter((r) => r.seed).slice(0, 10), open = (hash: string) => !seeds.value.revealed.some((r) => r.hash === hash) && !leagueSeed(hash) && !duelSeed(hash);
+  return <section class="panel stack"><h2>{L('Paskutiniai raundai', 'Latest rounds')}</h2>
+    {!list.length ? <p class="soft">{L('Sužaisk bent vieną raundą, ir galėsi jį čia patikrinti.', 'Play a round and you can verify it here.')}</p> : <ul class="latest">{list.map((r) => <li key={r.id}><span><b>{T(NAMES[r.game])}</b> <span class="soft">{T(r.text)}</span></span><button class="btn slim" onClick={() => { if (open(r.seed!.hash) && r.seed!.hash === seeds.value.hash && !rotate()) return; location.hash = '#/tikrinti/' + r.id; }}>{open(r.seed!.hash) ? L('Atskleisti ir tikrinti', 'Reveal and verify') : L('Tikrinti', 'Verify')}</button></li>)}</ul>}
+  </section>;
+}
+const rotate = (client?: string) => { const ok = rotateSeeds(client); if (ok) toast(L('Senoji sėkla atskleista. Naujas skaičiavimas nuo 0.', 'Old seed revealed. Counting restarts at 0.')); else toast(L('Pirma pabaik pradėtą raundą: ', 'Finish the open round first: ') + Object.keys(active.value).map((g) => (NAMES[g] ? T(NAMES[g]) : g)).join(', '), 'warn'); return ok; };
+
 function Seeds() {
   const s = seeds.value, [client, setClient] = useState(s.client);
-  const rotate = () => {
-    if (rotateSeeds(client.trim() || undefined)) { setClient(seeds.value.client); toast(L('Senoji sėkla atskleista. Naujas skaičiavimas nuo 0.', 'Old seed revealed. Counting restarts at 0.')); }
-    else toast(L('Pirma pabaik pradėtą raundą: ', 'Finish the open round first: ') + Object.keys(active.value).map((g) => (NAMES[g] ? T(NAMES[g]) : g)).join(', '), 'warn');
-  };
   return (
     <section class="panel stack">
       <h2>{L('Tavo sėklos', 'Your seeds')}</h2>
       <div class="field"><span class="lab">{L('Dabartinės serverio sėklos maiša', 'Current server seed hash')}</span><span class="mono">{s.hash}</span></div>
       <div class="field"><span class="lab">{L('Kitos serverio sėklos maiša', 'Next server seed hash')}</span><span class="mono">{s.nextHash}</span></div>
       <label class="field"><span>{L('Kliento sėkla', 'Client seed')} <em>{L(`sužaista raundų: ${s.nonce}`, `rounds played: ${s.nonce}`)}</em></span><div class="inp"><input value={client} maxLength={64} onInput={(e) => setClient(e.currentTarget.value)} /></div></label>
-      <button class="btn dark" onClick={rotate}>{L('Atskleisti serverio sėklą ir pradėti naują', 'Reveal server seed and start a new one')}</button>
+      <button class="btn dark" onClick={() => rotate(client.trim() || undefined) && setClient(seeds.value.client)}>{L('Atskleisti serverio sėklą ir pradėti naują', 'Reveal server seed and start a new one')}</button>
       {s.revealed.length > 0 && <details><summary style="font-weight:600;cursor:pointer;min-height:32px">{L(`Atskleistos sėklos (${s.revealed.length})`, `Revealed seeds (${s.revealed.length})`)}</summary>
         <div class="stack" style="margin-top:8px">{s.revealed.slice(0, 10).map((r) => <span class="mono" key={r.hash}>{r.server}<br /><span class="soft">{L('numeriai', 'nonces')} {r.from}–{r.to}, {L('klientas', 'client')} {r.client}</span></span>)}</div></details>}
     </section>

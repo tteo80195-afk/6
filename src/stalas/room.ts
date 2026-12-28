@@ -59,7 +59,7 @@ export const waiting = signal(0); // iki kada laukiama kitos rankos (ekrano juos
 export const leaving = signal(false);
 /** Vienintelis variklis, kuris stumia stalą į priekį: boto ėjimas, lentos atvertimas arba kita ranka. */
 export function pump() {
-  clearTimeout(timer); const r = room.value, l = live.value; if (!r || r.done) return;
+  clearTimeout(timer); const r = room.value, l = live.value; if (!r || r.done || document.hidden) return; // stalas gyvas tik matomame skirtuke: du vienu metu galėtų užrašyti skirtingą piniginę
   const fast = settings.value.fast;
   if (l) {
     const h = handOf(l);
@@ -128,9 +128,9 @@ function finish() {
   if (!settings.value.fast) clink(0.12, Math.min(8, 3 + Math.round(Math.log2(1 + res.win.reduce((a, x) => a + x, 0) / h.bb)))); if (net > 0) sfx.win(1 + net / Math.max(1, bet)); else if (net < 0) sfx.lose();
   pump();
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(); pump(); });
 export function newHand() {
   syncAll(); const r = room.value; if (!r || live.value || r.done) return;
-  if (document.hidden) { document.addEventListener('visibilitychange', () => pump(), { once: true }); return; } // kol nežiūri – blindų nestatome
   const stop = stopReason(); if (stop) { toast(stop, 'warn'); return; }
   let seats = r.seats, { sb, bb } = r;
   if (r.mode === 'cash') {

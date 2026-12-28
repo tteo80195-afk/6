@@ -52,7 +52,7 @@ export class Court {
 
 /* ---------- Skirstiniai ---------- */
 const memo = new Map<string, any>();
-const once = <T>(k: string, f: () => T): T => { let v = memo.get(k); if (v === undefined) { if (memo.size > 4000) memo.clear(); memo.set(k, (v = f())); } return v; };
+const once = <T>(k: string, f: () => T): T => { let v = memo.get(k); if (v === undefined) { if (memo.size > 1200) memo.clear(); memo.set(k, (v = f())); } return v; };
 const poisson = (l: number) => { const o: number[] = []; let v = Math.exp(-l); for (let k = 0; k < 40 && (k < l + 3 || v > 1e-13); k++) { o.push(v); v *= l / (k + 1); } return o; };
 /** n atakų taškų skirstiniai visiems 0…n. */
 const powers = (w: number[], n: number) => once('w' + w + '/' + n, () => { const out = [[1]]; for (let i = 0; i < n; i++) { const a = out[i], b = Array(a.length + 3).fill(0); a.forEach((v, k) => { for (let j = 0; j < 4; j++) b[k + j] += v * w[j]; }); out.push(b); } return out; });

@@ -31,7 +31,7 @@ export function info(m: Match): Info {
 /** Kiek žingsnių jau parodyta: −1 – dar neprasidėjo. */
 export function stepAt(m: Match, t = Date.now()): number { const { times } = info(m), e = t - m.at; if (e < 0) return -1; let a = 0, b = times.length - 1; while (a < b) { const k = (a + b + 1) >> 1; if (times[k] <= e) a = k; else b = k - 1; } return a; }
 export const isOver = (m: Match, st: number) => st >= info(m).c.steps;
-export function dist(m: Match, st: number): Dist { const x = info(m), k = Math.max(0, st); return (x.dists[k] ??= distAt(x.p, x.c, k)); }
+export function dist(m: Match, st: number): Dist { const x = info(m), k = Math.max(0, st); if (k > 3) x.dists[k - 4] = undefined; return (x.dists[k] ??= distAt(x.p, x.c, k)); }
 
 /* ---------- Bendras laikrodis: rezultatas, koeficientai ir atsiėmimas keičiasi tuo pačiu žingsniu ---------- */
 export const steps = signal<Record<number, number>>({});
