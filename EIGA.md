@@ -22,7 +22,7 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 | 19. Blackjack treniruoklis | padaryta |
 | 20. Automatų premijos | padaryta |
 | 21. Turnyrai keliais stalais | padaryta |
-| 22. Gulsčias telefonas ir planšetė | daroma |
+| 22. Gulsčias telefonas ir planšetė | padaryta |
 | 23. `npm run patikra` | padaryta |
 | Užsakovo 16:55: sveikata, 320 px, pokerio mokykla, taisyklės, anglų kalba | daroma |
 
@@ -137,6 +137,31 @@ Kadrų dažnis lėtame telefone dar matuojamas.
 - **Turnyrai 18 ir 27 vietų** keliais stalais. 500 turnyrų iš eilės: žetonų suma nekinta, stalai skiriasi ne daugiau kaip vienu žaidėju.
 - **Maži telefonai (K22–K31)**: bakaros laukai, ruletės 0–12 ir raudona/juoda, minų laukas, skrynių dvikova matomi be slinkimo 390×664 ir 360×640. Meniu vardai matomi nuo 1100 px. Lietuviškoje istorijoje – kablelis. `dist/licencijos.txt` su šriftų ir bibliotekų licencijomis.
 - **320 px**: nauja patikra eina per visus ekranus, visas 12 skrynių ir kiekvieno žaidimo simuliaciją abiem kalbomis. Rado 6 per plačius puslapius, visi pataisyti.
+
+### Pokerio mokykla
+10 interaktyvių pamokų (`mokykla.html`), kiekviena baigiasi 5 rankomis prieš botą mokyklos žetonais. Nauda išmatuota `node tools/mokykla.mjs`: 120 240 rankų kiekvienam lygiui, 6 vietų stalas, tie patys botai, tos pačios kortos.
+
+| Po pamokos | Didž. blindų per 100 rankų | Pokytis |
+|---|---|---|
+| 0, naujokas | −123,4 ± 8,1 | |
+| 1. Kortos ir kombinacijos | −110,8 | +12,6 ± 1,5 |
+| 2. Kaip vyksta ranka | −109,7 | +1,1 ± 0,2 |
+| 3. Ką gali daryti | −90,3 | +19,4 ± 6,2 |
+| 4. Kurias rankas žaisti | −30,8 | **+59,6 ± 6,0** |
+| 5. Vieta prie stalo | −22,4 | +8,3 ± 3,4 |
+| 6. Penkios iš septynių | −19,0 | +3,4 ± 1,8, neįrodyta |
+| 7. Šansas pagerėti | −12,8 | +6,2 ± 1,4 |
+| 8. Banko šansai | −13,7 | −0,9 ± 0,9, naudos nėra |
+| 9. Kada mesti | −2,6 | +11,1 ± 2,5 |
+| 10. Kiek statyti | +10,3 ± 3,3 | +12,9 ± 1,9 |
+
+Iš viso **+133,7 ± 7,9**. Ankstesnis nepriklausomas paleidimas (kita sėkla, 150 120 rankų) davė +142,8 ± 7,0.
+
+Ko tai neįrodo:
+- Mokinys – programa, ne žmogus: taisykles ji taiko be klaidų. Su tikrais naujokais nebandyta.
+- Dydis priklauso nuo to, kokį naujoką įsivaizduojame. Mūsiškis žaidžia 62 % rankų ir dažniausiai tik atsako.
+- 2 pamokos nauda (nemesti, kai mokėti nereikia) programoje nepasireikštų: tokio mygtuko ten nėra.
+- 8 pamokos taisyklė pirmame variante net kenkė (−2,4 ± 0,9), todėl pataisyta: kai abu dar turi žetonų, užtenka dviejų trečdalių kainos.
 
 ### Tempas ir sveikata
 - Po 30 min. (galima keisti) rodoma sesijos santrauka: laikas, raundai, rezultatas ir kiek būtų vidutiniškai. Mygtukai „Pailsėti 15 min.“, „Baigti“, „Tęsti“. Pasirodo tik raundui pasibaigus ir sustabdo automatinį žaidimą.

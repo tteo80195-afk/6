@@ -27,7 +27,7 @@ export default function Limits({ sub }: { sub: string[] }) {
             <dt>{L('Šios sesijos trukmė', 'This session')}</dt><dd>{clock(now.value - session.value.start)}</dd>
             <dt>{L('Šios sesijos rezultatas', 'Session net')}</dt><dd>{signed(sessionNet.value)}</dd>
           </dl>
-          <a class="btn line wide" href={MATHS}>{L('Šiandien ir šią savaitę: pagal kiemą ir dieną', 'Today and this week: by yard and by day')}</a>
+          <a class="btn wide" href={MATHS}>{L('Šiandien ir šią savaitę: pagal kiemą ir dieną', 'Today and this week: by yard and by day')}</a>
           <h2 style="margin-top:8px">{L('Pertrauka', 'Break')}</h2>
           {onBreak.value ? <p>{L('Statymai išjungti dar', 'Betting is off for another')} <b>{clock(l.breakUntil - now.value)}</b>. {L('Sutrumpinti pertraukos negalima, pailginti – galima.', 'A break cannot be shortened, only extended.')}</p> : <p class="soft">{L('Pertraukos metu statymai išjungti visuose septyniuose kiemuose. Atšaukti jos negalima.', 'During a break betting is off in all seven yards. It cannot be cancelled.')}</p>}
           <div class="row">{brk(36e5, L('1 valanda', '1 hour'))}{brk(24 * 36e5, L('1 diena', '1 day'))}{brk(7 * 24 * 36e5, L('7 dienos', '7 days'))}{brk(30 * 24 * 36e5, L('30 dienų', '30 days'))}</div>
@@ -37,7 +37,7 @@ export default function Limits({ sub }: { sub: string[] }) {
           {row('loss', L('Dienos pralaimėjimo limitas', 'Daily loss limit'), L('Daugiausia per dieną, kreditais', 'Most per day, in credits'), 2_000 * UNIT, true)}
           {row('minutes', L('Dienos laiko limitas', 'Daily time limit'), L('Minutės per dieną', 'Minutes per day'), 60, false)}
           {row('maxBet', L('Didžiausias statymas', 'Largest bet'), L('Kreditais', 'In credits'), 100 * UNIT, true)}
-          <NumIn label={L('Priminimas kas, min.', 'Reminder every, min')} hint={L('0 – be priminimų', '0 = off')} value={d.remind} d={0} set={(v) => setD({ ...d, remind: v })} min={0} max={240} />
+          <NumIn label={L('Priminimas kas, min.', 'Reminder every (min)')} hint={L('0 – be priminimų', '0 = off')} value={d.remind} d={0} set={(v) => setD({ ...d, remind: v })} min={0} max={240} />
           <button class="btn dark" onClick={save}>{L('Išsaugoti limitus', 'Save limits')}</button>
           {l.pending && <p class="soft small">{L('Švelnesni limitai įsigalios po', 'Looser limits apply in')} {clock(l.pending.at - now.value)}. {l.pending.v.loss !== null && `${L('Pralaimėjimas', 'Loss')}: ${cr(l.pending.v.loss)}. `}<button type="button" class="linkbtn" onClick={keepLimits}>{L('Palikti griežtesnius', 'Keep the stricter ones')}</button></p>}
           <p class="soft small">{L('Padidinti ar išjungti limitą galima tik po 24 valandų. Per jas gali persigalvoti, o sprendimas, priimtas įkarštyje, dar negalioja.', 'Raising or removing a limit takes 24 hours. You can change your mind in that time, and a decision made in the heat of the moment does not apply yet.')}</p>

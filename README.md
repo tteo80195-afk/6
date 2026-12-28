@@ -23,6 +23,14 @@ npm run kambariai  # http://localhost:8787, kiemas „Dvikova“ → „Kambarys
 
 Kambariuose žaidžiama taškais, ne kreditais. Taip tyčia pralaimint kreditų perduoti neįmanoma.
 
+**Telefone:** kompiuteris ir telefonas turi būti tame pačiame „Wi-Fi“ tinkle.
+
+```bash
+npm run preview -- --host   # telefone atidaryk eilutę „Network“, pvz., http://192.168.1.20:4173
+```
+
+**Be serverio** veikia viskas, išskyrus kambarį dviem: visi žaidimai, pokerio mokykla, treniruokliai, limitai ir raundų tikrinimas.
+
 ## Kas viduje
 
 | Kiemas | Kas jame |
@@ -34,6 +42,8 @@ Kambariuose žaidžiama taškais, ne kreditais. Taip tyčia pralaimint kreditų 
 | Aksomas | blackjack, ruletė, bakara su patarėju, blackjack treniruoklis |
 | Išgalvota lyga | išgalvotos komandos ir gyvai simuliuojamos rungtynės |
 | Dvikova | dvikovos, lenktynės ir turnyrai prieš botus, kambarys dviem |
+
+**Pokerio mokykla** (`mokykla.html`) – 10 interaktyvių pamokų žmogui, kuris niekada nežaidė; kiekviena baigiasi 5 rankomis prieš botą. Imitacijoje naujokas prieš tuos pačius 6 stilių botus ir tomis pačiomis kortomis per 100 rankų praranda 123 didžiuosius blindus, o laikydamasis visų pamokų gauna 10: skirtumas **134 ± 8**. Tai skaičiuotas mokinys, kuris taisykles taiko be klaidų; žmogaus rezultatas skirsis.
 
 Bendri puslapiai: „Strategijų laboratorija“ (kodėl jokia statymo sistema neaplenkia vidurkio), „Tikrinti raundus“, „Tavo matematika“ (kiek nulėmė vidurkis, o kiek sėkmė), „Kiek tai kainuotų tikrais pinigais“, limitai ir pertrauka.
 
@@ -50,6 +60,7 @@ node tools/pokeris.mjs '{"variantas":"omaha","stacks":[…],…}'   # Pot-limit 
 node tools/treniruoklis.mjs --rodyti     # visos treniruoklio situacijos su skaičiais
 node tools/istverme.mjs --min 5          # atsitiktiniai žaidėjai: piniginė, atmintis, sugadinta saugykla
 node tools/rasti.mjs                     # automato premijos paieška ir jos dažnis
+node tools/mokykla.mjs                   # kiek kiekviena pokerio pamoka pagerina naujoko rezultatą (apie 6 min.)
 node tools/bjkaina.mjs                   # blackjack klaidų kainos
 ```
 
