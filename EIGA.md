@@ -208,3 +208,7 @@ Atsitiktiniai žaidėjai rado, kad vienas skirtukas galėjo prikelti kitame jau 
 - 27 užduotis: matavimas pakartojamas viena komanda (`node tools/mokykla.mjs`, apie 6 min.), bet rankų išvedimo, kad skaičių būtų galima perskaičiuoti kita programa, dar nėra. Kol to nėra, 134 ± 8 patikrintas tik mūsų pačių kodu.
 - 25 ir 26 užduotys nepradėtos.
 - Du kartus iš eilės paleisti visą `npm run e2e` ramioje mašinoje.
+
+### 17:40 patikros punktai
+- Perėjimo klaida „Transition was aborted“: dabar gaudoma prie šaltinio (`pageswap`, `pagereveal`) ir per `unhandledrejection`. Pati klaida mano naršyklėje neatsikartojo (288 greiti perėjimai iš serverio ir iš disko), todėl pataisa pagrįsta kodu, ne atkartotu gedimu.
+- 5 svarbiausi kiti darbai: 1) išbandyti tikruose telefonuose; 2) mokykla su tikrais naujokais; 3) mokyklos skaičių perskaičiuoti nepriklausoma programa; 4) du visiškai žali viso e2e paleidimai iš eilės; 5) būgnai 60 kadrų/s lėtame telefone.
