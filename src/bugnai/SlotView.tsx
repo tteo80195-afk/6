@@ -14,7 +14,9 @@ import { SKINS } from './scenes';
 
 type Stat = { rounds: number; rtp: number; se: number; sd: number; hit: number; over: number; big: number; cap: number; max: number };
 const stat = (id: string) => (DATA as unknown as Record<string, Stat>)[id];
-interface Say { kind: 'idle' | 'run' | 'end'; sum: number; note: string; left?: number; mult?: number; star?: number }
+interface Say { kind: 'idle' | 'run' | 'end'; sum: number; note: string; left?: number; mult?: number; star?: number; card?: Card }
+/** Kortelė virš būgnų: kas ką tik prasidėjo arba baigėsi. `sign` – burtais parinktas ženklas. */
+interface Card { big: string; text: string; sub?: string; sign?: number }
 
 export function SlotView({ slot }: { slot: Slot }) {
   const m = useMemo(() => new Machine(slot), [slot.id]), [busy, setBusy] = useState(false), [say, setSay] = useState<Say>({ kind: 'idle', sum: 0, note: '' }), [res, setRes] = useState<{ o: SlotO; bet: number; payout: number } | null>(null);
@@ -35,22 +37,24 @@ export function SlotView({ slot }: { slot: Slot }) {
   const example = async () => {
     if (busy || demo) return; const s = stopReason(); if (s) return toast(s, 'warn');
     const o = demoOf(slot); setDemo(true); showStage(true); setTimeout(() => document.querySelector<HTMLElement>('.dock .stop')?.focus({ preventScroll: true }), 60);
-    if (await show(o, ONE, true)) end(o, ONE, o.total); else if (alive.current) close();
+    if (await show(o, ONE, true)) end(o, ONE, o.total, true); else if (alive.current) close();
   };
   const close = () => { setBusy(false); setDemo(false); setRes(null); setSay({ kind: 'idle', sum: 0, note: '' }); m.reset(); setTimeout(() => document.querySelector<HTMLElement>('.dock .btn.main')?.focus({ preventScroll: true }), 60); };
-  const end = (o: SlotO, b: number, payout: number) => { setBusy(false); setRes({ o, bet: b, payout }); setSay({ kind: 'end', sum: payout, note: '' }); m.skip = false; if (payout > b) sfx.win(payout / b); };
+  const end = (o: SlotO, b: number, payout: number, d = false) => { setBusy(false); setRes({ o, bet: b, payout }); setSay({ kind: 'end', sum: payout, note: '', mult: tumble ? Math.max(1, ...o.steps.filter((s) => s.wins.length).map((s) => s.mult)) : undefined, card: payout > b && slot.bonus.is(o) ? { big: fmt(payout, d), text: L('premija baigta', 'bonus complete') } : undefined }); m.skip = false; if (payout > b) sfx.win(payout / b); };
   /** Parodo visus žingsnius; false – puslapis uždarytas arba pavyzdys sustabdytas. */
   const show = async (o: SlotO, b: number, ex: boolean) => {
     const off = () => !alive.current || halt.current, q = settings.value.fast || reduced(); halt.current = m.skip = false; m.fast = q ? 0.55 : 1; setBusy(true); setRes(null); let sum = 0;
     for (const [i, st] of o.steps.entries()) {
-      const base: Say = { kind: 'run', sum: value(sum, b), note: '', left: st.kind === 'free' ? (o.steps[i - 1]?.kind === 'free' ? o.steps[i - 1].left! : 10) - 1 : st.left, mult: tumble && slot.id === 'kalve' ? st.mult : undefined, star: st.kind === 'free' ? o.star : undefined };
+      m.mood(st.kind === 'free' || st.kind === 'hold' || st.kind === 'respin' ? 1 : tumble ? Math.min(1, i / 5) : 0);
+      // Surinkti koriai jau garantuoti, todėl jų suma rodoma iš karto
+      const combs = st.kind === 'hold' ? st.values!.reduce((a, v) => a + (v || 0), 0) : 0, base: Say = { kind: 'run', sum: value(sum + combs, b), note: '', left: st.kind === 'free' ? (o.steps[i - 1]?.kind === 'free' ? o.steps[i - 1].left! : 10) - 1 : st.left, mult: tumble && slot.id === 'kalve' ? st.mult : undefined, star: st.kind === 'free' ? o.star : undefined };
       if (st.kind === 'respin') base.note = L('Pakartotinis sukimas', 'Respin'); setSay(base);
       await m.play(st, i === 0 || o.steps[i - 1].kind !== st.kind); if (off()) return false;
       const wide = st.kind === 'free' && st.grown?.length ? st.wins[st.wins.length - 1] : null, plain = wide ? st.wins.slice(0, -1) : st.wins;
       if (plain.length) { sum += plain.reduce((a, w) => a + w.pay, 0) * st.mult; m.showWin(plain.flatMap((w) => w.cells), plain.length === 1 ? plain[0].line : -1, plain.map((w) => tag(w, b, st.mult, ex))); setSay({ ...base, sum: value(sum, b), note: plain.length > 1 ? L(`${plain.length} laimėjimai`, `${plain.length} wins`) : describe(plain[0], b, st.mult, ex), left: st.left ?? base.left }); sfx.bell(Math.min(i, 9)); await m.wait(st.kind === 'free' ? 620 : tumble ? 560 : o.steps.length > 1 ? 800 : 500); }
       if (wide) { await m.expand(st.grown!, wide.sym); sum += wide.pay; m.showWin(wide.cells, -1, [tag(wide, b, 1, ex)]); setSay({ ...base, sum: value(sum, b), note: describe(wide, b, 1, ex), left: st.left ?? base.left }); sfx.bell(6); await m.wait(1000); }
-      if (st.add) { setSay({ ...base, sum: value(sum, b), note: L(`+${st.add} nemokamų sukimų`, `+${st.add} free spins`), left: st.kind === 'free' ? st.left : 10, star: o.star }); sfx.horn(); await m.wait(1300); }
-      if (slot.id === 'koriai' && i === 0 && o.steps.length > 1) { setSay({ ...base, note: L('Koriai lieka, lentyna pildoma', 'Combs stay, the shelf fills up'), left: 3 }); sfx.horn(); await m.wait(700); }
+      if (st.add) { setSay({ ...base, sum: value(sum, b), note: L(`+${st.add} nemokamų sukimų`, `+${st.add} free spins`), left: st.kind === 'free' ? st.left : 10, star: o.star, card: { big: `+${st.add}`, text: L('nemokamų sukimų', 'free spins'), sub: slot.id === 'svente' ? L('visos išmokos ×2', 'all pays ×2') : L(`${T(slot.syms[o.star!])}: šis ženklas užpildo visą būgną`, `${T(slot.syms[o.star!])}: this sign fills whole reels`), sign: st.kind === 'free' ? undefined : o.star } }); m.mood(1); sfx.horn(); await m.wait(st.kind !== 'free' && o.star !== undefined ? 2400 : 1500); }
+      if (slot.id === 'koriai' && i === 0 && o.steps.length > 1) { setSay({ ...base, note: L('Koriai lieka, lentyna pildoma', 'Combs stay, the shelf fills up'), left: 3, card: { big: String(m.combs), text: L(`${plural(m.combs, 'korys', 'koriai', 'korių')} lieka vietoje`, 'combs stay in place'), sub: L('kiekvienas naujas korys grąžina 3 kartojimus', 'every new comb brings back 3 respins') } }); m.mood(1); sfx.horn(); await m.wait(1500); }
       if (tumble && st.wins.length && i < o.steps.length - 1) await m.burst(st.wins.flatMap((w) => w.cells));
       if (off()) return false;
     }
@@ -66,20 +70,21 @@ export function SlotView({ slot }: { slot: Slot }) {
   const net = res ? res.payout - res.bet : 0, d = stat(slot.id), free = say.star !== undefined || (say.kind === 'run' && say.left !== undefined && slot.id === 'svente');
   // Premijos pabaiga: suma, kiek sukimų, daugiklis. Grąžinus mažiau nei statyta – be spalvos ir garso, tik skaičiai
   const n = res ? (tumble ? falls(res.o) : res.o.steps.length - 1) : 0, sumup = res && slot.bonus.is(res.o) ? (tumble ? L('Griūčių', 'Collapses') : slot.extra.nemokami ? L('Nemokamų sukimų', 'Free spins') : L('Kartojimų', 'Respins')) + `: ${n} · ` + (demo ? L(`iš 100 grįžtų ${num(res.payout / 100, 2, 0)}`, `100 would return ${num(res.payout / 100, 2, 0)}`) : L(`iš viso ${mul(res.payout / res.bet)} statymo`, `${mul(res.payout / res.bet)} the bet in total`)) : '';
-  const status = say.kind === 'run' && say.left !== undefined ? (slot.id === 'koriai' ? L(`Liko kartojimų: ${say.left}`, `Respins left: ${say.left}`) : free || slot.id === 'observatorija' ? L(`Liko nemokamų sukimų: ${say.left}`, `Free spins left: ${say.left}`) + (slot.id === 'svente' ? L(', išmokos ×2', ', pays ×2') : '') : '') : '';
+  const status = say.kind === 'run' && say.left !== undefined ? (slot.id === 'koriai' ? L(`Korių ${m.combs} iš 15 · liko kartojimų: ${say.left}`, `${m.combs} of 15 combs · respins left: ${say.left}`) : free || slot.id === 'observatorija' ? L(`Liko nemokamų sukimų: ${say.left}`, `Free spins left: ${say.left}`) + (slot.id === 'svente' ? L(', išmokos ×2', ', pays ×2') : '') : '') : '';
   return (
     <div class="slot" style={`--sink:${sk.ink};--sglow:${sk.glow};--sframe:${sk.frame};--ssky:${sk.sky}`}>
       <div class={'stage cab ' + slot.id + (demo ? ' demo' : '')}>
-        <Canvas draw={m.back} label={T(slot.name)} />
-        <div class="reelbox" aria-hidden="true" ref={(e) => { m.place = e && ((b) => { e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`; e.parentElement!.style.setProperty('--ry', m.geom.y + 'px'); }); }}><Canvas draw={m.draw} wake={m.wake} /></div>
+        <Canvas draw={m.back} wake={m.wakeBack} label={T(slot.name)} />
+        <div class="reelbox" aria-hidden="true" ref={(e) => { m.place = e && ((b) => { e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`; e.parentElement!.style.setProperty('--ry', m.geom.y + 'px'); }); }}><Canvas draw={m.draw} wake={m.wake} />
+          {say.card && <div class={'moment ' + say.kind} key={say.kind + say.left}><b>{say.card.big}</b><span>{say.card.text}</span>{say.card.sign !== undefined && <i>{slot.syms.slice(0, -1).map((_, i) => <u key={i} class={i === say.card!.sign ? 'on' : ''}><Glyph slot={slot.id} s={i} /></u>)}</i>}{say.card.sub && <small>{say.card.sub}</small>}</div>}</div>
         {demo && <p class="ex">{L('pavyzdys', 'example')}</p>}
         <header class="cab-top">
           {slot.id === 'kalve' ? <ol class="ladder" aria-label={L('Daugiklis', 'Multiplier')}>{[1, 2, 3, 4, 5, 6].map((x) => <li key={x} class={(say.mult ?? 1) === x || (x === 6 && (say.mult ?? 1) > 6) ? 'on' : ''}>×{x === 6 && (say.mult ?? 1) > 6 ? say.mult : x}</li>)}</ol>
             : status ? <p class="status">{status}{say.star !== undefined && <span>{L('Ženklas', 'Sign')} <Glyph slot={slot.id} s={say.star} size={34} /></span>}</p> : <h1>{T(slot.name)}</h1>}
         </header>
         <div class={'cab-say' + (say.kind === 'idle' ? ' idle' : '')} aria-live="polite">
-          {say.kind === 'run' ? <><strong>{say.sum > 0 ? fmt(say.sum) : '\u00a0'}</strong><span style={say.note ? '' : 'visibility:hidden'}>{say.note || '\u00a0'}</span></>
-            : res ? <><strong class={net > 0 ? 'plus' : ''}>{res.payout > 0 ? fmt(res.payout) : '0'}{net > 0 && !sumup && <em>{mul(res.payout / res.bet)}</em>}</strong><span>{res.o.capped ? L('Pasiekta 5 000× riba. ', 'The 5,000× cap was reached. ') : ''}{sumup ? sumup : cur && res.o.steps.length === 1 ? describe(cur, res.bet, last!.mult) : res.payout === 0 ? L('Laimėjimo nėra', 'No win') : net > 0 ? signed(net) : L(`Grąžinta ${cr(res.payout)} iš ${cr(res.bet)}`, `${cr(res.payout)} of ${cr(res.bet)} returned`)}</span></>
+          {say.kind === 'run' ? <><strong class={say.sum > 0 ? 'num' : ''}>{say.sum > 0 ? fmt(say.sum) : '\u00a0'}</strong><span style={say.note ? '' : 'visibility:hidden'}>{say.note || '\u00a0'}</span></>
+            : res ? <><strong class={'num' + (net > 0 ? ' plus' : '')}>{res.payout > 0 ? fmt(res.payout) : '0'}{net > 0 && !sumup && <em>{mul(res.payout / res.bet)}</em>}</strong><span>{res.o.capped ? L('Pasiekta 5 000× riba. ', 'The 5,000× cap was reached. ') : ''}{sumup ? sumup : cur && res.o.steps.length === 1 ? describe(cur, res.bet, last!.mult) : res.payout === 0 ? L('Laimėjimo nėra', 'No win') : net > 0 ? signed(net) : L(`Grąžinta ${cr(res.payout)} iš ${cr(res.bet)}`, `${cr(res.payout)} of ${cr(res.bet)} returned`)}</span></>
               : <><strong>{'\u00a0'}</strong><span>{T(slot.mech)}</span></>}
         </div>
       </div>

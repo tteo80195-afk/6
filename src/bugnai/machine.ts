@@ -1,7 +1,7 @@
 import { ONE, LINES, type Slot, type Step } from '../core/games/slots';
 import { clamp, easeOut, lerp, rr, type Frame } from '../ui/canvas';
 import { ART } from './art';
-import { SKINS } from './scenes';
+import { NIGHT, SKINS, bonus } from './scenes';
 
 interface Reel { reel: number[]; a: number; d: number; t0: number; ms: number; hit?: boolean }
 interface Bit { x: number; y: number; vx: number; vy: number; c: string; t0: number; r: number }
@@ -13,12 +13,14 @@ export class Machine {
   private spins: (Reel | null)[]; private fall = new Map<number, { from: number; t0: number; ms: number }>(); private pop = new Map<number, number>(); private grown = new Map<number, { sym: number; t0: number }>(); private fresh = new Map<number, number>();
   private cells: number[] | null = null; private line = -1; private winT = 0; private bits: Bit[] = []; private holdOn = false;
   private sprites = new Map<string, CanvasImageSource>(); private key = '';
-  wake: { current: (() => void) | null } = { current: null };
+  wake: { current: (() => void) | null } = { current: null }; wakeBack: { current: (() => void) | null } = { current: null };
+  /** Premijos scena, 0…1. Fonas perpiešiamas tik jai pasikeitus. */
+  private lv = 0; mood(v: number) { if (v === this.lv) return; this.lv = v; this.wakeBack.current?.(); }
   constructor(readonly slot: Slot) { this.spins = Array(slot.cols).fill(null); this.grid = this.rest(); }
   /** Pradinis vaizdas be laimėjimo. */
   private rest() { const s = this.slot, g: number[] = []; for (let c = 0; c < s.cols; c++) for (let k = 0; k < s.rows; k++) { const r = s.reels[s.reels.length > 1 ? c : 0]; g.push(s.reels.length > 1 ? r[(c * 7 + 3 + k) % r.length] : r[(c * 5 + k * 3 + ((c * k) % 4)) % r.length]); } return g; }
   /** Vėl pradinis vaizdas: po pavyzdžio ekrane nelieka baigties, kurios žaidėjas nesukė. */
-  reset() { this.clear(); this.grid = this.rest(); this.values = []; this.holdOn = false; this.gone = null; this.spins.fill(null); this.fall.clear(); this.fresh.clear(); this.grown.clear(); this.bits = []; this.skip = false; this.wake.current?.(); }
+  reset() { this.clear(); this.mood(0); this.grid = this.rest(); this.values = []; this.holdOn = false; this.gone = null; this.spins.fill(null); this.fall.clear(); this.fresh.clear(); this.grown.clear(); this.bits = []; this.skip = false; this.wake.current?.(); }
   private now = () => performance.now();
   wait(ms: number) { this.wake.current?.(); return new Promise<void>((ok) => { const end = this.now() + ms * this.fast, f = () => (this.skip || this.now() >= end ? ok() : void setTimeout(f, Math.min(40, Math.max(4, end - this.now())))); f(); }); }
 
@@ -27,9 +29,10 @@ export class Machine {
     this.veil = this.cells ? 0 : this.now(); this.cells = cells; this.line = line; this.winT = this.now(); this.tags = [];
     // Suma rašoma prie pačių laimėjusių simbolių: grupei – arčiausiai jos vidurio, eilei – ant paskutinio
     const R = this.slot.rows, far = (i: number, l: number[]) => l.reduce((a, j) => a + Math.abs(Math.floor(i / R) - Math.floor(j / R)) + Math.abs((i % R) - (j % R)), 0);
-    if (sums.length < 4) for (const { cells: l, text } of sums) { const order = this.slot.reels.length > 1 ? [...l].reverse() : [...l].sort((a, b) => far(a, l) - far(b, l)), i = order.find((x) => !this.tags.some((q) => q.i === x)); if (i !== undefined) this.tags.push({ i, text }); }
+    if (sums.length < 4) for (const { cells: l, text } of sums) { if (this.holdOn) continue; const order = this.slot.reels.length > 1 ? [...l].reverse() : [...l].sort((a, b) => far(a, l) - far(b, l)), i = order.find((x) => !this.tags.some((q) => q.i === x)); if (i !== undefined) this.tags.push({ i, text }); }
     this.wake.current?.();
   }
+  get combs() { return this.values.filter(Boolean).length; }
   private tags: { i: number; text: string }[] = []; private veil = 0;
 
   async play(st: Step, first: boolean) {
@@ -107,11 +110,14 @@ export class Machine {
   private lay: { S: number; W: number; H: number; x0: number; y0: number; dpr: number } | null = null; place: ((b: { x: number; y: number; w: number; h: number }) => void) | null = null; private box = { x: 0, y: 0, w: 0, h: 0 };
   /** Nejudanti dalis: fonas, rėmas, langelių pagrindai. Piešiama tik pasikeitus dydžiui. */
   back = ({ c, w, h }: Frame) => {
-    const s = this.slot, sk = SKINS[s.id], small = w < 600, big = s.rows > 5; sk.paint(c, w, h);
+    const s = this.slot, sk = SKINS[s.id], small = w < 600, big = s.rows > 5, lv = this.lv, night = lv ? NIGHT[s.id] : undefined; sk.paint(c, w, h);
     const low = small && h < 352, top = low ? 40 : (small ? 46 : 58) + (s.id === 'turgus' ? (small ? 20 : 32) : 0), bot = low ? 44 : small ? 56 : 76, pad = small ? 13 : 24, S = Math.max(16, Math.floor(Math.min((w - pad * 2) / s.cols, (h - top - bot - pad) / s.rows))), W = S * s.cols, H = S * s.rows, x0 = Math.round((w - W) / 2), y0 = Math.round(top + (h - top - bot - H) / 2); this.geom = { x: x0, y: y0, s: S };
-    const f = small ? 8 : 15; c.fillStyle = 'rgb(0 0 0 / 0.28)'; rr(c, x0 - f, y0 - f + 8, W + f * 2, H + f * 2, f * 1.3); c.fill(); c.fillStyle = sk.frame; rr(c, x0 - f, y0 - f, W + f * 2, H + f * 2, f * 1.3); c.fill(); c.fillStyle = sk.frame2; rr(c, x0 - f * 0.35, y0 - f * 0.35, W + f * 0.7, H + f * 0.7, f * 0.5); c.fill();
-    if (!small) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.fillStyle = sk.frame2; c.beginPath(); c.arc(lerp(x0 - f * 0.45, x0 + W + f * 0.45, dx), lerp(y0 - f * 0.45, y0 + H + f * 0.45, dy), 4, 0, 7); c.fill(); }
-    for (let k = 0; k < s.cols; k++) for (let r = 0; r < s.rows; r++) { c.fillStyle = (big || s.reels.length < 2 ? (k + r) % 2 : k % 2) ? sk.reel2 : sk.reel; c.fillRect(x0 + k * S, y0 + r * S, S, S); }
+    if (lv) bonus(c, w, h, s.id, lv, w / 2, y0 + H / 2);
+    const f = small ? 8 : 15; c.fillStyle = 'rgb(0 0 0 / 0.28)'; rr(c, x0 - f, y0 - f + 8, W + f * 2, H + f * 2, f * 1.3); c.fill(); c.fillStyle = sk.frame; rr(c, x0 - f, y0 - f, W + f * 2, H + f * 2, f * 1.3); c.fill(); c.fillStyle = lv ? sk.glow : sk.frame2; rr(c, x0 - f * 0.35, y0 - f * 0.35, W + f * 0.7, H + f * 0.7, f * 0.5); c.fill();
+    if (lv) { const n = Math.round(W / 26), m = Math.round(H / 26), e = f * 0.68, q = small ? 2.4 : 4; for (let i = 0; i < (n + m) * 2; i++) { const a = i < n * 2 ? (i % n) / n : 0, b = i < n * 2 ? 0 : ((i - n * 2) % m) / m, far = i < n * 2 ? i >= n : i >= n * 2 + m; c.fillStyle = i % 2 ? sk.glow : '#fffbe2'; c.beginPath(); c.arc(i < n * 2 ? lerp(x0 - e, x0 + W + e, far ? 1 - a : a) : far ? x0 - e : x0 + W + e, i < n * 2 ? (far ? y0 + H + e : y0 - e) : lerp(y0 - e, y0 + H + e, far ? 1 - b : b), q, 0, 7); c.fill(); } }
+    else if (!small) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.fillStyle = sk.frame2; c.beginPath(); c.arc(lerp(x0 - f * 0.45, x0 + W + f * 0.45, dx), lerp(y0 - f * 0.45, y0 + H + f * 0.45, dy), 4, 0, 7); c.fill(); }
+    for (let k = 0; k < s.cols; k++) for (let r = 0; r < s.rows; r++) { const alt = (big || s.reels.length < 2 ? (k + r) % 2 : k % 2) ? 1 : 0; c.fillStyle = night ? night[alt] : alt ? sk.reel2 : sk.reel; c.fillRect(x0 + k * S, y0 + r * S, S, S); }
+    if (lv && !night) { c.globalAlpha = 0.3 * lv; c.fillStyle = sk.glow; c.fillRect(x0, y0, W, H); c.globalAlpha = 1; }
     const mg = Math.round(S * 0.9), bx = Math.max(0, x0 - mg), by = Math.max(0, y0 - mg); this.box = { x: bx, y: by, w: Math.min(w, x0 + W + mg) - bx, h: Math.min(h, y0 + H + mg) - by };
     const dpr = c.getTransform().a, key = S + 'x' + dpr; this.lay = { S, W, H, x0, y0, dpr }; if (key !== this.key) { this.key = key; this.sprites.clear(); this.warm(Math.round(S * 0.94 * dpr)); }
     this.place?.(this.box); this.wake.current?.();
@@ -138,7 +144,7 @@ export class Machine {
         const po = this.pop.get(i); if (po !== undefined) { busy = true; const p = clamp((t - po) / 220); m = p < 0.35 ? 1 + p * 0.5 : Math.max(0, 1.17 * (1 - (p - 0.35) / 0.65)); }
         const fr = this.fresh.get(i); if (fr !== undefined) { const p = clamp((t - fr) / 380); busy ||= p < 1; m = 1 + 0.55 * (1 - easeOut(p)); if (p >= 1) this.fresh.delete(i); }
         const comb = s.id === 'koriai' && sym === 7; let a = 1; if (this.holdOn && !comb) a = 0.16; else if (g && gp < 1) a = 1 - gp;
-        if (lit?.has(i)) { m *= pulse; if (!g) { c.fillStyle = 'rgb(255 255 255 / 0.5)'; rr(c, x0 + k * S + 2, y0 + r * S + 2, S - 4, S - 4, S * 0.1); c.globalAlpha = s.id === 'observatorija' ? 0.4 : 1; c.fill(); } } if (this.holdOn && !comb && this.shake) { busy = true; const q = (t - this.shake) / 90 + i * 0.7; c.globalAlpha = 0.3 + 0.2 * Math.sin(q); c.drawImage(this.sprite(7, P, 'n'), cx - z * 0.35, y - z * 0.35, z * 0.7, z * 0.7); c.globalAlpha = 1; continue; }
+        if (lit?.has(i)) { m *= pulse; if (!g) { c.fillStyle = 'rgb(255 255 255 / 0.5)'; rr(c, x0 + k * S + 2, y0 + r * S + 2, S - 4, S - 4, S * 0.1); c.globalAlpha = s.id === 'observatorija' || (this.lv && s.id !== 'gintaras') ? 0.45 : 1; c.fill(); } } if (this.holdOn && !comb && this.shake) { busy = true; const q = (t - this.shake) / 90 + i * 0.7; c.globalAlpha = 0.3 + 0.2 * Math.sin(q); c.drawImage(this.sprite(7, P, 'n'), cx - z * 0.35, y - z * 0.35, z * 0.7, z * 0.7); c.globalAlpha = 1; continue; }
         if (g && gp >= 1) continue; c.globalAlpha = a; put(sym, cx, y, m); c.globalAlpha = 1;
         if (comb && this.values[i]) { c.fillStyle = '#4a2500'; c.font = `800 ${Math.round(S * 0.31)}px "Big Shoulders Variable", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('×' + this.values[i] / ONE, cx, y + S * 0.02); c.globalAlpha = 1; }
       }
