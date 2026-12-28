@@ -122,3 +122,4 @@
 @media (max-width: 860px) and (max-height: 700px) { .play .seat:not(.me) .dealer { bottom: 4px; } }
 /* Treniruoklio penkios lentos kortos 320 px ekrane persikelia į antrą eilutę */
 @media (max-width: 350px) { .tr-row { flex-wrap: wrap; } }
+.lob-school { justify-self: start; background: #f3c981; color: #1d1206; line-height: 1.2; } .lob-school:hover:not(:disabled) { background: #ffdc9f; }
