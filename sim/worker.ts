@@ -1,6 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { GAMES } from '../src/core/registry';
-import { FairStream } from '../src/core/fair';
+import { FairStream } from '../src/core/sg1';
 import { Hmac } from '../src/core/sha256';
 
 // Kiekviena gija ima savo serverio sėklą ir eina per numerius – lygiai taip pat, kaip žaidžiant.

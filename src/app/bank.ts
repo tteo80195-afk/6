@@ -1,8 +1,9 @@
 import { batch, computed, signal } from '@preact/signals';
-import { persisted } from './store';
-import { FairStream, commit, randomHex } from './fair';
-import type { GameDef, Text } from './game';
-import { L, T, cr } from './i18n';
+import { persisted, syncAll } from './store';
+import { FairStream, cleanClient, commit, randomHex } from '../core/sg1';
+import type { GameDef, Text } from '../core/game';
+import { UNIT, payout as pay } from '../core/units';
+import { L, cr } from './i18n';
 
 /* ============ Sėklos ============ */
 export interface Revealed { server: string; hash: string; client: string; from: number; to: number; at: number }
@@ -12,14 +13,13 @@ function freshSeeds(): SeedState {
   return { server, hash: commit(server), next, nextHash: commit(next), client: randomHex(8), nonce: 0, from: 0, revealed: [] };
 }
 export const seeds = persisted<SeedState>('seeds', freshSeeds());
-seeds.value = { ...seeds.value };
 
 /** Atskleidžia dabartinę serverio sėklą ir pereina prie kitos, kurios maiša buvo parodyta iš anksto. */
 export function rotateSeeds(client?: string): boolean {
   if (Object.keys(active.value).length) return false;
   const s = seeds.value, next = randomHex(32);
   seeds.value = {
-    server: s.next, hash: s.nextHash, next, nextHash: commit(next), client: (client ?? s.client).slice(0, 64) || randomHex(8), nonce: 0, from: 0,
+    server: s.next, hash: s.nextHash, next, nextHash: commit(next), client: cleanClient(client ?? s.client) || randomHex(8), nonce: 0, from: 0,
     revealed: s.nonce ? [{ server: s.server, hash: s.hash, client: s.client, from: 0, to: s.nonce - 1, at: Date.now() }, ...s.revealed].slice(0, 100) : s.revealed,
   };
   return true;
@@ -40,8 +40,8 @@ export function streamOf(ref: SeedRef) {
 }
 
 /* ============ Piniginė, sesija, statistika ============ */
-export const START_BALANCE = 1_000_000; // 10 000,00 kreditų
-export const REFILL_BELOW = 100_000;
+export const START_BALANCE = 10_000 * UNIT;
+export const REFILL_BELOW = 1_000 * UNIT;
 export const balance = persisted<number>('balance', START_BALANCE);
 
 export interface GameStat { n: number; wagered: number; returned: number; best: number }
@@ -49,6 +49,7 @@ export const stats = persisted<Record<string, GameStat>>('stats', {});
 interface Session { start: number; last: number; from: number; added: number; n: number; wagered: number; returned: number; curve: number[] }
 const newSession = (): Session => ({ start: Date.now(), last: Date.now(), from: balance.value, added: 0, n: 0, wagered: 0, returned: 0, curve: [0] });
 export const session = persisted<Session>('session', newSession());
+export const endSession = () => { session.value = newSession(); };
 if (Date.now() - session.value.last > 30 * 60_000) session.value = newSession();
 export const sessionNet = computed(() => session.value.returned - session.value.wagered);
 
@@ -57,7 +58,7 @@ export interface Rec {
   seed?: SeedRef; p?: unknown;
 }
 export const history = persisted<Rec[]>('history', []);
-let lastId = history.value[0]?.id ?? 0;
+const nextId = () => (history.value[0]?.id ?? 0) + 1;
 
 /* ============ Limitai ir pertrauka ============ */
 export interface Limits { loss: number | null; minutes: number | null; maxBet: number | null; remind: number }
@@ -132,9 +133,23 @@ export function blockReason(amount: number): string | null {
   return null;
 }
 
-/** Nuskaito statymą. Jei neleidžia limitas ar balansas – praneša ir grąžina false. */
+/**
+ * Tempas: atsakymas greitas, bet kitas raundas – ne anksčiau kaip po nustatyto laiko.
+ * Greitieji 1 s, automatai 2,5 s, ruletė ir bakara 5 s.
+ */
+export const readyAt = signal(0);
+export const gapMs = signal(1000);
+export function begin(amount: number, gap = 1000): boolean {
+  if (Date.now() < readyAt.value) return false; // per ankstyvas arba dvigubas paspaudimas
+  if (!take(amount)) return false;
+  gapMs.value = gap; readyAt.value = Date.now() + gap;
+  return true;
+}
+
+/** Nuskaito kreditus (be tempo ribos – papildomiems to paties raundo statymams). */
 export function take(amount: number): boolean {
-  amount = Math.round(amount);
+  syncAll();
+  if (!Number.isSafeInteger(amount)) amount = Math.floor(amount);
   const r = blockReason(amount);
   if (r) { toast(r, 'warn'); return false; }
   batch(() => {
@@ -154,7 +169,7 @@ export function giveBack(amount: number) {
 }
 /** Užbaigia raundą: išmoka, statistika, istorija. */
 export function settle(r: Omit<Rec, 'id' | 'at'>, count = true) {
-  const payout = Math.round(r.payout);
+  const payout = r.payout;
   batch(() => {
     balance.value += payout;
     const s = session.value;
@@ -166,7 +181,7 @@ export function settle(r: Omit<Rec, 'id' | 'at'>, count = true) {
       const g = stats.value[r.game] ?? { n: 0, wagered: 0, returned: 0, best: 0 };
       stats.value = { ...stats.value, [r.game]: { n: g.n + 1, wagered: g.wagered + r.bet, returned: g.returned + payout, best: Math.max(g.best, r.bet ? payout / r.bet : 0) } };
     }
-    history.value = [{ ...r, payout, id: ++lastId, at: Date.now() }, ...history.value].slice(0, 300);
+    history.value = [{ ...r, payout, id: nextId(), at: Date.now() }, ...history.value].slice(0, 300);
   });
 }
 export function refill() {
@@ -176,33 +191,36 @@ export function refill() {
 }
 
 /* ============ Raundai ============ */
-/** Jau nulemti, bet dar neparodyti raundai: perkrovus puslapį animacijos viduryje laimėjimas nedingsta. */
-const pending = persisted<Record<string, Omit<Rec, 'id' | 'at'>>>('pending', {});
-for (const r of Object.values(pending.value)) settle(r);
-pending.value = {};
-let pendingKey = 0;
+/**
+ * Jau nulemti, bet dar animuojami raundai. Uždarius ar perkrovus puslapį jie užbaigiami pagal tą patį rezultatą.
+ * Įrašas šalinamas prieš išmokant, todėl du skirtukai to paties raundo dukart neišmokės.
+ */
+type Pend = Omit<Rec, 'id' | 'at'> & { due: number };
+const pending = persisted<Record<string, Pend>>('pending', {});
+function claim(key: string) {
+  syncAll();
+  const r = pending.value[key];
+  if (!r) return;
+  const { [key]: _, ...rest } = pending.value;
+  pending.value = rest;
+  const { due: _d, ...rec } = r;
+  settle(rec);
+}
+for (const [k, r] of Object.entries(pending.value)) setTimeout(() => claim(k), Math.max(0, r.due - Date.now()));
 
 export interface Played<O> { o: O; mult: number; payout: number; net: number; finish(): void }
-/** Momentinis raundas: baigtis nulemta iškart, kreditai įskaitomi pasibaigus animacijai. */
-export function play<P, O>(def: GameDef<P, O>, p: P, bet: number): Played<O> | null {
-  bet = Math.round(bet);
-  if (!take(bet)) return null;
+/** Momentinis raundas: baigtis nulemta iškart, kreditai įskaitomi pasibaigus animacijai (`show` ms atsarga). */
+export function play<P, O>(def: GameDef<P, O>, p: P, bet: number, gap = 1000, show = 8000): Played<O> | null {
+  if (!begin(bet, gap)) return null;
+  return resolve(def, p, bet, show);
+}
+/** Raundas jau nuskaičius statymą (kelių lašų serijai). */
+export function resolve<P, O>(def: GameDef<P, O>, p: P, bet: number, show = 8000): Played<O> {
   const { ref, stream } = drawStream();
-  const o = def.play(stream, p), mult = def.mult(p, o), payout = Math.round(bet * mult);
-  const rec = { game: def.id, bet, payout, text: def.show(p, o), seed: ref, p };
-  const key = 'r' + pendingKey++;
-  pending.value = { ...pending.value, [key]: rec };
-  let done = false;
-  return {
-    o, mult, payout, net: payout - bet,
-    finish() {
-      if (done) return;
-      done = true;
-      const { [key]: _, ...rest } = pending.value;
-      pending.value = rest;
-      settle(rec);
-    },
-  };
+  const o = def.play(stream, p), mult = def.mult(p, o), payout = pay(bet, mult);
+  const key = ref.hash.slice(0, 8) + ref.nonce;
+  pending.value = { ...pending.value, [key]: { game: def.id, bet, payout, text: def.show(p, o), seed: ref, p, due: Date.now() + show } };
+  return { o, mult, payout, net: payout - bet, finish: () => claim(key) };
 }
 
 /** Pradėti, bet nebaigti raundai (minos, hi-lo, blackjack…), išliekantys perkrovus puslapį. */
@@ -212,7 +230,14 @@ export function setActive(game: string, v: unknown | null) {
   else active.value = { ...active.value, [game]: v };
 }
 
-export const profile = persisted('profile', { name: L('Svečias', 'Guest') + ' ' + (1000 + Math.floor(Math.random() * 9000)), hue: Math.floor(Math.random() * 7), adult: false });
-profile.value = { ...profile.value };
-export const settings = persisted('settings', { sound: true, volume: 0.5, theme: 'day' as 'day' | 'night', fast: false });
-export const gameName = (id: string, names: Record<string, Text>) => (names[id] ? T(names[id]) : id);
+export const profile = persisted('profile', { name: L('Svečias', 'Guest') + ' ' + (1000 + Math.floor(Math.random() * 9000)), adult: false });
+export const settings = persisted('settings', { sound: false, volume: 0.5, theme: 'day' as 'day' | 'night', fast: false });
+
+/** Uždaro pradėtą raundą ir išmoka. Jei jį jau uždarė kitas skirtukas – nieko nedaro. */
+export function closeRound(game: string, r: Omit<Rec, 'id' | 'at' | 'game'>): boolean {
+  syncAll();
+  if (!active.value[game]) return false;
+  setActive(game, null);
+  settle({ ...r, game });
+  return true;
+}

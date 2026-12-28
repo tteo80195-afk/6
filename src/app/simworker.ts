@@ -1,6 +1,6 @@
-import { gameById } from './registry';
-import { FairStream, randomHex } from './fair';
-import { Hmac } from './sha256';
+import { gameById } from '../core/registry';
+import { FairStream, randomHex } from '../core/sg1';
+import { Hmac } from '../core/sha256';
 
 /** Naršyklės simuliacija: tas pats kodas kaip žaidime, tik be ekrano. */
 self.onmessage = (e: MessageEvent<{ game: string; config: string; rounds: number }>) => {

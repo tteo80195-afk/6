@@ -2,36 +2,67 @@
 @import '@fontsource-variable/big-shoulders-stencil/wght.css';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 
+
 :root {
-  --bg: #d9e4e1; --panel: #f3f8f6; --well: #e4edea; --line: #c3d2ce; --ink: #0f2a30; --soft: #46636a; --onink: #eef5f2;
-  --good: #0b7a4b; --bad: #b3271e; --warn: #8a5a00;
-  --stencil: 'Big Shoulders Stencil Variable', 'Arial Narrow', sans-serif;
+  --bg: #dbe3df; --panel: #f4f8f6; --well: #e4ebe8; --line: #c4d0cb; --ink: #14292c; --soft: #47605f; --strip: #14292c; --onstrip: #eef5f2;
+  --good: #0b7a4b; --ongood: #fff; --bad: #b3271e;
+  --pav: #14292c; --onpav: #fff; --deep: #2b474b; --stage: var(--pav); --onstage: var(--onpav);
+  --head: 'Big Shoulders Stencil Variable', 'Arial Narrow', sans-serif; --headw: 800; --headk: 1;
   --display: 'Big Shoulders Variable', 'Arial Narrow', sans-serif;
   --body: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --r: 8px;
-  --pav: #0f2a30; --onpav: #fff;
   color-scheme: light;
 }
 :root[data-theme='night'] {
-  --bg: #0b1b20; --panel: #142a30; --well: #0e2126; --line: #28434a; --ink: #e8f2ee; --soft: #9ab4b5; --onink: #0f2a30;
-  --good: #5fd39c; --bad: #ff8d80; --warn: #f0c063;
+  --bg: #0d1a1d; --panel: #15282c; --well: #0f2024; --line: #2a4246; --ink: #e8f2ee; --soft: #9ab4b2; --strip: #060f11; --onstrip: #dfeae7;
+  --good: #5fd39c; --ongood: #06281a; --bad: #ff8d80;
   color-scheme: dark;
 }
-[data-pav='1'] { --pav: #dc4327; --onpav: #fff; --deep: #a82c14; }
-[data-pav='2'] { --pav: #14694c; --onpav: #fff; --deep: #0b4632; }
-[data-pav='3'] { --pav: #2550c8; --onpav: #fff; --deep: #173891; }
-[data-pav='4'] { --pav: #75308a; --onpav: #fff; --deep: #4f1c60; }
-[data-pav='5'] { --pav: #96203f; --onpav: #fff; --deep: #681229; }
-[data-pav='6'] { --pav: #0b7482; --onpav: #fff; --deep: #07505a; }
-[data-pav='7'] { --pav: #e8a11d; --onpav: #1f1a08; --deep: #b87a08; }
+/* Septyni kiemai – septynios atskiros nuotaikos. Šriftai ir spalvos keičiasi, valdikliai lieka pažįstami. */
+:root[data-yard='blyksnis'] { --pav: #dc4327; --deep: #a82c14; }
+:root[data-yard='stalas'] {
+  --bg: #17110c; --panel: #261c14; --well: #1b130d; --line: #453424; --ink: #f6ead7; --soft: #bda98d; --strip: #0d0906; --onstrip: #eadcc5;
+  --pav: #c98f3a; --onpav: #1d1206; --deep: #e0aa55; --stage: #145a41; --onstage: #fff; --good: #6fcf97; --ongood: #08281a; --bad: #ff9a85;
+  --head: 'Bitter Variable', Georgia, serif; --headw: 800; --headk: 0.82; --display: 'Bitter Variable', Georgia, serif; --r: 6px; color-scheme: dark;
+}
+:root[data-yard='skrynios'] {
+  --bg: #101c4d; --panel: #182967; --well: #111e52; --line: #2f438c; --ink: #eef1ff; --soft: #b0bce8; --strip: #0a1232; --onstrip: #dfe5ff;
+  --pav: #f0b93a; --onpav: #1c1503; --deep: #ffd06a; --stage: #0c1540; --onstage: #fff; --good: #6fe0a8; --ongood: #062416; --bad: #ff9b9b;
+  --head: 'Grenze Gotisch Variable', Georgia, serif; --headw: 700; --headk: 1.05; --display: 'Big Shoulders Variable', sans-serif; --r: 10px; color-scheme: dark;
+}
+:root[data-yard='bugnai'] {
+  --bg: #efdcf1; --panel: #fdf6fd; --well: #f4e6f5; --line: #dcc2df; --ink: #33123f; --soft: #6d4a78; --strip: #33123f; --onstrip: #fbeefd;
+  --pav: #7b2f93; --deep: #591d6d; --stage: #33123f; --onstage: #fff;
+  --head: 'Shrikhand', Georgia, serif; --headw: 400; --headk: 0.72; --r: 16px;
+}
+:root[data-yard='bugnai'][data-theme='night'] { --bg: #1d0a25; --panel: #2f1439; --well: #230d2c; --line: #52295f; --ink: #f8e9fb; --soft: #c8a6d1; --strip: #12051a; --pav: #c06fd8; --onpav: #24082e; --deep: #d592ea; }
+:root[data-yard='aksomas'] {
+  --bg: #33060f; --panel: #4a0d1b; --well: #3b0813; --line: #75273a; --ink: #fdeee6; --soft: #dcaeb0; --strip: #1f0308; --onstrip: #f6dcd8;
+  --pav: #f0d3b0; --onpav: #33060f; --deep: #fff0dc; --stage: #5d1022; --onstage: #fdeee6; --good: #8fd9a8; --ongood: #0a2614; --bad: #ffab9c;
+  --head: 'Bodoni Moda Variable', 'Bodoni 72', Georgia, serif; --headw: 600; --headk: 0.86; --display: 'Bodoni Moda Variable', Georgia, serif; --r: 2px; color-scheme: dark;
+}
+:root[data-yard='lyga'] {
+  --bg: #d5e6d3; --panel: #f7fbf3; --well: #e6f0e1; --line: #bdd2b8; --ink: #0c2617; --soft: #41604c; --strip: #0c2617; --onstrip: #e8f5e6;
+  --pav: #0f6b38; --deep: #094a26; --stage: #0f6b38; --head: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif; --headw: 900; --headk: 1.1; --display: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif; --r: 4px;
+}
+:root[data-yard='lyga'][data-theme='night'] { --bg: #07170e; --panel: #10271a; --well: #0b1d13; --line: #234732; --ink: #e8f5e6; --soft: #9dbfa7; --strip: #030b06; --pav: #2fa866; --onpav: #03150a; --deep: #58c98a; }
+:root[data-yard='dvikova'] {
+  --bg: #14110a; --panel: #231d10; --well: #1a150b; --line: #43381d; --ink: #fff4d9; --soft: #c4b48c; --strip: #000; --onstrip: #f3e6c4;
+  --pav: #f5b301; --onpav: #171100; --deep: #ffcd45; --stage: #f5b301; --onstage: #171100; --good: #7fdc8f; --ongood: #0a2410; --bad: #ff9079;
+  --head: 'Archivo Variable', 'Arial Black', sans-serif; --headw: 900; --headk: 0.72; --display: 'Archivo Variable', 'Arial Black', sans-serif; --r: 0px; color-scheme: dark;
+}
+:root[data-yard='dvikova'] :is(h1, h2, .brand strong) { font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.02em; }
+:root[data-yard='lyga'] :is(h1, h2, .brand strong) { font-style: normal; text-transform: uppercase; }
+[data-c='1'] { --c: #dc4327; --onc: #fff; } [data-c='2'] { --c: #14694c; --onc: #fff; } [data-c='3'] { --c: #2550c8; --onc: #fff; } [data-c='4'] { --c: #7b2f93; --onc: #fff; }
+[data-c='5'] { --c: #96203f; --onc: #fff; } [data-c='6'] { --c: #0b7482; --onc: #fff; } [data-c='7'] { --c: #e8a11d; --onc: #1f1a08; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--body); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
-h1, h2 { font-family: var(--stencil); font-weight: 800; line-height: 1; letter-spacing: 0.005em; text-wrap: balance; }
-h1 { font-size: clamp(38px, 5vw, 60px); }
-h2 { font-size: 30px; }
+h1, h2 { font-family: var(--head); font-weight: var(--headw); line-height: 1; letter-spacing: 0.005em; text-wrap: balance; }
+h1 { font-size: calc(clamp(38px, 5vw, 60px) * var(--headk)); }
+h2 { font-size: calc(30px * var(--headk)); line-height: 1.1; }
 h3 { font-size: 17px; font-weight: 700; line-height: 1.3; }
 a { color: inherit; text-underline-offset: 3px; }
 button, input, select { font: inherit; color: inherit; }
@@ -41,6 +72,9 @@ button:disabled { cursor: not-allowed; }
 .stage :focus-visible { outline-color: #fff; }
 canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
 .soft { color: var(--soft); }
+.linkbtn { color: var(--soft); font-size: 14px; justify-self: start; text-decoration: underline; min-height: 32px; }
+.onbreak { margin-bottom: 14px; }
+@view-transition { navigation: auto; }
 .good { color: var(--good); } .bad { color: var(--bad); }
 .small { font-size: 14px; }
 .num { font-family: var(--display); font-weight: 700; }
@@ -51,14 +85,17 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 /* ---- Viršus ---- */
 .top { position: sticky; top: 0; z-index: 30; background: var(--panel); border-bottom: 1px solid var(--line); }
 .top-in { max-width: 1480px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 18px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 9px; text-decoration: none; font: 900 27px/1 var(--stencil); white-space: nowrap; }
-.brand b { background: var(--ink); color: var(--panel); padding: 5px 9px 4px; border-radius: 4px; font-weight: 900; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; white-space: nowrap; }
+.brand b { background: var(--ink); color: var(--panel); width: 36px; height: 44px; border-radius: 18px 18px 3px 3px; display: grid; place-items: center; font: 900 28px/1 'Big Shoulders Stencil Variable', sans-serif; padding-top: 5px; }
+.brand span { display: grid; }
+.brand strong { font: var(--headw) calc(27px * var(--headk)) / 1 var(--head); }
+.brand small { font-size: 12px; font-weight: 600; color: var(--soft); line-height: 1.2; }
 .pier { display: flex; flex: 1; justify-content: center; align-self: stretch; }
-.pier a { --c: var(--pav); display: flex; align-items: center; gap: 7px; padding: 0 12px; text-decoration: none; font-weight: 600; font-size: 15px; position: relative; color: var(--soft); }
-.pier a i { font: 900 23px/1 var(--stencil); color: var(--c); }
-:root[data-theme='night'] .pier a i { color: color-mix(in srgb, var(--c) 62%, white); }
+.pier a { display: flex; align-items: center; gap: 7px; padding: 0 12px; text-decoration: none; font-weight: 600; font-size: 15px; position: relative; color: var(--soft); }
+.pier a i { font: 900 23px/1 'Big Shoulders Stencil Variable', sans-serif; color: var(--c); }
+:root:is([data-theme='night'], [data-theme='own']) .pier a i { color: color-mix(in srgb, var(--c) 55%, white); }
 .pier a:hover { color: var(--ink); }
-.pier a[aria-current] { color: var(--onpav); background: var(--c); }
+.pier a[aria-current] { color: var(--onc); background: var(--c); }
 .pier a[aria-current] i { color: inherit !important; }
 .wallet { display: flex; align-items: center; gap: 8px; }
 .bal { display: grid; text-align: right; line-height: 1.1; padding: 6px 12px; border-radius: var(--r); background: var(--well); }
@@ -68,7 +105,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; 
 .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r); }
 .iconbtn:hover { background: var(--well); }
 .iconbtn svg { width: 22px; height: 22px; }
-.strip { background: var(--ink); color: var(--onink); }
+.strip { background: var(--strip); color: var(--onstrip); }
 .strip-in { max-width: 1480px; margin: 0 auto; padding: 0 20px; min-height: 34px; display: flex; align-items: center; gap: 6px 22px; font-size: 14px; }
 .strip .tag { font-weight: 700; }
 .strip .sp { flex: 1; }
@@ -80,7 +117,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 20px 80px; min-height: 7
 .foot nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .foot nav a { min-height: 32px; display: inline-flex; align-items: center; }
 
-/* ---- Paviljonas ---- */
+/* ---- Žaidimų juosta ---- */
 .pav-head { display: flex; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
 .pav-head p { max-width: 62ch; color: var(--soft); }
 .games { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
@@ -93,7 +130,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 20px 80px; min-height: 7
 .table { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .panel { background: var(--panel); border-radius: var(--r); padding: 18px; }
 .controls { display: flex; flex-direction: column; gap: 16px; }
-.stage { position: relative; background: var(--pav); color: var(--onpav); border-radius: var(--r); overflow: hidden; min-height: 560px; display: grid; isolation: isolate; }
+.stage { position: relative; background: var(--stage); color: var(--onstage); border-radius: var(--r); overflow: hidden; min-height: 560px; display: grid; isolation: isolate; }
 .stage::before { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(90deg, transparent 0 78px, rgb(0 0 0 / 0.09) 78px 80px); }
 .stage > canvas { position: absolute; inset: 0; }
 .under { margin-top: 14px; }
@@ -118,11 +155,13 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 20px 80px; min-height: 7
 .btn:active:not(:disabled) { transform: translateY(2px); }
 .btn:disabled { opacity: 0.45; }
 .btn.main { background: var(--pav); color: var(--onpav); min-height: 56px; font-size: 18px; }
-.btn.main:hover:not(:disabled) { background: var(--deep, var(--pav)); color: #fff; }
+.btn.main { position: relative; overflow: hidden; }
+.btn.main:hover:not(:disabled) { background: var(--deep, var(--pav)); }
+.btn .cool { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: currentColor; opacity: 0.55; transform-origin: left; animation: cool linear both; }
+@keyframes cool { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .btn.dark { background: var(--ink); color: var(--panel); }
 .btn.dark:hover:not(:disabled) { background: var(--soft); }
-.btn.cash { background: var(--good); color: #fff; min-height: 56px; font-size: 18px; }
-:root[data-theme='night'] .btn.cash { color: #06281a; }
+.btn.cash { background: var(--good); color: var(--ongood); min-height: 56px; font-size: 18px; }
 .btn.cash:hover:not(:disabled) { background: color-mix(in srgb, var(--good) 82%, black); }
 .btn.wide { width: 100%; }
 .btn.slim { min-height: 38px; padding: 0 12px; font-size: 14px; }
@@ -163,8 +202,7 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 /* ---- Rezultatų juosta ---- */
 .last { display: flex; gap: 6px; overflow: hidden; position: absolute; top: 14px; right: 14px; left: 14px; justify-content: flex-end; z-index: 3; pointer-events: none; }
 .last span { flex: none; background: rgb(0 0 0 / 0.26); color: #fff; padding: 4px 9px; border-radius: 5px; font: 700 15px/1.2 var(--display); letter-spacing: 0.02em; }
-.last span.w { background: #fff; color: var(--ink); }
-:root[data-theme='night'] .last span.w { color: #0f2a30; }
+.last span.w { background: #fff; color: #14292c; }
 
 /* ---- Langai ---- */
 .veil { position: fixed; inset: 0; z-index: 60; background: rgb(6 20 24 / 0.7); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
@@ -172,7 +210,7 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 .dialog.big { width: min(100%, 820px); }
 .dialog .row .btn { flex: 1; }
 .toasts { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: 90px; display: grid; gap: 8px; width: min(92vw, 460px); }
-.toast { background: var(--ink); color: var(--onink); padding: 13px 16px; border-radius: var(--r); font-weight: 600; }
+.toast { background: var(--strip); color: var(--onstrip); border: 1px solid var(--line); padding: 13px 16px; border-radius: var(--r); font-weight: 600; }
 .toast.warn { border-left: 6px solid #e8a11d; }
 
 @media (max-width: 1180px) {
@@ -183,12 +221,14 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 @media (max-width: 860px) {
   body { padding-bottom: 66px; }
   .top-in { height: 56px; padding: 0 14px; gap: 6px; }
-  .brand { flex: 1; font-size: 23px; }
+  .brand { flex: 1; min-width: 0; }
+  .brand b { width: 30px; height: 38px; font-size: 24px; }
+  .brand strong { font-size: calc(23px * var(--headk)); line-height: 1.2; }
   .iconbtn { width: 40px; }
   .pier { position: fixed; bottom: 0; left: 0; right: 0; height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); z-index: 40; }
   .pier a { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 0; }
   .pier a i { font-size: 26px; }
-  .pier a span, .pier a[aria-current] span { display: block; font-size: 11px; line-height: 1; letter-spacing: -0.01em; }
+  .pier a span:not(.hide-m), .pier a[aria-current] span:not(.hide-m) { display: block; font-size: 11px; line-height: 1; letter-spacing: -0.01em; }
   .strip-in { padding: 4px 14px; font-size: 13px; gap: 0 14px; flex-wrap: wrap; }
   .strip button, .strip a { min-height: 28px; }
   main { padding: 14px 14px 40px; }

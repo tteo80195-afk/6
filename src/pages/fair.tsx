@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { L, T, num, pct } from '../core/i18n';
-import { active, history, rotateSeeds, seeds, toast } from '../core/bank';
-import { FairStream, commit } from '../core/fair';
+import { L, T, num, pct } from '../app/i18n';
+import { active, history, rotateSeeds, seeds, toast } from '../app/bank';
+import { FairStream, commit } from '../core/sg1';
 import { Hmac } from '../core/sha256';
 import { GAMES, gameById } from '../core/registry';
 import { Canvas, type Frame } from '../ui/canvas';
 import { SIM, Seg } from '../ui/bits';
+import SimWorker from '../app/simworker?worker&inline';
 
 export default function Fair({ sub }: { sub: string[] }) {
   const rec = sub[0] && sub[0] !== 'sim' ? history.value.find((r) => r.id === +sub[0]) : undefined;
   return (
     <div class="stack">
-      <header class="pav-head"><h1>{L('Sąžiningumo patikra', 'Fairness check')}</h1></header>
+      <header class="pav-head"><h1>{L('Tikrinti raundus', 'Verify rounds')}</h1></header>
       <div class="cards">
         <Seeds />
         <Verify key={rec?.id ?? 0} rec={rec} />
@@ -23,10 +24,10 @@ export default function Fair({ sub }: { sub: string[] }) {
         <ol>
           <li>{L('Prieš žaidžiant sugalvojama slapta serverio sėkla ir parodoma jos SHA-256 maiša. Pakeisti sėklos po to nebegalima – maiša nebesutaptų.', 'Before play a secret server seed is made and its SHA-256 hash is shown. The seed cannot be changed afterwards, because the hash would no longer match.')}</li>
           <li>{L('Tu pasirenki kliento sėklą. Kiekvienas raundas gauna eilės numerį.', 'You choose the client seed. Every round gets a sequence number, the nonce.')}</li>
-          <li>{L('Raundo skaičiai – HMAC-SHA256(serverio sėkla, „kliento sėkla:numeris:blokas“). Kiekvieni 8 baitai duoda skaičių nuo 0 iki 1 (52 bitai).', 'The round’s numbers are HMAC-SHA256(server seed, “client seed:nonce:block”). Every 8 bytes give a number from 0 to 1 (52 bits).')}</li>
+          <li>{L('Raundo skaičiai – HMAC-SHA256(serverio sėkla, „kliento sėkla:numeris:blokas“). Kiekvieni 8 baitai duoda skaičių nuo 0 iki 1 (53 bitai).', 'The round’s numbers are HMAC-SHA256(server seed, “client seed:nonce:block”). Every 8 bytes give a number from 0 to 1 (53 bits).')}</li>
           <li>{L('Pakeitus sėklą senoji atskleidžiama, ir gali atkurti visus jos raundus – čia arba savo programa.', 'When you change seeds, the old one is revealed and you can rebuild all its rounds, here or with your own program.')}</li>
         </ol>
-        <p><b>{L('Ko tai neįrodo.', 'What this does not prove.')}</b> {L('Šis puslapis veikia be serverio, todėl „serverio“ sėklą sukuria ir saugo tavo paties naršyklė. Techniškai gali ją pasižiūrėti naršyklės saugykloje. Tai patikrina žaidimų matematiką, bet nepakeistų nepriklausomo audito ten, kur žaidžiama iš pinigų.', 'This site runs without a server, so the “server” seed is made and kept by your own browser. You could look it up in browser storage. It lets you check the maths, but would not replace an independent audit where real money is involved.')}</p>
+        <p><b>{L('Ko tai neįrodo.', 'What this does not prove.')}</b> {L('Žaidimas veikia vien tavo naršyklėje, todėl „serverio“ sėklą sukuria ir saugo tavo paties įrenginys. Maišų grandinė parodo, kad programa rezultato nepakeitė po statymo, bet tai nėra trečiosios šalies garantija.', 'The game runs only in your browser, so the “server” seed is made and kept by your own device. The hash chain shows that the program did not change a result after the bet, but it is not a third-party guarantee.')}</p>
       </section>
     </div>
   );
@@ -82,6 +83,7 @@ function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
         <div class="field"><span class="lab">SHA-256({L('serverio sėkla', 'server seed')})</span><span class="mono">{commit(server)}</span></div>
         <div class="field"><span class="lab">{L('Pirmas HMAC blokas', 'First HMAC block')}</span><span class="mono">{new Hmac(server).hex(`${client}:${+nonce || 0}:0`)}</span></div>
         <p>{L('Baigtis:', 'Outcome:')} <b>{out ?? '–'}</b></p>
+        {rec?.seed && known && <p class={commit(server) === rec.seed.hash ? 'good' : 'bad'}><b>{commit(server) === rec.seed.hash ? L('Sutampa. Sėklos maiša yra ta pati, kuri buvo parodyta prieš tavo statymą, ir iš jos gaunamas tas pats rezultatas.', 'It matches. The seed’s hash is the one shown before your bet, and it gives the same result.') : L('Nesutampa: ši sėkla ne ta, kuri buvo pažadėta prieš statymą.', 'It does not match: this is not the seed promised before the bet.')}</b></p>}
       </> : <p class="soft">{L('Įvesk atskleistą serverio sėklą, ir raundas bus perskaičiuotas čia pat.', 'Enter a revealed server seed and the round is recalculated right here.')}</p>}
     </section>
   );
@@ -100,7 +102,7 @@ function Simulate({ id }: { id?: string }) {
   const c = def.configs[Math.min(cfg, def.configs.length - 1)], theory = def.rtp(c.p), last = pts[pts.length - 1], busy = !!w.current && !!pts.length && !last?.done;
   const run = () => {
     w.current?.terminate(); setPts([]);
-    const k = new Worker(new URL('../core/simworker.ts', import.meta.url), { type: 'module' }); w.current = k;
+    const k = new SimWorker(); w.current = k;
     let acc: Pt[] = [];
     k.onmessage = (e: MessageEvent<Pt>) => { acc = [...acc, e.data]; setPts(acc); if (e.data.done) { k.terminate(); } };
     k.postMessage({ game, config: c.key, rounds });
@@ -139,7 +141,7 @@ function RtpAll() {
         <thead><tr><th>{L('Žaidimas', 'Game')}</th><th class="r">{L('Teorinis', 'Theoretical')}</th><th class="r">{L('Simuliuotas', 'Simulated')}</th><th class="r">{L('Nustatymų', 'Settings')}</th><th class="r">{L('Raundų', 'Rounds')}</th></tr></thead>
         <tbody>{GAMES.map((g) => {
           const rows = Object.values(SIM[g.id] ?? {}), th = g.configs.map((c) => g.rtp(c.p)), rng = (a: number[]) => { const x = pct(Math.min(...a)), y = pct(Math.max(...a)); return x === y ? x : `${x.replace(' %', '')}–${y}`; };
-          return <tr key={g.id}><td><a href={`#/fair/sim/${g.id}`}>{T(g.name)}</a></td><td class="r">{rng(th)}</td><td class="r">{rows.length ? rng(rows.map((r) => r.sim)) : '–'}</td><td class="r">{g.configs.length}</td><td class="r">{num(rows.reduce((s, r) => s + r.rounds, 0) / 1e6)} {L('mln.', 'M')}</td></tr>;
+          return <tr key={g.id}><td><a href={`#/tikrinti/sim/${g.id}`}>{T(g.name)}</a></td><td class="r">{rng(th)}</td><td class="r">{rows.length ? rng(rows.map((r) => r.sim)) : '–'}</td><td class="r">{g.configs.length}</td><td class="r">{num(rows.reduce((s, r) => s + r.rounds, 0) / 1e6)} {L('mln.', 'M')}</td></tr>;
         })}</tbody>
       </table></div>
     </section>

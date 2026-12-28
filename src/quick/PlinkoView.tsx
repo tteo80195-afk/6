@@ -1,20 +1,22 @@
 import { useRef, useState } from 'preact/hooks';
-import { L, cr, num, signed } from '../core/i18n';
-import { play, settings } from '../core/bank';
-import { sfx } from '../core/audio';
-import { Canvas, clamp, reduced, sleep, type Frame } from '../ui/canvas';
-import { AutoFields, BetInput, GameInfo, LastResults, ManualAuto, RtpStrip, Seg, bet, useAuto, useKeys } from '../ui/bits';
+import { L, cr, num, signed } from '../app/i18n';
+import { begin, resolve, settings } from '../app/bank';
+import { payout as pay } from '../core/units';
+import { sfx } from '../app/audio';
+import { Canvas, clamp, reduced, type Frame } from '../ui/canvas';
+import { AutoFields, BetInput, MainBtn, GameInfo, LastResults, ManualAuto, RtpStrip, Seg, bet, useAuto, useKeys } from '../ui/bits';
 import { FastSwitch } from './CrashView';
-import { RISKS, ROWS, binom, plinko, plinkoTable, riskText, type Risk } from './plinko';
-import { T } from '../core/i18n';
+import { RISKS, ROWS, binom, plinko, plinkoTable, riskText, type Risk } from '../core/games/plinko';
+import { T } from '../app/i18n';
 
-interface Ball { path: number; rows: number; slot: number; t: number; hit: number; end: () => void; done: boolean }
+interface Ball { path: number[]; rows: number; t: number; hit: number; end: () => void; done: boolean }
 const show = (m: number) => (m >= 1000 ? num(m / 1000, 1) + 'k' : num(m, m >= 100 ? 0 : m >= 10 ? 1 : 2, 0));
 
 export function Plinko() {
   const [auto, setAuto] = useState(false);
   const [rows, setRows] = useState(12);
-  const [risk, setRisk] = useState<Risk>('mid');
+  const [many, setMany] = useState(1);
+  const [risk, setRisk] = useState<Risk>('medium');
   const [flying, setFlying] = useState(0);
   const [last, setLast] = useState<{ m: number; net: number } | null>(null);
   const balls = useRef<Ball[]>([]);
@@ -22,21 +24,26 @@ export function Plinko() {
   const wake = useRef<(() => void) | null>(null);
   const tab = plinkoTable(rows, risk), prob = binom(rows);
 
+  /** Vienas paspaudimas – iki 50 lašų; kiekvienas lašas turi savo numerį ir savo statymą. */
   const drop = (): Promise<number> | null => {
-    const r = play(plinko, { rows, risk }, bet.value); if (!r) return null;
+    if (balls.current.length + many > 50 || !begin(bet.value * many)) return null;
     sfx.drop();
-    return new Promise((res) => {
+    const one = bet.value, drops = Array.from({ length: many }, () => resolve(plinko, { rows, risk }, one, 12000));
+    return Promise.all(drops.map((r, i) => fall(r, i))).then((x) => x.reduce((a, b) => a + b, 0));
+  };
+  const fall = (r: ReturnType<typeof resolve<{ rows: number; risk: Risk }, { path: number[]; bin: number }>>, i: number) => {
+    return new Promise<number>((res) => {
       const end = () => {
-        r.finish(); setLast({ m: r.mult, net: r.net }); glow.current[r.o.slot] = 1;
+        r.finish(); setLast({ m: r.mult, net: r.net }); glow.current[r.o.bin] = 1;
         if (r.net > 0) sfx.win(r.mult); else sfx.drop(0.6);
         setFlying(balls.current.filter((b) => !b.done).length); res(r.net);
       };
       if (settings.value.fast || reduced()) { end(); wake.current?.(); return; }
-      balls.current.push({ path: r.o.path, rows, slot: r.o.slot, t: 0, hit: -1, end, done: false });
+      balls.current.push({ path: r.o.path, rows, t: -i * 0.9, hit: -1, end, done: false });
       setFlying((x) => x + 1); wake.current?.();
     });
   };
-  const a = useAuto(async () => { const p = drop(); if (!p) return null; if (settings.value.fast) { const n = await p; await sleep(70); return n; } void p; await sleep(260); return 0; });
+  const a = useAuto(async () => { const p = drop(); if (!p) return null; return await p; });
   useKeys({ space: () => (auto ? (a.on ? a.stop() : void a.start()) : void drop()) });
 
   const draw = ({ c, w, h, dt }: Frame) => {
@@ -47,7 +54,7 @@ export function Plinko() {
     const pr = Math.max(2, Math.min(5, dx * 0.09));
     for (let r = 0; r < rows; r++) for (let i = 0; i <= r; i++) { c.beginPath(); c.arc(px(r, i), py(r) + dy * 0.6, pr, 0, 7); c.fill(); }
     // Indai
-    const m = tab.m, mx = Math.log(Math.max(...m)), mn = Math.log(Math.min(...m));
+    const m = tab, mx = Math.log(Math.max(...m)), mn = Math.log(Math.min(...m));
     for (let i = 0; i <= rows; i++) {
       const g = (glow.current[i] = Math.max(0, (glow.current[i] ?? 0) - dt * 2)), k = (Math.log(m[i]) - mn) / (mx - mn || 1);
       const x = px(rows, i) - dx / 2 + 1.5, y = bottom + 10 + g * 7;
@@ -62,15 +69,16 @@ export function Plinko() {
     for (const b of balls.current) {
       if (b.done) continue;
       b.t += dt * (9 + b.rows * 0.25);
+      if (b.t < 0) { any = true; continue; }
       const r = Math.floor(b.t), f = b.t - r;
       if (r >= b.rows + 1) { b.done = true; b.end(); continue; }
       any = true;
-      let col = 0; for (let k = 0; k < Math.min(r, b.rows); k++) if ((b.path >> k) & 1) col++;
+      let col = 0; for (let k = 0; k < Math.min(r, b.rows); k++) col += b.path[k];
       if (r !== b.hit) { b.hit = r; if (r > 0) sfx.tick(col); }
       let x: number, y: number;
       if (r === 0) { x = cx; y = py(0) - 30 + (dy * 0.6 + 30 - pr * 2) * f * f; }
       else {
-        const from = px(r - 1, col - ((b.path >> (r - 1)) & 1)), to = px(r, col), y0 = py(r - 1) + dy * 0.6 - pr * 2, y1 = r === b.rows ? bottom + 8 : py(r) + dy * 0.6 - pr * 2;
+        const from = px(r - 1, col - b.path[r - 1]), to = px(r, col), y0 = py(r - 1) + dy * 0.6 - pr * 2, y1 = r === b.rows ? bottom + 8 : py(r) + dy * 0.6 - pr * 2;
         x = from + (to - from) * f; y = y0 + (y1 - y0) * f * f - Math.sin(f * Math.PI) * dy * 0.22;
       }
       const s = clamp(dx * 0.2, 5, 11);
@@ -86,12 +94,13 @@ export function Plinko() {
         <div class="panel controls">
           <ManualAuto auto={auto} set={setAuto} disabled={a.on} />
           <div class="first">{auto
-            ? <button class="btn main wide" onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</button>
-            : <button class="btn main wide" onClick={() => void drop()}>{L('Lašinti', 'Drop')}</button>}</div>
-          <BetInput disabled={a.on} />
+            ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
+            : <MainBtn onClick={() => void drop()}>{L('Lašinti', 'Drop')}</MainBtn>}</div>
+          <BetInput label={L('Vieno lašo statymas', 'Bet per drop')} disabled={a.on} />
           <div class="field"><span class="lab">{L('Rizika', 'Risk')}</span><Seg value={risk} disabled={lock} onChange={setRisk} options={RISKS.map((r) => [r, T(riskText[r])] as const)} /></div>
-          <div class="field"><span class="lab">{L('Eilių', 'Rows')} <em>{rows}</em></span><input type="range" min={ROWS[0]} max={ROWS[ROWS.length - 1]} value={rows} disabled={lock} aria-label={L('Eilių skaičius', 'Rows')} onInput={(e) => setRows(+e.currentTarget.value)} /></div>
-          {auto && <><AutoFields a={a} /><p class="soft small">{L('Lašams krintant vienu metu, sumos keitimas po laimėjimo ir „stop“ ribos veikia tik režimu „Be animacijų“.', 'While drops overlap, bet changes after a win and stop limits work only with animations skipped.')}</p><FastSwitch /></>}
+          <div class="field"><span class="lab">{L('Eilių', 'Rows')}</span><Seg value={rows} disabled={lock} onChange={setRows} options={ROWS.map((r) => [r, r] as const)} /></div>
+          <div class="field"><span class="lab">{L('Lašų iš karto', 'Drops at once')} <em>{L('iš viso ', 'total ')}{cr(bet.value * many)}</em></span><Seg value={many} disabled={a.on} onChange={setMany} options={[1, 5, 10, 30, 50].map((r) => [r, r] as const)} /></div>
+          {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
         <div class="stage">
           <Canvas draw={draw} wake={wake} label={L('Lašai krenta tarp kaiščių į indus', 'Drops fall between pegs into cups')} />
@@ -99,12 +108,12 @@ export function Plinko() {
           <p class="sr" aria-live="polite">{last && `×${last.m} ${signed(last.net)}`}</p>
         </div>
       </div>
-      <RtpStrip def={plinko} p={{ rows, risk }} cfg={`${rows}-${risk}`} />
+      <RtpStrip def={plinko} p={{ rows, risk }} cfg={`${rows}_${risk}`} />
       <GameInfo def={plinko} extra={[{ label: L('Tikimybės', 'Odds'), body: () => (
         <div class="scroll"><table><thead><tr><th>{L('Indas', 'Cup')}</th><th class="r">{L('Daugiklis', 'Multiplier')}</th><th class="r">{L('Tikimybė', 'Chance')}</th><th class="r">{L('Išmoka', 'Pays')}</th></tr></thead>
-          <tbody>{tab.m.slice(0, Math.ceil((rows + 1) / 2)).map((m, i) => { const two = i !== rows / 2; return <tr><td>{two ? `${i + 1}, ${rows + 1 - i}` : i + 1}</td><td class="r">×{m}</td><td class="r">{(prob[i] * (two ? 200 : 100)).toPrecision(4)} %</td><td class="r">{cr(bet.value * m)}</td></tr>; })}</tbody></table></div>) }]}
+          <tbody>{tab.slice(0, Math.ceil((rows + 1) / 2)).map((m, i) => { const two = i !== rows / 2; return <tr><td>{two ? `${i + 1}, ${rows + 1 - i}` : i + 1}</td><td class="r">×{m}</td><td class="r">{(prob[i] * (two ? 200 : 100)).toPrecision(4)} %</td><td class="r">{cr(pay(bet.value, m))}</td></tr>; })}</tbody></table></div>) }]}
         how={<><p>{L('Kiekvienoje eilėje lašas su lygia 50 % tikimybe krypsta į kairę arba dešinę. Kraštiniai indai retesni, todėl moka daugiau.', 'At every row the drop goes left or right with an equal 50% chance. Outer cups are rarer, so they pay more.')}</p>
-          <p>{L('Kelias nulemtas prieš lašui krintant, animacija jį tik parodo. Lašinti gali kiek nori vienu metu.', 'The path is fixed before the drop falls; the animation only shows it. You can drop as many at once as you like.')}</p></>} />
+          <p>{L('Kelias nulemtas prieš lašui krintant, animacija jį tik parodo. Vienu metu gali kristi iki 50 lašų, kiekvienas su savo numeriu.', 'The path is fixed before the drop falls; the animation only shows it. Up to 50 drops can fall at once, each with its own number.')}</p></>} />
     </>
   );
 }

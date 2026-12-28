@@ -5,7 +5,7 @@
 .doors a:focus-visible { outline-offset: -4px; }
 .index { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
 .index a { display: grid; grid-template-columns: 58px 1fr; background: var(--panel); border-radius: var(--r); overflow: hidden; text-decoration: none; min-height: 92px; }
-.index i { background: var(--pav); color: var(--onpav); font: 900 44px/1 var(--stencil); display: grid; place-items: center; }
+.index i { background: var(--c); color: var(--onc); font: 900 44px/1 var(--head); display: grid; place-items: center; }
 .index .plain i { background: var(--ink); color: var(--panel); }
 .index span { padding: 12px 14px; font-size: 14.500px; line-height: 1.35; color: var(--soft); align-self: center; }
 .index b { display: block; font-size: 18px; color: var(--ink); line-height: 1.25; }

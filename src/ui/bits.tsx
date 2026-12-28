@@ -1,10 +1,12 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { L, T, cr, mul, num, pct, signed } from '../core/i18n';
+import { L, T, cr, mul, num, pct, signed } from '../app/i18n';
 import type { GameDef, Text } from '../core/game';
-import { balance, history, stats, limits, type Rec } from '../core/bank';
-import { sfx } from '../core/audio';
+import { balance, gapMs, history, limits, now, readyAt, stats, type Rec } from '../app/bank';
+import { UNIT } from '../core/units';
+import { home } from '../app/yards';
+import { sfx } from '../app/audio';
 import rtpData from '../data/rtp.json';
 
 export type Row = { theory: number; sim: number; se: number; sd: number; hit: number; max: number; rounds: number };
@@ -49,15 +51,17 @@ export function NumIn(p: { value: number; set: (v: number) => void; min: number;
   );
 }
 
-export const bet = signal(1000); // 10,00 – bendras statymas tarp žaidimų
-export const MIN_BET = 10;
+export const bet = signal(10 * UNIT); // bendras statymas tarp žaidimų
+export const MIN_BET = UNIT / 10;
 export function BetInput(p: { disabled?: boolean; label?: string }) {
-  const max = () => Math.min(balance.value, limits.value.now.maxBet ?? Infinity, 1e9);
-  const set = (v: number) => { bet.value = Math.round(Math.max(MIN_BET, Math.min(v, Math.max(MIN_BET, max())))); };
+  const max = () => Math.min(balance.value, limits.value.now.maxBet ?? Infinity, 1e6 * UNIT);
+  const set = (v: number) => { bet.value = Math.floor(Math.max(MIN_BET, Math.min(v, Math.max(MIN_BET, max()))) / 100) * 100; };
   return (
-    <NumIn label={p.label ?? L('Statymas', 'Bet')} hint={L('žaidimo kreditai', 'play credits')} value={bet.value / 100} set={(v) => set(v * 100)} min={MIN_BET / 100} max={1e7} disabled={p.disabled}>
+    <NumIn label={p.label ?? L('Statymas', 'Bet')} hint={L('žaidimo kreditai', 'play credits')} value={bet.value / UNIT} set={(v) => set(Math.round(v * UNIT))} min={MIN_BET / UNIT} max={1e6} disabled={p.disabled}>
       <button type="button" disabled={p.disabled} onClick={(e) => { e.preventDefault(); sfx.tap(); set(bet.value / 2); }}>½</button>
       <button type="button" disabled={p.disabled} onClick={(e) => { e.preventDefault(); sfx.tap(); set(bet.value * 2); }}>2×</button>
+      <button type="button" disabled={p.disabled} onClick={(e) => { e.preventDefault(); sfx.tap(); set(MIN_BET); }}>{L('min', 'min')}</button>
+      <button type="button" disabled={p.disabled} onClick={(e) => { e.preventDefault(); sfx.tap(); set(max()); }}>{L('maks', 'max')}</button>
     </NumIn>
   );
 }
@@ -70,13 +74,31 @@ export function RtpStrip<P>({ def, p, cfg }: { def: GameDef<P, any>; p: P; cfg?:
   const st = stats.value[def.id];
   return (
     <div class="rtp">
-      <span>{L('Teorinis RTP', 'Theoretical RTP')}<b>{pct(def.rtp(p))}</b></span>
+      <span>RTP<b>{pct(def.rtp(p))}</b> <em class="soft">{L(`vidutiniškai prarandi ${num((1 - def.rtp(p)) * 100, 2)} iš 100`, `on average you lose ${num((1 - def.rtp(p)) * 100, 2)} of 100`)}</em></span>
       {row
         ? <span>{L(`Simuliacija, ${num(row.rounds / 1e6)} mln.`, `Simulated, ${num(row.rounds / 1e6)}M`)}<b>{pct(row.sim)}</b> <em class="soft">±{num(row.se * 196, 2)}</em></span>
         : total > 0 && <span class="soft">{L(`Patikrinta ${num(total / 1e6)} mln. raundų`, `Checked over ${num(total / 1e6)}M rounds`)}</span>}
       <span>{L('Tavo faktinis', 'Your actual')}<b>{st?.wagered ? pct(st.returned / st.wagered, 1) : '–'}</b> {st && <em class="soft">{num(st.n)} {L('raund.', 'rounds')}</em>}</span>
-      <a href="#/fair">{L('Patikrinti raundus', 'Verify rounds')}</a>
+      <Verify game={def.id} />
     </div>
+  );
+}
+
+/** Paskutinio raundo patikra vienu paspaudimu. */
+export function Verify({ game }: { game: string }) {
+  const last = history.value.find((r) => r.game === game && r.seed);
+  return <a href={home(last ? 'tikrinti/' + last.id : 'tikrinti')}>{last ? L('Patikrinti paskutinį raundą', 'Verify the last round') : L('Kaip tai patikrinti', 'How to verify')}</a>;
+}
+
+/** Pagrindinis mygtukas. Kol nepraėjo tempo laikas, paspaudimai ignoruojami, o juostelė rodo likusį laiką. */
+export function MainBtn(p: { onClick: () => void; disabled?: boolean; cool?: boolean; children: ComponentChildren }) {
+  void now.value;
+  const left = p.cool === false ? 0 : readyAt.value - Date.now();
+  return (
+    <button class="btn main wide" disabled={p.disabled} onClick={p.onClick}>
+      {p.children}
+      {left > 30 && <i key={readyAt.value} class="cool" style={`animation-duration:${gapMs.value}ms;animation-delay:${left - gapMs.value}ms`} />}
+    </button>
   );
 }
 
@@ -96,13 +118,13 @@ export function RecTable({ list, names }: { list: Rec[]; names?: (id: string) =>
   if (!list.length) return <p class="soft">{L('Dar nė vieno raundo.', 'No rounds yet.')}</p>;
   return (
     <div class="scroll"><table>
-      <thead><tr>{names && <th>{L('Žaidimas', 'Game')}</th>}<th>{L('Baigtis', 'Outcome')}</th><th class="r">{L('Statyta', 'Bet')}</th><th class="r">{L('Skirtumas', 'Net')}</th><th class="r">{L('Nr.', 'Nonce')}</th></tr></thead>
+      <thead><tr>{names && <th>{L('Žaidimas', 'Game')}</th>}<th>{L('Baigtis', 'Outcome')}</th><th class="r">{L('Statyta', 'Bet')}</th><th class="r">{L('Skirtumas', 'Net')}</th><th class="r">{L('Tikrinti', 'Verify')}</th></tr></thead>
       <tbody>{list.map((r) => (
         <tr key={r.id}>
           {names && <td>{names(r.game)}</td>}
           <td>{T(r.text)}</td><td class="r">{cr(r.bet)}</td>
           <td class={'r ' + (r.payout > r.bet ? 'good' : '')}>{signed(r.payout - r.bet)}</td>
-          <td class="r">{r.seed ? <a href={`#/fair/${r.id}`}>{r.seed.nonce}</a> : '–'}</td>
+          <td class="r">{r.seed ? <a href={home('tikrinti/' + r.id)}>{L('nr. ', 'no. ')}{r.seed.nonce}</a> : '–'}</td>
         </tr>
       ))}</tbody>
     </table></div>
@@ -119,7 +141,7 @@ export function SimTable({ def }: { def: GameDef }) {
           <tr key={c.key}><td>{T(c.label)}</td><td class="r">{pct(def.rtp(c.p), 3)}</td><td class="r">{r ? pct(r.sim, 3) : '–'}</td><td class="r">{r ? '±' + num(r.se * 196, 3) : '–'}</td><td class="r">{r ? pct(r.hit, 2) : '–'}</td><td class="r">{r ? num(r.rounds) : '–'}</td></tr>
         ); })}</tbody>
       </table></div>
-      <p class="soft small prose">{def.note && T(def.note) + ' '}{L('Simuliacija naudoja tą patį kodą ir tą patį HMAC-SHA256 srautą kaip žaidimas. Ją gali pakartoti pats: ', 'The simulation runs the same code and the same HMAC-SHA256 stream as the game. Repeat it yourself: ')}<a href={`#/fair/sim/${def.id}`}>{L('paleisti simuliaciją', 'run a simulation')}</a>.</p>
+      <p class="soft small prose">{def.note && T(def.note) + ' '}{L('Simuliacija naudoja tą patį kodą ir tą patį HMAC-SHA256 srautą kaip žaidimas. Ją gali pakartoti pats: ', 'The simulation runs the same code and the same HMAC-SHA256 stream as the game. Repeat it yourself: ')}<a href={home('tikrinti/sim/' + def.id)}>{L('paleisti simuliaciją', 'run a simulation')}</a>.</p>
     </div>
   );
 }
@@ -146,24 +168,27 @@ export interface AutoCfg { count: number; stopWin: number; stopLoss: number; onW
 export function useAuto(round: () => Promise<number | null>) {
   const [on, setOn] = useState(false);
   const [left, setLeft] = useState(0);
-  const [cfg, setCfg] = useState<AutoCfg>({ count: 25, stopWin: 0, stopLoss: 0, onWin: 0, onLoss: 0 });
+  const [cfg, setCfg] = useState<AutoCfg>({ count: 25, stopWin: 0, stopLoss: 100, onWin: 0, onLoss: 0 });
   const run = useRef(false), fn = useRef(round), conf = useRef(cfg);
   fn.current = round; conf.current = cfg;
   useEffect(() => () => { run.current = false; }, []);
   const start = async () => {
     if (run.current) return;
     run.current = true; setOn(true);
-    const base = bet.value; let net = 0, n = conf.current.count || Infinity;
+    const base = bet.value; let net = 0, n = Math.min(100, conf.current.count);
     while (run.current && n > 0) {
       setLeft(n);
+      const wait = readyAt.value - Date.now(); // tempo riba galioja ir automatiniam žaidimui
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait + 5));
+      if (!run.current) break;
       const r = await fn.current();
       if (r === null) break;
       net += r; n--;
       const c = conf.current;
-      if (c.stopWin && net >= c.stopWin * 100) break;
-      if (c.stopLoss && -net >= c.stopLoss * 100) break;
+      if (c.stopWin && net >= c.stopWin * UNIT) break;
+      if (-net >= c.stopLoss * UNIT) break;
       const k = r > 0 ? c.onWin : c.onLoss;
-      if (r !== 0) bet.value = Math.max(MIN_BET, k ? Math.round(bet.value * (1 + k / 100)) : base);
+      if (r !== 0) bet.value = Math.max(MIN_BET, k ? Math.floor((bet.value * (1 + k / 100)) / 100) * 100 : base);
     }
     bet.value = base; run.current = false; setOn(false);
   };
@@ -174,14 +199,14 @@ export function AutoFields({ a }: { a: ReturnType<typeof useAuto> }) {
   const set = (k: keyof AutoCfg) => (v: number) => a.setCfg({ ...a.cfg, [k]: v });
   return (
     <>
-      <NumIn label={L('Raundų skaičius', 'Number of rounds')} hint={L('0 – be ribos', '0 = no limit')} value={a.on ? (Number.isFinite(a.left) ? a.left : 0) : a.cfg.count} set={set('count')} min={0} max={100000} d={0} disabled={a.on} />
+      <NumIn label={L('Raundų skaičius', 'Number of rounds')} hint={L('iki 100', 'up to 100')} value={a.on ? a.left : a.cfg.count} set={set('count')} min={1} max={100} d={0} disabled={a.on} />
       <div class="two">
         <NumIn label={L('Laimėjus, %', 'On win, %')} value={a.cfg.onWin} set={set('onWin')} min={-90} max={400} d={0} disabled={a.on} />
         <NumIn label={L('Pralaimėjus, %', 'On loss, %')} value={a.cfg.onLoss} set={set('onLoss')} min={-90} max={400} d={0} disabled={a.on} />
         <NumIn label={L('Stop, kai +', 'Stop at +')} value={a.cfg.stopWin} set={set('stopWin')} min={0} max={1e7} d={0} disabled={a.on} />
-        <NumIn label={L('Stop, kai −', 'Stop at −')} value={a.cfg.stopLoss} set={set('stopLoss')} min={0} max={1e7} d={0} disabled={a.on} />
+        <NumIn label={L('Stop, kai −', 'Stop at −')} value={a.cfg.stopLoss} set={set('stopLoss')} min={1} max={1e7} d={0} disabled={a.on} />
       </div>
-      <p class="soft small">{L('Statymo didinimas po pralaimėjimo RTP nepakeičia, tik padidina svyravimus.', 'Raising bets after losses does not change the RTP, it only makes swings larger.')}</p>
+      <p class="soft small">{L('Pralaimėjimo riba privaloma. Statymo didinimas po pralaimėjimo RTP nepakeičia, tik padidina svyravimus.', 'A loss limit is required. Raising bets after losses does not change the RTP, it only makes swings larger.')}</p>
     </>
   );
 }

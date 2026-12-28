@@ -1,6 +1,6 @@
-# Molas 7
+# Septyni kiemai
 
-Septyni kazino principo žaidimų paviljonai **tik su nemokamais žaidimo kreditais**. Kreditai neturi jokios piniginės vertės: jų negalima nusipirkti, išsiimti ar iškeisti. 18+.
+Septyni kazino principo žaidimų puslapiai **tik su nemokamais žaidimo kreditais**. Kreditai neturi jokios piniginės vertės: jų negalima nusipirkti, išsiimti ar iškeisti. 18+.
 
 ```bash
 npm install
@@ -10,4 +10,4 @@ npm test           # vienetų testai
 npm run sim        # 10 mln. raundų simuliacijos kiekvienam nustatymui → src/data/rtp.json
 ```
 
-Veikia naršyklėje be serverio. Planas – `PLANAS.md`, eiga – `EIGA.md`, sprendimai – `SPRENDIMAI.md`.
+`dist/` veikia iš bet kurio statinio serverio arba tiesiog atidarius `dist/index.html`. Vieno raundo patikra: `node tools/raundas.mjs --pagalba`. Planas – `PLANAS.md`, eiga – `EIGA.md`, sprendimai – `SPRENDIMAI.md`.

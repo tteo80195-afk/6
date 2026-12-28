@@ -1,11 +1,12 @@
 import { useRef, useState } from 'preact/hooks';
-import { L, cr, mul, num, signed } from '../core/i18n';
-import { play, settings } from '../core/bank';
-import { sfx } from '../core/audio';
+import { L, cr, mul, num, signed } from '../app/i18n';
+import { play, settings } from '../app/bank';
+import { sfx } from '../app/audio';
 import { Canvas, clamp, easeOut, reduced, sleep, type Frame } from '../ui/canvas';
-import { AutoFields, BetInput, GameInfo, LastResults, ManualAuto, NumIn, RtpStrip, Seg, bet, useAuto, useKeys } from '../ui/bits';
+import { AutoFields, BetInput, MainBtn, GameInfo, LastResults, ManualAuto, NumIn, RtpStrip, Seg, bet, useAuto, useKeys } from '../ui/bits';
 import { FastSwitch } from './CrashView';
-import { dice, diceHit, diceMult, diceWins, type DiceMode, type DiceP } from './simple';
+import { payout as pay } from '../core/units';
+import { dice, diceHit, diceMult, diceWins, type DiceMode, type DiceP } from '../core/games/quick';
 
 export function Dice() {
   const [auto, setAuto] = useState(false);
@@ -20,7 +21,7 @@ export function Dice() {
 
   const set = (n: Partial<DiceP>) => {
     const q = { ...p, ...n };
-    if (q.mode === 'under') q.a = clamp(q.a, 1, 9800); else if (q.mode === 'over') q.a = clamp(q.a, 199, 9998);
+    if (q.mode === 'under') q.a = clamp(q.a, 1, 9800); else if (q.mode === 'over') q.a = clamp(q.a, 200, 9999);
     else {
       q.a = clamp(q.a, 0, 9998); q.b = clamp(q.b, q.a, 9999);
       const w = diceWins(q);
@@ -96,16 +97,16 @@ export function Dice() {
         <div class="panel controls">
           <ManualAuto auto={auto} set={setAuto} disabled={a.on} />
           <div class="first">{auto
-            ? <button class="btn main wide" onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</button>
-            : <button class="btn main wide" disabled={busy} onClick={() => void roll()}>{L('Matuoti', 'Roll')}</button>}</div>
+            ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
+            : <MainBtn disabled={busy} onClick={() => void roll()}>{L('Matuoti', 'Roll')}</MainBtn>}</div>
           <BetInput disabled={a.on} />
           <div class="field"><span class="lab">{L('Laimi, kai skaičius', 'Win when the number is')}</span>
-            <Seg value={p.mode} onChange={setMode} disabled={a.on} options={[['under', L('mažiau', 'under')], ['over', L('daugiau', 'over')], ['inside', L('tarp', 'inside')], ['outside', L('už ribų', 'outside')]]} /></div>
+            <Seg value={p.mode} onChange={setMode} disabled={a.on} options={[['under', L('mažiau', 'under')], ['over', L('nuo', 'from')], ['inside', L('tarp', 'inside')], ['outside', L('už ribų', 'outside')]]} /></div>
           <div class={range ? 'two' : ''}>
             <NumIn label={range ? L('Nuo', 'From') : L('Riba', 'Line')} value={p.a / 100} set={(v) => set({ a: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />
             {range && <NumIn label={L('Iki', 'To')} value={p.b / 100} set={(v) => set({ b: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />}
           </div>
-          <dl class="kv small"><dt>{L('Tikimybė', 'Chance')}</dt><dd>{num(chance, 2)} %</dd><dt>{L('Daugiklis', 'Multiplier')}</dt><dd>×{num(m, 4)}</dd><dt>{L('Laimėjus gausi', 'Win pays')}</dt><dd>{cr(bet.value * m)}</dd></dl>
+          <dl class="kv small"><dt>{L('Tikimybė', 'Chance')}</dt><dd>{num(chance, 2)} %</dd><dt>{L('Daugiklis', 'Multiplier')}</dt><dd>×{num(m, 4)}</dd><dt>{L('Laimėjus gausi', 'Win pays')}</dt><dd>{cr(pay(bet.value, m))}</dd></dl>
           {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
         <div class="stage" style="touch-action:pan-y">
@@ -119,7 +120,7 @@ export function Dice() {
       </div>
       <RtpStrip def={dice} p={p} />
       <GameInfo def={dice} how={<>
-        <p>{L('Kiekvienas metimas – vienodai tikėtinas skaičius nuo 0,00 iki 99,99. Pasirink ribą arba intervalą; daugiklis visada lygus 99,5 / tikimybė.', 'Each roll is an equally likely number from 0.00 to 99.99. Choose a line or an interval; the multiplier is always 99.5 / chance.')}</p>
+        <p>{L('Kiekvienas metimas – vienodai tikėtinas skaičius nuo 0,00 iki 99,99. Pasirink ribą arba intervalą; daugiklis visada lygus 99 / tikimybė.', 'Each roll is an equally likely number from 0.00 to 99.99. Choose a line or an interval; the multiplier is always 99 / chance.')}</p>
         <p>{L('Taškai virš liniuotės – ankstesni metimai. Jie nieko nepasako apie kitą: kiekvienas metimas nepriklausomas.', 'The dots above the ruler are earlier rolls. They say nothing about the next one: every roll is independent.')}</p>
       </>} />
     </>

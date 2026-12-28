@@ -1,21 +1,28 @@
 {
-  "name": "molas7",
+  "name": "septyni-kiemai",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node tools/build.mjs",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sim": "node sim/run.mjs",
-    "shots": "node tools/shots.mjs"
+    "shots": "node tools/shots.mjs",
+    "e2e": "node tools/e2e.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource-variable/big-shoulders": "^6.0.1",
     "@fontsource-variable/big-shoulders-stencil": "^6.0.1",
+    "@fontsource-variable/bitter": "^6.0.1",
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/grenze-gotisch": "^6.0.1",
     "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
     "@preact/signals": "^2.12.0",
     "preact": "^11.3.0"
   },

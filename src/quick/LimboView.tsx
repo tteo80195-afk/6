@@ -1,11 +1,12 @@
 import { useRef, useState } from 'preact/hooks';
-import { L, cr, mul, num, signed } from '../core/i18n';
-import { play, settings } from '../core/bank';
-import { sfx } from '../core/audio';
+import { L, cr, mul, num, signed } from '../app/i18n';
+import { play, settings } from '../app/bank';
+import { sfx } from '../app/audio';
 import { Canvas, clamp, easeOut, reduced, sleep, type Frame } from '../ui/canvas';
-import { AutoFields, BetInput, GameInfo, LastResults, ManualAuto, NumIn, RtpStrip, bet, useAuto, useKeys } from '../ui/bits';
+import { AutoFields, BetInput, MainBtn, GameInfo, LastResults, ManualAuto, NumIn, RtpStrip, bet, useAuto, useKeys } from '../ui/bits';
 import { FastSwitch } from './CrashView';
-import { limbo } from './simple';
+import { payout as pay } from '../core/units';
+import { limbo } from '../core/games/quick';
 
 export function Limbo() {
   const [auto, setAuto] = useState(false);
@@ -43,11 +44,12 @@ export function Limbo() {
     const bx = w * (w < 520 ? 0.78 : 0.74), ty = D(q.tg), y = clamp(D(m), 70, h - 60);
     c.setLineDash([10, 8]); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * 0.52, ty); c.lineTo(w, ty); c.stroke(); c.setLineDash([]);
     c.fillStyle = '#fff'; c.font = '700 16px "Hanken Grotesk Variable"'; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText(mul(q.tg), w - 14, ty - 5);
-    // Varpas
-    c.strokeStyle = '#0f2a30'; c.lineWidth = 4; c.beginPath(); c.moveTo(bx, 0); c.lineTo(bx, y - 30); c.stroke();
+    // Kibiras
+    c.strokeStyle = '#0f2a30'; c.lineWidth = 4; c.beginPath(); c.moveTo(bx, 0); c.lineTo(bx, y - 40); c.stroke();
     c.save(); c.translate(bx, y - 8);
-    c.fillStyle = '#e8a11d'; c.beginPath(); c.moveTo(-30, 24); c.lineTo(-24, -10); c.quadraticCurveTo(-20, -28, 0, -28); c.quadraticCurveTo(20, -28, 24, -10); c.lineTo(30, 24); c.fill();
-    c.fillStyle = '#0f2a30'; c.fillRect(-33, 18, 66, 8); c.beginPath(); c.arc(0, -4, 11, 0, 7); c.fill(); c.fillStyle = '#bfe6e4'; c.beginPath(); c.arc(0, -4, 7.500, 0, 7); c.fill();
+    c.lineWidth = 3.5; c.strokeStyle = '#fff'; c.beginPath(); c.arc(0, -10, 24, Math.PI, 0); c.stroke();
+    c.fillStyle = '#e8a11d'; c.beginPath(); c.moveTo(-28, -12); c.lineTo(28, -12); c.lineTo(20, 28); c.lineTo(-20, 28); c.fill();
+    c.fillStyle = '#0f2a30'; c.fillRect(-29, -14, 58, 6); c.beginPath(); c.moveTo(-25, 6); c.lineTo(25, 6); c.lineTo(24, 12); c.lineTo(-24, 12); c.fill();
     c.restore();
     return k < 1 || !reduced();
   };
@@ -57,25 +59,25 @@ export function Limbo() {
         <div class="panel controls">
           <ManualAuto auto={auto} set={setAuto} disabled={a.on} />
           <div class="first">{auto
-            ? <button class="btn main wide" onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</button>
-            : <button class="btn main wide" disabled={busy} onClick={() => void go()}>{L('Nerti', 'Dive')}</button>}</div>
+            ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
+            : <MainBtn disabled={busy} onClick={() => void go()}>{L('Leisti kibirą', 'Drop the bucket')}</MainBtn>}</div>
           <BetInput disabled={a.on} />
           <NumIn label={L('Tikslas ×', 'Target ×')} value={target} set={(v) => { setTarget(v); an.current.tg = v; an.current.to = 1; an.current.t0 = -1; setRes(null); wake.current?.(); }} min={1.01} max={1e6} disabled={a.on || busy} />
-          <NumIn label={L('Tikimybė, %', 'Chance, %')} value={99.5 / target} d={4} set={(v) => { const t = Math.max(1.01, Math.floor(9950 / v) / 100); setTarget(t); an.current = { tg: t, to: 1, t0: -1 }; setRes(null); }} min={0.0001} max={98.5} disabled={a.on || busy} />
-          <dl class="kv small"><dt>{L('Laimėjus gausi', 'Win pays')}</dt><dd>{cr(bet.value * target)}</dd><dt>{L('Tikimybė', 'Chance')}</dt><dd>{num(99.5 / target, 3)} %</dd></dl>
+          <NumIn label={L('Tikimybė, %', 'Chance, %')} value={99 / target} d={4} set={(v) => { const t = Math.max(1.01, Math.floor(9900 / v) / 100); setTarget(t); an.current = { tg: t, to: 1, t0: -1 }; setRes(null); }} min={0.0001} max={98} disabled={a.on || busy} />
+          <dl class="kv small"><dt>{L('Laimėjus gausi', 'Win pays')}</dt><dd>{cr(pay(bet.value, target))}</dd><dt>{L('Tikimybė', 'Chance')}</dt><dd>{num(99 / target, 3)} %</dd></dl>
           {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
         <div class="stage">
-          <Canvas draw={draw} wake={wake} label={L('Nardymo varpas leidžiasi gilyn', 'A diving bell descending')} />
+          <Canvas draw={draw} wake={wake} label={L('Kibiras leidžiasi į šulinį', 'A bucket descending into a well')} />
           <LastResults game="limbo" fmt={(r) => mul(+(/×([\d.]+)$/.exec(r.text[0])?.[1] ?? 1))} />
           <div class="readout" aria-live="polite">
             <div class="huge" ref={big}>{res ? mul(res.x) : mul(target)}</div>
-            <p>{res ? (res.net > 0 ? L('Tikslas pasiektas.', 'Target reached.') : L('Tikslas nepasiektas.', 'Target not reached.')) + ' ' + signed(res.net) : L('Laimi, jei varpas nusileidžia iki tavo tikslo ar giliau.', 'You win if the bell reaches your target or deeper.')}</p>
+            <p>{res ? (res.net > 0 ? L('Tikslas pasiektas.', 'Target reached.') : L('Tikslas nepasiektas.', 'Target not reached.')) + ' ' + signed(res.net) : L('Laimi, jei kibiras nusileidžia iki tavo tikslo ar giliau.', 'You win if the bucket reaches your target or deeper.')}</p>
           </div>
         </div>
       </div>
       <RtpStrip def={limbo} p={{ target }} cfg={'' + target} />
-      <GameInfo def={limbo} how={<p>{L('Pasirink tikslą iki ×1 000 000. Varpas iškart nusileidžia iki atsitiktinio gylio; tikimybė pasiekti m yra 0,995 / m.', 'Choose a target up to ×1,000,000. The bell drops at once to a random depth; the chance of reaching m is 0.995 / m.')}</p>} />
+      <GameInfo def={limbo} how={<p>{L('Pasirink tikslą iki ×1 000 000. Kibiras iškart nusileidžia iki atsitiktinio gylio; tikimybė pasiekti m yra 0,99 / m.', 'Choose a target up to ×1,000,000. The bucket drops at once to a random depth; the chance of reaching m is 0.99 / m.')}</p>} />
     </>
   );
 }

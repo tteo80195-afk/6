@@ -25,7 +25,7 @@ for (const g of GAMES) {
     const per = Math.ceil(rounds / threads);
     const parts = await Promise.all(Array.from({ length: threads }, (_, i) => new Promise((ok, no) => {
       // Sėkla išvedama iš pavadinimo – rezultatą gali atkartoti bet kas.
-      const seed = createHash('sha256').update(`molas7:${g.id}:${c.key}:${i}`).digest('hex');
+      const seed = createHash('sha256').update(`septyni-kiemai:${g.id}:${c.key}:${i}`).digest('hex');
       const w = new Worker(join(dir, 'sim/worker.mjs'), { workerData: { game: g.id, config: c.key, rounds: per, seed } });
       w.on('message', ok); w.on('error', no);
     })));

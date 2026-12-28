@@ -1,19 +1,19 @@
 import { useRef, useState } from 'preact/hooks';
-import { L, T, cr, mul, num, signed } from '../core/i18n';
-import { play, settings } from '../core/bank';
-import { sfx } from '../core/audio';
+import { L, T, cr, mul, num, signed } from '../app/i18n';
+import { play, settings } from '../app/bank';
+import { sfx } from '../app/audio';
 import { Canvas, clamp, reduced, sleep, type Frame } from '../ui/canvas';
-import { AutoFields, BetInput, GameInfo, LastResults, ManualAuto, RtpStrip, Seg, bet, useAuto, useKeys } from '../ui/bits';
+import { AutoFields, BetInput, MainBtn, GameInfo, LastResults, ManualAuto, RtpStrip, Seg, bet, useAuto, useKeys } from '../ui/bits';
 import { FastSwitch } from './CrashView';
-import { RISKS, riskText, type Risk } from './plinko';
-import { SECTORS, wheel, wheelSectors } from './simple';
+import { RISKS, riskText, type Risk } from '../core/games/plinko';
+import { SECTORS, wheel, wheelSectors } from '../core/games/quick';
 
 const TAU = Math.PI * 2;
 const PAL = ['#f7d9a0', '#f0b64a', '#e8a11d', '#ffffff'];
 export function Wheel() {
   const [auto, setAuto] = useState(false);
-  const [n, setN] = useState(20);
-  const [risk, setRisk] = useState<Risk>('mid');
+  const [n, setN] = useState(30);
+  const [risk, setRisk] = useState<Risk>('medium');
   const [res, setRes] = useState<{ i: number; mult: number; net: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const rot = useRef({ from: 0, to: 0, t0: -1, tick: 0 });
@@ -43,12 +43,13 @@ export function Wheel() {
     const cx = w / 2, cy = h / 2 + 18, R = Math.min(w / 2 - 34, h / 2 - 62), step = TAU / n;
     const at = Math.floor(ang / step); if (at !== q.tick) { q.tick = at; if (k < 1) sfx.tick(at); }
     c.save(); c.translate(cx, cy); c.rotate(ang - Math.PI / 2);
-    // Šturvalo rankenos
-    c.strokeStyle = '#0f2a30'; c.lineCap = 'round'; c.lineWidth = 13;
-    for (let i = 0; i < 8; i++) { const t = (i * TAU) / 8; c.beginPath(); c.moveTo(Math.cos(t) * R * 0.9, Math.sin(t) * R * 0.9); c.lineTo(Math.cos(t) * (R + 22), Math.sin(t) * (R + 22)); c.stroke(); }
+    c.fillStyle = '#0f2a30'; c.beginPath(); c.arc(0, 0, R + 9, 0, 7); c.fill();
     sec.forEach((m, i) => { c.fillStyle = color(m); c.beginPath(); c.arc(0, 0, R, i * step + 0.006, (i + 1) * step - 0.006); c.arc(0, 0, R * 0.74, (i + 1) * step - 0.006, i * step + 0.006, true); c.fill();
-      if (n <= 20) { c.save(); c.rotate((i + 0.5) * step); c.translate(R * 0.87, 0); c.rotate(Math.PI / 2); c.fillStyle = m === 0 ? '#fff' : '#0f2a30'; c.font = `700 ${n <= 10 ? 24 : 18}px "Big Shoulders Variable"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(num(m, 2, 0), 0, 0); c.restore(); } });
-    c.lineWidth = 9; for (let i = 0; i < 8; i++) { const t = (i * TAU) / 8; c.beginPath(); c.moveTo(Math.cos(t) * R * 0.42, Math.sin(t) * R * 0.42); c.lineTo(Math.cos(t) * R * 0.72, Math.sin(t) * R * 0.72); c.stroke(); }
+      if (n <= 10) { c.save(); c.rotate((i + 0.5) * step); c.translate(R * 0.87, 0); c.rotate(Math.PI / 2); c.fillStyle = m === 0 ? '#fff' : '#0f2a30'; c.font = `700 ${n <= 10 ? 24 : 18}px "Big Shoulders Variable"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(num(m, 2, 0), 0, 0); c.restore(); } });
+    c.restore();
+    // Vėjų rožė
+    c.save(); c.translate(cx, cy); c.rotate(ang);
+    for (let i = 0; i < 16; i++) { const L1 = i % 2 ? R * 0.52 : i % 4 ? R * 0.6 : R * 0.7; c.save(); c.rotate((i * TAU) / 16); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -L1); c.lineTo(R * 0.07, -R * 0.4); c.lineTo(0, -R * 0.4); c.fill(); c.fillStyle = '#e8a11d'; c.beginPath(); c.moveTo(0, -L1); c.lineTo(-R * 0.07, -R * 0.4); c.lineTo(0, -R * 0.4); c.fill(); c.restore(); }
     c.restore();
     c.fillStyle = '#0f2a30'; c.beginPath(); c.arc(cx, cy, R * 0.46, 0, 7); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(cx, cy - R + 14); c.lineTo(cx - 15, cy - R - 24); c.lineTo(cx + 15, cy - R - 24); c.fill();
@@ -64,17 +65,17 @@ export function Wheel() {
         <div class="panel controls">
           <ManualAuto auto={auto} set={setAuto} disabled={a.on} />
           <div class="first">{auto
-            ? <button class="btn main wide" onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</button>
-            : <button class="btn main wide" disabled={busy} onClick={() => void go()}>{L('Sukti', 'Spin')}</button>}</div>
+            ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
+            : <MainBtn disabled={busy} onClick={() => void go()}>{L('Sukti', 'Spin')}</MainBtn>}</div>
           <BetInput disabled={a.on} />
           <div class="field"><span class="lab">{L('Rizika', 'Risk')}</span><Seg value={risk} disabled={lock} onChange={(v) => { setRisk(v); setRes(null); }} options={RISKS.map((r) => [r, T(riskText[r])] as const)} /></div>
           <div class="field"><span class="lab">{L('Sektorių', 'Sectors')}</span><Seg value={n} disabled={lock} onChange={(v) => { setN(v); setRes(null); }} options={SECTORS.map((x) => [x, x] as const)} /></div>
           <dl class="kv small">{kinds.map((k) => <><dt><i style={`display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;background:${color(k)};box-shadow:0 0 0 1px var(--line)`} />{mul(k)} – {num((sec.filter((x) => x === k).length / n) * 100, 1)} %</dt><dd>{cr(bet.value * k)}</dd></>)}</dl>
           {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
-        <div class="stage"><Canvas draw={draw} wake={wake} label={L('Besisukantis šturvalas', 'A spinning helm')} /><LastResults game="wheel" /><p class="sr" aria-live="polite">{res && mul(res.mult) + ' ' + signed(res.net)}</p></div>
+        <div class="stage"><Canvas draw={draw} wake={wake} label={L('Besisukantis vėjarodis', 'A spinning weathervane')} /><LastResults game="wheel" /><p class="sr" aria-live="polite">{res && mul(res.mult) + ' ' + signed(res.net)}</p></div>
       </div>
-      <RtpStrip def={wheel} p={{ n, risk }} cfg={`${n}-${risk}`} />
+      <RtpStrip def={wheel} p={{ n, risk }} cfg={`${n}_${risk}`} />
       <GameInfo def={wheel} how={<p>{L('Visi sektoriai vienodo dydžio ir vienodai tikėtini. Ratas sustoja ties sektoriaus viduriu, todėl niekada neatrodo, kad „vos nepataikei“.', 'All sectors are the same size and equally likely. The wheel stops at the middle of a sector, so it never looks like you “nearly” won.')}</p>} />
     </>
   );

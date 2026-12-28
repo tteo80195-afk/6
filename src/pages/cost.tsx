@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'preact/hooks';
-import { L, T, cr, num, pct } from '../core/i18n';
-import { stats } from '../core/bank';
+import { L, T, cr, num, pct } from '../app/i18n';
+import { stats } from '../app/bank';
 import { Canvas, type Frame } from '../ui/canvas';
 import { NumIn, Seg } from '../ui/bits';
-import { NAMES } from '../core/names';
+import { UNIT } from '../core/units';
+import { NAMES } from '../app/names';
 
 const eur = (x: number) => (x < 0 ? '−' : '') + num(Math.abs(x), Math.abs(x) < 100 ? 2 : 0) + ' €';
 /** Tipiška grąža, kokią skelbia pinigų kazino; vartotojas gali pakeisti. */
@@ -58,9 +59,9 @@ export default function Cost() {
         <h2>{L('Tavo paties žaidimas čia', 'Your own play here')}</h2>
         {!st.length ? <p class="soft">{L('Sužaisk kelis raundus, ir čia matysi, kiek jie būtų kainavę.', 'Play a few rounds and you will see here what they would have cost.')}</p> : <>
           <div class="field" style="max-width:420px"><span class="lab">{L('Jei 1 kreditas būtų', 'If 1 credit were')}</span><Seg value={cent} onChange={setCent} options={[[0.01, '0,01 €'], [0.1, '0,10 €'], [1, '1 €']]} /></div>
-          <p>{L('Būtum pastatęs', 'You would have staked')} <b>{eur((W / 100) * cent)}</b>. {L('Čia tavo rezultatas', 'Your result here')} <b>{eur(((R - W) / 100) * cent)}</b>. {L('Tipiškame pinigų kazino su 95 % grąža vidutinis nuostolis nuo tos pačios sumos būtų', 'At a typical real-money site returning 95%, the average loss on the same amount would be')} <b>{eur((W / 100) * cent * 0.05)}</b>.</p>
+          <p>{L('Būtum pastatęs', 'You would have staked')} <b>{eur((W / UNIT) * cent)}</b>. {L('Čia tavo rezultatas', 'Your result here')} <b>{eur(((R - W) / UNIT) * cent)}</b>. {L('Tipiškame pinigų kazino su 95 % grąža vidutinis nuostolis nuo tos pačios sumos būtų', 'At a typical real-money site returning 95%, the average loss on the same amount would be')} <b>{eur((W / UNIT) * cent * 0.05)}</b>.</p>
           <div class="scroll"><table><thead><tr><th>{L('Žaidimas', 'Game')}</th><th class="r">{L('Raundų', 'Rounds')}</th><th class="r">{L('Pastatyta kreditų', 'Credits staked')}</th><th class="r">{L('Grįžo', 'Returned')}</th><th class="r">{L('Pastatyta eurais', 'Staked in euros')}</th></tr></thead>
-            <tbody>{st.map(([id, g]) => <tr key={id}><td>{NAMES[id] ? T(NAMES[id]) : id}</td><td class="r">{num(g.n)}</td><td class="r">{cr(g.wagered)}</td><td class="r">{pct(g.returned / g.wagered, 1)}</td><td class="r">{eur((g.wagered / 100) * cent)}</td></tr>)}</tbody></table></div></>}
+            <tbody>{st.map(([id, g]) => <tr key={id}><td>{NAMES[id] ? T(NAMES[id]) : id}</td><td class="r">{num(g.n)}</td><td class="r">{cr(g.wagered)}</td><td class="r">{pct(g.returned / g.wagered, 1)}</td><td class="r">{eur((g.wagered / UNIT) * cent)}</td></tr>)}</tbody></table></div></>}
       </section>
     </div>
   );

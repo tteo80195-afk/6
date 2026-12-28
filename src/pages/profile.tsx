@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
-import { L, T, cr, lang, mul, num, pct, signed } from '../core/i18n';
-import { history, profile, session, settings, stats } from '../core/bank';
-import { wipeAll } from '../core/store';
-import { NAMES } from '../core/names';
+import { L, T, cr, lang, mul, num, pct, signed } from '../app/i18n';
+import { history, profile, session, settings, stats } from '../app/bank';
+import { wipeAll } from '../app/store';
+import { NAMES } from '../app/names';
 import { Canvas, type Frame } from '../ui/canvas';
 import { RecTable, Seg, Switch } from '../ui/bits';
 

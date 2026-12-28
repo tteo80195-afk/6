@@ -1,4 +1,4 @@
-import type { Rng } from './fair';
+import type { Rng } from './sg1';
 
 export type Text = readonly [lt: string, en: string];
 

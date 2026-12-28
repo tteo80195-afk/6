@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { L, cr, mul, num, signed } from '../core/i18n';
-import { active, blockReason, drawStream, setActive, settings, settle, streamOf, take, type SeedRef } from '../core/bank';
-import { sfx } from '../core/audio';
+import { L, cr, mul, num, signed } from '../app/i18n';
+import { active, begin, closeRound, drawStream, setActive, settings, streamOf, type SeedRef } from '../app/bank';
+import { sfx } from '../app/audio';
 import { Canvas, clamp, reduced, sleep, type Frame } from '../ui/canvas';
-import { AutoFields, BetInput, GameInfo, LastResults, ManualAuto, NumIn, RtpStrip, bet, useAuto, useKeys } from '../ui/bits';
-import { crash, crashFrom } from './simple';
+import { AutoFields, BetInput, MainBtn, GameInfo, LastResults, ManualAuto, NumIn, RtpStrip, bet, useAuto, useKeys } from '../ui/bits';
+import { payout as pay } from '../core/units';
+import { crash, crashFrom } from '../core/games/quick';
 
-/** Skrydis: daugiklis auga e^(0,12·t). Padvigubėja maždaug kas 5,8 s. */
-const K = 0.12;
+/** Skrydis: daugiklis e^(0,00006·ms), nukirstas iki dviejų skaitmenų. */
+const K = 0.06;
 interface Flight { ref: SeedRef; bet: number; auto: number; t0: number; half: number }
 
 export function Crash() {
@@ -30,15 +31,15 @@ export function Crash() {
   const finish = (f: Flight, out: number) => {
     if (live.current !== f) return;
     live.current = null;
-    const p = point.current, payout = Math.round(f.bet * (f.half ? f.half / 2 + out / 2 : out));
+    const p = point.current, h = f.half ? Math.floor(f.bet / 2) : 0, payout = (h ? pay(h, f.half) : 0) + (out ? pay(f.bet - h, out) : 0);
     trail.current = out || p;
     snapAt.current = performance.now();
-    setActive('crash', null);
     const seen = p.toFixed(2);
-    settle({ game: 'crash', bet: f.bet, payout, seed: f.ref, p: { target: out || f.auto || 1.01 }, text: out
+    const mine = closeRound('crash', { bet: f.bet, payout, seed: f.ref, p: { target: out || f.auto || 1.01 }, text: out
       ? [`išsiimta ×${out.toFixed(2)}${f.half ? `, pusė ×${f.half.toFixed(2)}` : ''}; siūlas trūko ×${seen}`, `cashed ×${out.toFixed(2)}${f.half ? `, half ×${f.half.toFixed(2)}` : ''}; snapped at ×${seen}`]
       : [`siūlas trūko ×${seen}${f.half ? `, pusė išsiimta ×${f.half.toFixed(2)}` : ''}`, `snapped at ×${seen}${f.half ? `, half cashed ×${f.half.toFixed(2)}` : ''}`] });
     const net = payout - f.bet;
+    if (!mine) { setFl(null); done.current?.(0); done.current = null; return; }
     if (net > 0) sfx.win(payout / f.bet); else sfx.snap();
     setFl(null); setEnd({ point: p, out, net });
     done.current?.(net); done.current = null;
@@ -53,7 +54,7 @@ export function Crash() {
   useEffect(() => { const id = setInterval(step, 40); wake.current?.(); return () => clearInterval(id); }, []);
 
   const launch = (withAuto: boolean): Flight | null => {
-    if (live.current || !take(bet.value)) return null;
+    if (live.current || !begin(bet.value)) return null;
     const { ref, stream } = drawStream();
     point.current = crashFrom(stream.next());
     const f: Flight = { ref, bet: bet.value, auto: withAuto ? target : 0, t0: Date.now(), half: 0 };
@@ -70,7 +71,7 @@ export function Crash() {
   const a = useAuto(async () => {
     if (live.current) return null;
     const f = launch(true); if (!f) return null;
-    if (settings.value.fast) { const p = point.current; finish(f, target <= p ? target : 0); await sleep(120); return Math.round(f.bet * (target <= p ? target : 0)) - f.bet; }
+    if (settings.value.fast) { const p = point.current; finish(f, target <= p ? target : 0); await sleep(120); return (target <= p ? pay(f.bet, target) : 0) - f.bet; }
     const net = await new Promise<number>((r) => (done.current = r));
     await sleep(900);
     return net;
@@ -102,7 +103,7 @@ export function Crash() {
       c.strokeStyle = 'rgba(255,255,255,0.2)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y); c.lineTo(w - 58, y); c.stroke();
       c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillText('×' + num(q, st < 1 ? (st < 0.1 ? 2 : 1) : 0), w - 14, y);
     }
-    // Molas
+    // Tvora
     c.fillStyle = '#0f2a30'; c.fillRect(0, y0 + 14, w, h);
     c.fillStyle = 'rgba(255,255,255,0.12)'; for (let i = 0; i < w; i += 46) c.fillRect(i, y0 + 14, 2, 60);
     c.fillStyle = '#0f2a30'; c.fillRect(x0 - 5, y0 - 16, 10, 34);
@@ -149,12 +150,12 @@ export function Crash() {
                 <button class="btn wide" onClick={half} disabled={!!fl.half}>{fl.half ? L(`Pusė išimta ties ${mul(fl.half)}`, `Half cashed at ${mul(fl.half)}`) : L(`Išsiimti pusę (${cr(fl.bet / 2)} statymo)`, `Cash out half (${cr(fl.bet / 2)} of bet)`)}</button>
               </div>
             ) : auto
-              ? <button class="btn main wide" onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</button>
-              : <button class="btn main wide" onClick={() => launch(useTarget)} disabled={!!blockReason(bet.value) && bet.value <= 0}>{L('Paleisti aitvarą', 'Launch the kite')}</button>}
+              ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
+              : <MainBtn onClick={() => launch(useTarget)}>{L('Paleisti aitvarą', 'Launch the kite')}</MainBtn>}
           </div>
           <BetInput disabled={!!fl || a.on} />
           {!auto && <label class="switch"><input type="checkbox" checked={useTarget} disabled={!!fl} onChange={(e) => setUseTarget(e.currentTarget.checked)} />{L('Išsiimti automatiškai', 'Cash out automatically')}</label>}
-          {(auto || useTarget) && <NumIn label={L('Išsiimti ties ×', 'Cash out at ×')} hint={L('tikimybė', 'chance') + ' ' + num(99.5 / target, 2) + ' %'} value={target} set={setTarget} min={1.01} max={1e6} disabled={!!fl || a.on} />}
+          {(auto || useTarget) && <NumIn label={L('Išsiimti ties ×', 'Cash out at ×')} hint={L('tikimybė', 'chance') + ' ' + num(99 / target, 2) + ' %'} value={target} set={setTarget} min={1.01} max={1e6} disabled={!!fl || a.on} />}
           {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
         <div class="stage">
@@ -171,7 +172,7 @@ export function Crash() {
       <RtpStrip def={crash} p={{ target }} cfg={'' + target} />
       <GameInfo def={crash} how={<>
         <p>{L('Daugiklis auga, kol laikosi siūlas. Išsiimi laiku – gauni statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas.', 'The multiplier grows while the string holds. Cash out in time and you get your bet times the multiplier shown. If the string snaps first, the bet is lost.')}</p>
-        <p>{L('Tikimybė pasiekti daugiklį m yra lygiai 0,995 / m, todėl grąža vienoda, kad ir kada išsiimtum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching multiplier m is exactly 0.995 / m, so the return is the same whenever you cash out. The snap point is fixed before launch and does not depend on what you do.')}</p>
+        <p>{L('Tikimybė pasiekti daugiklį m yra lygiai 0,99 / m, todėl grąža vienoda, kad ir kada išsiimtum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching multiplier m is exactly 0.99 / m, so the return is the same whenever you cash out. The snap point is fixed before launch and does not depend on what you do.')}</p>
         <p class="soft small">{L('Klavišai: tarpas – paleisti arba išsiimti, H – išsiimti pusę.', 'Keys: Space launches or cashes out, H cashes out half.')}</p>
       </>} />
     </>

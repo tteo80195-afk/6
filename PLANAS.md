@@ -1,6 +1,6 @@
-# Planas – „Molas 7“
+# Planas – „Septyni kiemai“
 
-Septyni paviljonai ant vieno molo, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nemokami žaidimo kreditai be piniginės vertės.
+Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nemokami žaidimo kreditai be piniginės vertės.
 
 ## 1. Pagrindas ir greitieji žaidimai
 - [x] Projekto karkasas (Vite, TypeScript, Preact), dizaino sistema, LT/EN
@@ -13,7 +13,7 @@ Septyni paviljonai ant vieno molo, viena kreditų piniginė, vienas sąžiningum
 - [ ] Kombinacijų vertintojas, šoniniai bankai, testai
 - [ ] Botai su skirtingais stiliais, grynieji stalai, greiti turnyrai
 - [ ] Rankų istorija, atkūrimas, laimėjimo tikimybės, klaidų analizė
-## 3. Likę paviljonai
+## 3. Likę kiemai
 - [ ] Dėžės ir dėžių dvikovos
 - [ ] Automatai: 6 temos, 4+ mechanikos, tikslus RTP
 - [ ] Blackjack, ruletė, bakara su patarėju
