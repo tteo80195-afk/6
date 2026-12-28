@@ -85,7 +85,7 @@ export function CupView() {
           <First />
           <button class="btn main wide" disabled={balance.value < p.fee} onClick={() => { setRun(null); enter(); }}>{L('Dalyvauti', 'Join')}</button></>}
       </div>
-      <Locks who={c ? [-1, ...c.bots] : [-1]} round={c ? { hash: c.ref.hash, code: c.ref.client, nonce: c.ref.nonce, s: c.s } : null} shown={!!c && !cur} />
+      <Locks who={c ? [-1, ...c.bots] : [-1]} round={c ? { hash: c.ref.hash, code: c.ref.client, nonce: c.ref.nonce, s: c.s } : null} shown={!!c && !cur} redo={c && o ? { def: turnyras, p: c.p, o } : null} />
       <RtpStrip def={turnyras} p={p} cfg={`${p.n}-${p.game}`} />
       <GameInfo def={turnyras} how={<><p>{L('Visi sumoka vienodą įnašą. Kiekviename rate dvikovos laimėtojas eina toliau, pralaimėjęs iškrenta. Botai tarpusavyje žaidžia tokias pat tikras dvikovas.', 'Everyone pays the same entry. In each round the duel winner moves on and the loser is out. Bots play the same real duels among themselves.')}</p><ul>{Object.entries(CUP_PAYS).map(([n, x]) => <li key={n}>{L(`${n} vietos: ${x.map((k) => String(k).replace('.', ',') + ' %').join(', ')}`, `${n} seats: ${x.map((k) => k + '%').join(', ')}`)}</li>)}</ul><p>{L('Jei dalis nesidalija be liekanos, ji atitenka pirmai vietai. Išdalijama lygiai tiek, kiek sumokėta.', 'If a share does not divide evenly, the remainder goes to first place. Exactly what was paid in is paid out.')}</p></>} />
     </>
