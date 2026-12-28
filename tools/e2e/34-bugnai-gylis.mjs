@@ -22,8 +22,9 @@ export default (it) => {
     }
   });
   it('būgnų gylis: išmokos kreditais seka statymą', async ({ p, go, ok }) => {
-    await go('bugnai/gintaras'); await p.getByText('Išmokos', { exact: true }).click(); const top = p.locator('.paytable > div').nth(1).locator('.amt').first(); ok((await top.innerText()).replace(/\s/g, '') === '300,00', await top.innerText());
-    await p.locator('.dock .inp input').first().fill('2'); await p.keyboard.press('Enter'); await p.waitForTimeout(80); ok(await top.innerText() === '60,00', await top.innerText());
+    await go('bugnai/gintaras'); await p.getByText('Išmokos', { exact: true }).click(); const top = p.locator('.paytable > div').nth(1).locator('.amt').first(); ok((await top.innerText()).replace(/\s/g, '') === '300', await top.innerText());
+    await p.locator('.dock .inp input').first().fill('2'); await p.keyboard.press('Enter'); await p.waitForTimeout(80); ok(await top.innerText() === '60', await top.innerText());
+    await p.setViewportSize({ width: 320, height: 640 }); await p.locator('.dock .inp input').first().fill('1000'); await p.keyboard.press('Enter'); await p.waitForTimeout(80); ok(await p.evaluate(() => [...document.querySelectorAll('.paytable > div')].every((d) => { const t = d.querySelector('table')?.getBoundingClientRect(), r = d.getBoundingClientRect(); return !t || (t.left >= r.left && t.right <= r.right); })), 'didelės sumos išlenda iš kortelės');
   });
   it('būgnų gylis: kadrui nenaudojami filtrai ir šešėliai', async ({ p, go, ok }) => {
     // Šešėliai kepami ruošiant paveikslėlius; matomose drobėse jų neturi būti
