@@ -9,7 +9,7 @@ import { payout } from '../core/units';
 import { LEAGUE, TEAMS, paramsOf } from './teams';
 
 export interface Match { no: number; s: Sport; h: number; a: number; at: number; server: string; hash: string; client: string }
-export interface Leg { no: number; pick: string }
+export interface Leg { no: number; pick: string; /** Koeficientas dedant į kuponą: vėliau matyti, kiek pasikeitė. */ k?: number | null }
 export interface Bet { id: number; at: number; stake: number; odds: number; p: number; legs: Leg[]; /** Rungtynių aprašai, kad kuponas liktų ir joms pasibaigus. */ m: Match[]; end?: { how: 'won' | 'lost' | 'cash'; payout: number; at: number } }
 type Row = [w: number, d: number, l: number, f: number, a: number];
 interface Store { no: number; list: Match[]; past: Match[]; table: Record<Sport, Record<number, Row>> }
@@ -19,19 +19,20 @@ export const GAP = 22_000;
 const ORDER: Sport[] = ['f', 'k', 'f', 't'], STEP: Record<Sport, number> = { f: 1000, k: 560, t: 640 };
 
 /* ---------- Eiga ir laikas ---------- */
-export interface Info { m: Match; p: Params; c: Course; times: number[]; dists: (Dist | undefined)[] }
+export interface Info { m: Match; p: Params; c: Course; times: number[]; dists: (Dist | undefined)[]; /** Namų ir svečių laimėjimo tikimybė po kiekvieno žingsnio. */ curve: [number, number][] }
 const infos = new Map<string, Info>();
 export function info(m: Match): Info {
   let x = infos.get(m.hash); if (x) return x; const p = paramsOf(m.s, m.h, m.a), c = run(new FairStream(m.server, m.client, m.no), p), stop: Record<number, number> = {};
   if (m.s === 'f') stop[45] = 4000; if (m.s === 'k') { [38, 76, 114, 152].forEach((k) => (stop[k] = k === 76 ? 4000 : 2500)); for (let k = 170; k < c.steps; k += 18) stop[k] = 2500; }
   if (m.s === 't') { const t = new Court(); let sets = 0; c.seq.forEach((w, i) => { t.point(w); if (t.done.length > sets) { sets = t.done.length; stop[i + 1] = 2500; } }); }
   const times = [0]; for (let k = 1, t = 0; k <= c.steps; k++) { t += STEP[m.s] + (stop[k - 1] ?? 0); times.push(t); }
-  x = { m, p, c, times, dists: [] }; infos.set(m.hash, x); if (infos.size > 30) infos.delete(infos.keys().next().value!); return x;
+  x = { m, p, c, times, dists: [], curve: [] }; infos.set(m.hash, x); if (infos.size > 30) infos.delete(infos.keys().next().value!); return x;
 }
 /** Kiek žingsnių jau parodyta: −1 – dar neprasidėjo. */
 export function stepAt(m: Match, t = Date.now()): number { const { times } = info(m), e = t - m.at; if (e < 0) return -1; let a = 0, b = times.length - 1; while (a < b) { const k = (a + b + 1) >> 1; if (times[k] <= e) a = k; else b = k - 1; } return a; }
 export const isOver = (m: Match, st: number) => st >= info(m).c.steps;
 export function dist(m: Match, st: number): Dist { const x = info(m), k = Math.max(0, st); if (k > 3) x.dists[k - 4] = undefined; return (x.dists[k] ??= distAt(x.p, x.c, k)); }
+export function curve(m: Match, st: number) { const x = info(m), w = m.s === 'f' ? '' : 'w'; for (let i = x.curve.length; i <= st; i++) { const d = dist(m, i); x.curve.push([prob(m.s, d, [w + 1]), prob(m.s, d, [w + 2])]); if (i < st) x.dists[i] = undefined; } return x.curve; }
 
 /* ---------- Bendras laikrodis: rezultatas, koeficientai ir atsiėmimas keičiasi tuo pačiu žingsniu ---------- */
 export const steps = signal<Record<number, number>>({});
@@ -58,18 +59,24 @@ function archive(t: number) {
 /** Sezono pradžia: visi žaidė su visais. Rezultatai iš viešos sėklos „sezonas“, todėl visiems vienodi. */
 const early = (() => { const o = {} as Record<Sport, { rows: Row[]; form: string[] }>; for (const s of ['f', 'k', 't'] as Sport[]) { const n = TEAMS[s].length, rows: Row[] = TEAMS[s].map(() => [0, 0, 0, 0, 0]), form = TEAMS[s].map(() => ''); let i = 0; for (let h = 0; h < n; h++) for (let k = 1; k < n; k++) { const a = (h + k) % n, [x, y, w] = run(new FairStream('sezonas', s, i++), paramsOf(s, h, a)).end, d = s === 'f' && x === y, one = s === 'k' ? w === 0 : x > y; const put = (q: number, win: boolean, f: number, g: number) => { rows[q][d ? 1 : win ? 0 : 2]++; rows[q][3] += f; rows[q][4] += g; form[q] += d ? 'x' : win ? 'w' : 'l'; }; put(h, one, x, y); put(a, !one, y, x); } o[s] = { rows, form }; } return o; })();
 export function standings(s: Sport) { const live = store.value.table[s]; return TEAMS[s].map((t, i) => { const r = early[s].rows[i].map((v, k) => v + (live[i]?.[k] ?? 0)) as Row; return { i, t, r, n: r[0] + r[1] + r[2], pts: s === 'f' ? r[0] * 3 + r[1] : r[0] }; }).sort((a, b) => (s === 'f' ? b.pts - a.pts : b.pts / b.n - a.pts / a.n) || b.r[3] - b.r[4] - a.r[3] + a.r[4]); }
+/** Paskutinės penkios baigtys: w, x, l. Koeficientams įtakos neturi. */
+export const formOf = (s: Sport, i: number) => (early[s].form[i] + past.value.filter((m) => m.s === s && (m.h === i || m.a === i)).reverse().map((m) => { const [x, y, w] = info(m).c.end; return s === 'f' && x === y ? 'x' : (s === 'k' ? w === 0 : x > y) === (m.h === i) ? 'w' : 'l'; }).join('')).slice(-5);
+/** Šio sezono tarpusavio rungtynės: [namai, svečiai, rezultatas]. */
+export const meets = (s: Sport, a: number, b: number): [number, number, string][] => { const n = TEAMS[s].length; return [...[[a, b], [b, a]].map(([h, g]): [number, number, string] => [h, g, run(new FairStream('sezonas', s, h * (n - 1) + ((g - h + n) % n) - 1), paramsOf(s, h, g)).end.slice(0, 2).join(':')]), ...past.value.filter((m) => m.s === s && [m.h, m.a].includes(a) && [m.h, m.a].includes(b)).reverse().map((m): [number, number, string] => [m.h, m.a, info(m).c.end.slice(0, 2).join(':')])].slice(-3); };
 
 /* ---------- Kaina ---------- */
 export const cart = signal<Leg[]>([]);
+/** Spėjimai renkami iš artimiausių rungtynių sąrašo: jis lieka vietoje, kad antras paspaudimas nepataikytų kitur. */
+export const quick = signal(false);
 /** Tikimybė dabar: tos pačios rungtynės – bendra, skirtingos – sandauga. */
 export function chance(legs: Leg[], at: (m: Match) => number = stepOf): number { let q = 1; for (const no of new Set(legs.map((l) => l.no))) { const m = known(no); if (!m) return 0; q *= prob(m.s, dist(m, at(m)), legs.filter((l) => l.no === no).map((l) => l.pick)); } return q; }
 export const openFor = (m: Match) => !isOver(m, stepOf(m));
-export function toggle(no: number, pick: string, group: string[]) { sfx.tap(); const has = cart.value.some((l) => l.no === no && l.pick === pick), rest = cart.value.filter((l) => !(l.no === no && group.includes(l.pick))); if (has) cart.value = rest; else if (rest.length >= 8) toast(L('Kupone telpa 8 spėjimai.', 'A slip holds 8 picks.'), 'warn'); else cart.value = [...rest, { no, pick }]; }
+export function toggle(no: number, pick: string, group: string[], fromList = false) { sfx.tap(); quick.value = fromList; const has = cart.value.some((l) => l.no === no && l.pick === pick), rest = cart.value.filter((l) => !(l.no === no && group.includes(l.pick))); if (has) cart.value = rest; else if (rest.length >= 8) toast(L('Kupone telpa 8 spėjimai.', 'A slip holds 8 picks.'), 'warn'); else cart.value = [...rest, { no, pick, k: oddsOf(chance([{ no, pick }])) }]; }
 export function place(groups: Leg[][], stake: number): boolean {
   tick(); const all = groups.map((legs) => ({ legs, p: chance(legs), m: [...new Set(legs.map((l) => l.no))].map(known) })), ok = all.map((x) => ({ ...x, odds: x.m.every((m) => m && openFor(m)) ? oddsOf(x.p) : null }));
   if (!ok.length || ok.some((x) => x.odds === null)) { toast(L('Bent viena rinka jau uždaryta. Pašalink ją iš kupono.', 'At least one market is closed. Remove it from the slip.'), 'warn'); return false; }
   if (!begin(stake * ok.length, 1000)) return false; let id = (bets.value[0]?.id ?? 0) + 1;
-  bets.value = [...ok.map((x) => ({ id: id++, at: Date.now(), stake, odds: x.odds!, p: x.p, legs: x.legs, m: x.m as Match[] })).reverse(), ...bets.value].slice(0, 80); sfx.bet(); return true;
+  bets.value = [...ok.map((x) => ({ id: id++, at: Date.now(), stake, odds: x.odds!, p: x.p, legs: x.legs.map(({ no, pick }) => ({ no, pick })), m: x.m as Match[] })).reverse(), ...bets.value].slice(0, 80); sfx.bet(); return true;
 }
 export const cashOf = (b: Bet) => Math.floor(b.stake * b.odds * chance(b.legs) + 1e-6);
 function close(b: Bet, how: 'won' | 'lost' | 'cash', pay: number) {
@@ -85,7 +92,7 @@ function check() { if (document.hidden) return; for (const b of bets.value) if (
 /** Trumpas spėjimo pavadinimas kuponui. */
 export function label(m: Match, pick: string): readonly [string, string] {
   const A = TEAMS[m.s][m.h].name, B = TEAMS[m.s][m.a].name, k = markets(info(m).p).find((x) => x.picks.some((q) => q[0] === pick)), v = pick.slice(1), lt = v.replace('.', ',').replace('-', '−'), en = v.replace('-', '−');
-  switch (pick[0]) { case '1': return [A, A]; case '2': return [B, B]; case 'X': return ['Lygiosios', 'Draw']; case 'w': return v === '1' ? [A, A] : [B, B]; case 's': return v === '1' ? [`${A} laimi 1 setą`, `${A} win set 1`] : [`${B} laimi 1 setą`, `${B} win set 1`]; case 'c': return [`Tiksliai ${v}`, `Exactly ${v}`]; case 'b': return v === 'y' ? ['Įmuš abi', 'Both score'] : ['Neįmuš abi', 'Not both score']; case 'h': return [`${A} (${lt})`, `${A} (${en})`]; case 'a': return [`${B} (${lt})`, `${B} (${en})`]; case 'o': return [`Daugiau ${lt}`, `Over ${en}`]; case 'u': return [`Mažiau ${lt}`, `Under ${en}`]; }
+  switch (pick[0]) { case '1': return [`${A} laimi`, `${A} to win`]; case '2': return [`${B} laimi`, `${B} to win`]; case 'X': return ['Lygiosios', 'Draw']; case 'w': return v === '1' ? [`${A} laimi`, `${A} to win`] : [`${B} laimi`, `${B} to win`]; case 's': return v === '1' ? [`${A} laimi 1 setą`, `${A} win set 1`] : [`${B} laimi 1 setą`, `${B} win set 1`]; case 'c': return [`Tiksliai ${v}`, `Exactly ${v}`]; case 'b': return v === 'y' ? ['Įmuš abi', 'Both score'] : ['Neįmuš abi', 'Not both score']; case 'h': return [`${A} (${lt})`, `${A} (${en})`]; case 'a': return [`${B} (${lt})`, `${B} (${en})`]; case 'o': return [`Daugiau ${lt}`, `Over ${en}`]; case 'u': return [`Mažiau ${lt}`, `Under ${en}`]; }
   return k ? k.name : [pick, pick];
 }
 export const title = (m: Match) => `${TEAMS[m.s][m.h].name} – ${TEAMS[m.s][m.a].name}`;

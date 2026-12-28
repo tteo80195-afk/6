@@ -1,7 +1,7 @@
 import { kick, net } from '../app/moments';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { L } from '../app/i18n';
-import { Canvas, clamp, easeInOut, easeOut, lerp, reduced, rr, type Frame } from '../ui/canvas';
+import { Canvas, clamp, easeInOut, easeOut, lerp, reduced, type Frame } from '../ui/canvas';
 import { Court } from '../core/games/sportas';
 import { info, stepAt, type Match } from './state';
 import { inkOn, TEAMS } from './teams';
@@ -60,4 +60,3 @@ export function Field({ m }: { m: Match }) {
   };
   return <Canvas draw={draw} wake={wake} label={L('Rungtynių vaizdas iš viršaus', 'Match seen from above')} />;
 }
-void rr;
