@@ -52,7 +52,8 @@ export function SlotView({ slot }: { slot: Slot }) {
   return (
     <div class="slot" style={`--sink:${sk.ink};--sglow:${sk.glow};--sframe:${sk.frame};--ssky:${sk.sky}`}>
       <div class={'stage cab ' + slot.id}>
-        <Canvas draw={m.draw} wake={m.wake} label={T(slot.name)} />
+        <Canvas draw={m.back} label={T(slot.name)} />
+        <div class="reelbox" aria-hidden="true" ref={(e) => { m.place = e && ((b) => { e.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`; }); }}><Canvas draw={m.draw} wake={m.wake} /></div>
         <header class="cab-top">
           {slot.id === 'kalve' ? <ol class="ladder" aria-label={L('Daugiklis', 'Multiplier')}>{[1, 2, 3, 4, 5, 6].map((x) => <li key={x} class={(say.mult ?? 1) === x || (x === 6 && (say.mult ?? 1) > 6) ? 'on' : ''}>×{x === 6 && (say.mult ?? 1) > 6 ? say.mult : x}</li>)}</ol>
             : status ? <p class="status">{status}{say.star !== undefined && <span>{L('Ženklas', 'Sign')} <Glyph slot={slot.id} s={say.star} size={34} /></span>}</p> : <h1>{T(slot.name)}</h1>}

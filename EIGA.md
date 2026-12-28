@@ -45,6 +45,12 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - Greitis: dice ir limbo rezultatas per 112–129 ms (įprastu ir greituoju režimu). Pirmas vaizdas su 4 kartus sulėtintu procesoriumi – 0,25–0,53 s, puslapis 175–248 KB. Matuota šiame serveryje, ne tikrame telefone.
 - Pagrindinio puslapio vanduo perrašytas, dryžių nėra 390, 1440 ir 2560 px plotyje (peržiūrėta nuotraukose, programinis WebGL).
 
+### K10–K13 (2 rato pataisos)
+- K10: telefone prie kiekvieno varžovo yra žymė „botas“ (ir atkūrimo lange).
+- K11: 360×640, 360×740 ir 390×844 ekranuose tavo lentelė, kortos ir „D“ matomi visi: fetro aukštis skaičiuojamas iš likusios vietos, o ne iš fiksuoto dydžio. Tikrina griežtesnis `pokerio išdėstymas` testas (12 variantų).
+- K12: „Miško šventė“ su 4× lėtinimu – p95 16,8 ms trijuose matavimuose iš eilės (buvo 33 ms). Pirmi 2–3 kadrai po paspaudimo dar būna 33–67 ms.
+- K13: linija jungia tik gretimus laimėjusius langelius.
+
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - Kambariai veikia tik paleidus serverį (`npm run kambariai`); be jo puslapis tai aiškiai parašo. Serveris niekur neskelbiamas, internete nebandytas.

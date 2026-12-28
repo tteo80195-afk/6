@@ -12,7 +12,7 @@ export class Machine {
   grid: number[]; values: number[] = []; fast = 1; skip = false; sound: { stop(): void; pop(): void; grow(): void; comb(): void } | null = null;
   private spins: (Reel | null)[]; private fall = new Map<number, { from: number; t0: number; ms: number }>(); private pop = new Map<number, number>(); private grown = new Map<number, { sym: number; t0: number }>(); private fresh = new Map<number, number>();
   private cells: number[] | null = null; private line = -1; private winT = 0; private bits: Bit[] = []; private holdOn = false;
-  private sprites = new Map<string, HTMLCanvasElement>(); private bg: HTMLCanvasElement | null = null; private key = '';
+  private sprites = new Map<string, CanvasImageSource>(); private key = '';
   wake: { current: (() => void) | null } = { current: null };
   constructor(readonly slot: Slot) { this.spins = Array(slot.cols).fill(null); this.grid = this.rest(); }
   /** Pradinis vaizdas be laimėjimo. */
@@ -67,24 +67,41 @@ export class Machine {
   private hide: Set<number> | null = null;
   private find(c: number, g: number[]) { const r = this.slot.reels[c], n = this.slot.rows; for (let a = 0; a < r.length; a++) { let ok = true; for (let k = 0; k < n && ok; k++) ok = r[(a + k) % r.length] === g[c * n + k]; if (ok) return a; } return 0; }
 
-  private sprite(sym: number, px: number, kind: 'n' | 'b' | 'tall', rows = 1) {
-    const key = sym + kind + px; let el = this.sprites.get(key); if (el) return el; el = document.createElement('canvas'); el.width = px; el.height = kind === 'b' ? Math.round(px * 1.7) : px * rows; const c = el.getContext('2d')!, k = px / 48;
-    const draw = (y: number) => { c.setTransform(k, 0, 0, k, 0, y); for (const [d, f] of ART[this.slot.id][sym]) { c.fillStyle = f; c.fill(new Path2D(d), evenodd(this.slot.id, sym) ? 'evenodd' : 'nonzero'); } };
-    if (kind === 'b') { for (let i = 0; i < 18; i++) { c.globalAlpha = 0.115; draw((i / 17) * px * 0.7); } } else draw((el.height - px) / 2);
-    this.sprites.set(key, el); return el;
+  /** Paruošti vaizdai (ImageBitmap) piešiami greičiau nei drobės: naršyklei nereikia kas kadrą jų kopijuoti. */
+  private sprite(sym: number, px: number, kind: 'n' | 'b'): CanvasImageSource {
+    const key = sym + kind + px, old = this.sprites.get(key); if (old) return old; const W = px, H = kind === 'b' ? Math.round(px * 1.7) : px, off = typeof OffscreenCanvas === 'function', el = off ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const c = el.getContext('2d') as CanvasRenderingContext2D, k = px / 48, draw = (y: number) => { c.setTransform(k, 0, 0, k, 0, y); for (const [d, f] of ART[this.slot.id][sym]) { c.fillStyle = f; c.fill(new Path2D(d), evenodd(this.slot.id, sym) ? 'evenodd' : 'nonzero'); } };
+    if (kind === 'b') { for (let i = 0; i < 18; i++) { c.globalAlpha = 0.115; draw((i / 17) * px * 0.7); } } else draw(0);
+    const out = off ? (el as OffscreenCanvas).transferToImageBitmap() : (el as HTMLCanvasElement); this.sprites.set(key, out); return out;
   }
+  /** Simbolių paveikslėliai (aštrūs ir sulieti) paruošiami iš anksto, po vieną laisvu metu, kad pirmas sukimas nestrigtų. */
+  private warm(P: number) {
+    const key = this.key, blur = this.slot.reels.length > 1, jobs = ART[this.slot.id].flatMap((_, i) => (blur ? [[i, P, 'n'], [i, P, 'b']] : [[i, P, 'n']]) as [number, number, 'n' | 'b'][]);
+    const idle = (window as { requestIdleCallback?: (f: () => void, o: { timeout: number }) => void }).requestIdleCallback, next = () => { const j = jobs.shift(); if (!j || key !== this.key) return; const q = this.sprite(...j); this.touch(q); later(); }, later = () => void (idle ? idle(next, { timeout: 60 }) : setTimeout(next, 8)); later();
+  }
+  /** Nupiešus vieną kartą į mažą drobę, vaizdas atsiduria vaizdo plokštės atmintyje dar prieš animaciją. */
+  private probe = document.createElement('canvas').getContext('2d')!;
+  private touch(q: CanvasImageSource) { this.probe.drawImage(q, 0, 0, 1, 1); }
   geom = { x: 0, y: 0, s: 0 };
-  draw = ({ c, w, h }: Frame): boolean => {
-    const s = this.slot, sk = SKINS[s.id], t = this.now(), small = w < 600, dpr = c.getTransform().a, big = s.rows > 5;
-    const key = w + 'x' + h + 'x' + dpr; if (key !== this.key) { this.key = key; this.sprites.clear(); this.bg = document.createElement('canvas'); this.bg.width = Math.round(w * dpr); this.bg.height = Math.round(h * dpr); const b = this.bg.getContext('2d')!; b.scale(dpr, dpr); sk.paint(b, w, h); }
-    c.drawImage(this.bg!, 0, 0, w, h);
+  /** Būgnų lango vieta visame automate; `place` ją perduoda drobei, kad judant būtų perpiešiamas tik langas, o ne visas fonas. */
+  private lay: { S: number; W: number; H: number; x0: number; y0: number; dpr: number } | null = null; place: ((b: { x: number; y: number; w: number; h: number }) => void) | null = null; private box = { x: 0, y: 0, w: 0, h: 0 };
+  /** Nejudanti dalis: fonas, rėmas, langelių pagrindai. Piešiama tik pasikeitus dydžiui. */
+  back = ({ c, w, h }: Frame) => {
+    const s = this.slot, sk = SKINS[s.id], small = w < 600, big = s.rows > 5; sk.paint(c, w, h);
     const top = (small ? 46 : 58) + (s.id === 'turgus' ? 32 : 0), bot = small ? 56 : 76, pad = small ? 13 : 24, S = Math.floor(Math.min((w - pad * 2) / s.cols, (h - top - bot - pad) / s.rows)), W = S * s.cols, H = S * s.rows, x0 = Math.round((w - W) / 2), y0 = Math.round(top + (h - top - bot - H) / 2); this.geom = { x: x0, y: y0, s: S };
     const f = small ? 8 : 15; c.fillStyle = 'rgb(0 0 0 / 0.28)'; rr(c, x0 - f, y0 - f + 8, W + f * 2, H + f * 2, f * 1.3); c.fill(); c.fillStyle = sk.frame; rr(c, x0 - f, y0 - f, W + f * 2, H + f * 2, f * 1.3); c.fill(); c.fillStyle = sk.frame2; rr(c, x0 - f * 0.35, y0 - f * 0.35, W + f * 0.7, H + f * 0.7, f * 0.5); c.fill();
     if (!small) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { c.fillStyle = sk.frame2; c.beginPath(); c.arc(lerp(x0 - f * 0.45, x0 + W + f * 0.45, dx), lerp(y0 - f * 0.45, y0 + H + f * 0.45, dy), 4, 0, 7); c.fill(); }
-    c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip();
     for (let k = 0; k < s.cols; k++) for (let r = 0; r < s.rows; r++) { c.fillStyle = (big || s.reels.length < 2 ? (k + r) % 2 : k % 2) ? sk.reel2 : sk.reel; c.fillRect(x0 + k * S, y0 + r * S, S, S); }
-    let busy = false; const P = Math.round(S * 0.84 * dpr), z = S * 0.84, lit = this.cells ? new Set(this.cells) : null, pulse = lit ? 1 + 0.05 * Math.sin((t - this.winT) / 130) : 1;
-    const put = (sym: number, x: number, y: number, k = 1, blur = false) => { if (blur) { const q = this.sprite(sym, Math.round(P / 2), 'b'); c.drawImage(q, x - z / 2, y - z * 0.85, z, z * 1.7); } else c.drawImage(this.sprite(sym, P, 'n'), x - (z * k) / 2, y - (z * k) / 2, z * k, z * k); };
+    const mg = Math.round(S * 0.9), bx = Math.max(0, x0 - mg), by = Math.max(0, y0 - mg); this.box = { x: bx, y: by, w: Math.min(w, x0 + W + mg) - bx, h: Math.min(h, y0 + H + mg) - by };
+    const dpr = c.getTransform().a, key = S + 'x' + dpr; this.lay = { S, W, H, x0, y0, dpr }; if (key !== this.key) { this.key = key; this.sprites.clear(); this.warm(Math.round(S * 0.84 * dpr)); }
+    this.place?.(this.box); this.wake.current?.();
+  };
+  draw = ({ c }: Frame): boolean => {
+    if (!this.lay) return false; const { S, W, H, x0, y0, dpr } = this.lay, s = this.slot, sk = SKINS[s.id], t = this.now();
+    c.translate(-this.box.x, -this.box.y); c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip();
+    let busy = false; const P = Math.round(S * 0.84 * dpr);  const z = S * 0.84, lit = this.cells ? new Set(this.cells) : null, pulse = lit ? 1 + 0.05 * Math.sin((t - this.winT) / 130) : 1;
+    // Sukantis paveikslėliai dedami tiksliai ant ekrano taškų ir nekeičiant dydžio
+    const px = (v: number) => Math.round(v * dpr) / dpr, zz = P / dpr, zb = Math.round(P * 1.7) / dpr, put = (sym: number, x: number, y: number, k = 1, blur = false) => { if (blur) c.drawImage(this.sprite(sym, P, 'b'), px(x - zz / 2), px(y - zb / 2), zz, zb); else if (k === 1) c.drawImage(this.sprite(sym, P, 'n'), px(x - zz / 2), px(y - zz / 2), zz, zz); else c.drawImage(this.sprite(sym, P, 'n'), x - (z * k) / 2, y - (z * k) / 2, z * k, z * k); };
     for (let k = 0; k < s.cols; k++) {
       const cx = x0 + (k + 0.5) * S, sp = this.spins[k];
       if (sp) {
@@ -110,7 +127,9 @@ export class Machine {
     }
     if (s.reels.length > 1) { c.fillStyle = sk.frame; for (let k = 1; k < s.cols; k++) c.fillRect(x0 + k * S - 1.5, y0, 3, H); const sh = c.createLinearGradient(0, y0, 0, y0 + H); sh.addColorStop(0, 'rgb(0 0 0 / 0.3)'); sh.addColorStop(0.1, 'rgb(0 0 0 / 0)'); sh.addColorStop(0.9, 'rgb(0 0 0 / 0)'); sh.addColorStop(1, 'rgb(0 0 0 / 0.3)'); c.fillStyle = sh; c.fillRect(x0, y0, W, H); }
     if (lit && s.id === 'turgus') { c.strokeStyle = sk.line; c.lineWidth = Math.max(2.5, S * 0.055); c.lineCap = 'round'; c.beginPath(); for (const i of lit) { const k = Math.floor(i / 7), r = i % 7, same = (kk: number, rr2: number) => kk >= 0 && kk < 7 && rr2 >= 0 && rr2 < 7 && lit.has(kk * 7 + rr2) && this.grid[kk * 7 + rr2] === this.grid[i], x = x0 + k * S, y = y0 + r * S; if (!same(k - 1, r)) { c.moveTo(x, y); c.lineTo(x, y + S); } if (!same(k + 1, r)) { c.moveTo(x + S, y); c.lineTo(x + S, y + S); } if (!same(k, r - 1)) { c.moveTo(x, y); c.lineTo(x + S, y); } if (!same(k, r + 1)) { c.moveTo(x, y + S); c.lineTo(x + S, y + S); } } c.stroke(); }
-    if (lit && this.line >= 0) { const p = clamp((t - this.winT) / 260); c.lineJoin = 'round'; c.lineCap = 'round'; for (const [col, lw] of [['rgb(255 255 255 / 0.9)', S * 0.1], [sk.line, S * 0.055]] as const) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); const e = 4 * p; for (let k = 0; k <= Math.floor(e); k++) c.lineTo(x0 + (k + 0.5) * S, y0 + (LINES[this.line][k] + 0.5) * S); const k = Math.floor(e); if (k < 4) { const q = e - k; c.lineTo(x0 + (k + 0.5 + q) * S, y0 + (lerp(LINES[this.line][k], LINES[this.line][k + 1], q) + 0.5) * S); } c.stroke(); } for (const i of lit) put(this.grown.get(Math.floor(i / 3))?.sym ?? this.grid[i], x0 + (Math.floor(i / 3) + 0.5) * S, y0 + ((i % 3) + 0.5) * S, 0.8 * pulse); }
+    if (lit && this.line >= 0) { const p = clamp((t - this.winT) / 260); c.lineJoin = 'round'; c.lineCap = 'round'; for (const [col, lw] of [['rgb(255 255 255 / 0.9)', S * 0.1], [sk.line, S * 0.055]] as const) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); const e = 4 * p, on = (k: number) => lit.has(k * 3 + LINES[this.line][k]), px = (k: number) => x0 + (k + 0.5) * S, py = (k: number) => y0 + (LINES[this.line][k] + 0.5) * S;
+      // Linija jungia tik gretimus laimėjusius langelius; pavienis laimėjęs langelis pažymimas trumpu brūkšniu
+      for (let k = 0; k <= Math.floor(e); k++) if (on(k)) { if (k < 4 && on(k + 1)) { const q = Math.min(1, e - k); c.moveTo(px(k), py(k)); c.lineTo(lerp(px(k), px(k + 1), q), lerp(py(k), py(k + 1), q)); } else if (!k || !on(k - 1)) { c.moveTo(px(k) - S * 0.3, py(k)); c.lineTo(px(k) + S * 0.3, py(k)); } } c.stroke(); } for (const i of lit) put(this.grown.get(Math.floor(i / 3))?.sym ?? this.grid[i], x0 + (Math.floor(i / 3) + 0.5) * S, y0 + ((i % 3) + 0.5) * S, 0.8 * pulse); }
     c.restore();
     this.bits = this.bits.filter((b) => t - b.t0 < 560); for (const b of this.bits) { busy = true; const u = (t - b.t0) / 1000; c.globalAlpha = 1 - u / 0.56; c.fillStyle = b.c; c.beginPath(); c.arc(x0 + (b.x + b.vx * u) * S, y0 + (b.y + b.vy * u + 6 * u * u) * S, b.r * S, 0, 7); c.fill(); } c.globalAlpha = 1;
     return busy || !!lit;
