@@ -31,12 +31,12 @@ export default function Fair({ sub }: { sub: string[] }) {
       <section class="panel prose">
         <h2>{L('Kaip tai veikia', 'How it works')}</h2>
         <ol>
-          <li>{L('Prieš žaidžiant sugalvojama slapta serverio sėkla ir parodoma jos SHA-256 maiša. Pakeisti sėklos po to nebegalima – maiša nebesutaptų.', 'Before play a secret server seed is made and its SHA-256 hash is shown. The seed cannot be changed afterwards, because the hash would no longer match.')}</li>
+          <li>{L('Prieš žaidžiant sukuriamas slaptas skaičius (serverio sėkla) ir parodomas jo atspaudas (SHA-256 maiša). Pakeitus sėklą atspaudas nebesutaptų.', 'Before you play, a secret number (the server seed) is made and its fingerprint (SHA-256 hash) is shown. Change the seed and the hash no longer matches.')}</li>
           <li>{L('Tu pasirenki kliento sėklą. Kiekvienas raundas gauna eilės numerį.', 'You choose the client seed. Every round gets a sequence number, the nonce.')}</li>
           <li>{L('Raundo skaičiai – HMAC-SHA256(serverio sėkla, „kliento sėkla:numeris:blokas“). Kiekvieni 8 baitai duoda skaičių nuo 0 iki 1 (53 bitai).', 'The round’s numbers are HMAC-SHA256(server seed, “client seed:nonce:block”). Every 8 bytes give a number from 0 to 1 (53 bits).')}</li>
           <li>{L('Pakeitus sėklą senoji atskleidžiama, ir gali atkurti visus jos raundus – čia arba savo programa.', 'When you change seeds, the old one is revealed and you can rebuild all its rounds, here or with your own program.')}</li>
         </ol>
-        <p><b>{L('Ko tai neįrodo.', 'What this does not prove.')}</b> {L('Žaidimas veikia vien tavo naršyklėje, todėl „serverio“ sėklą sukuria ir saugo tavo paties įrenginys. Maišų grandinė parodo, kad programa rezultato nepakeitė po statymo, bet tai nėra trečiosios šalies garantija.', 'The game runs only in your browser, so the “server” seed is made and kept by your own device. The hash chain shows that the program did not change a result after the bet, but it is not a third-party guarantee.')}</p>
+        <p><b>{L('Ko tai neįrodo.', 'What this does not prove.')}</b> {L('Žaidimas veikia vien tavo naršyklėje, todėl „serverio“ sėklą sukuria ir saugo tavo paties įrenginys. Maišų grandinė parodo, kad programa rezultato nepakeitė po statymo, bet tai nėra trečiosios šalies garantija.', 'The game runs only in your browser, so the “server” seed is made and kept by your own device. The hash chain shows that the program did not change a result after the bet, but it is not a guarantee from a third party.')}</p>
       </section>
     </div>
   );
@@ -151,7 +151,7 @@ function Simulate({ id }: { id?: string }) {
         <button class="btn dark" disabled={busy} onClick={run}>{busy ? L('Skaičiuojama', 'Running') : L('Simuliuoti', 'Simulate')}</button>
       </div>
       {last && <>
-        <div style="height:200px"><Canvas draw={draw} label={L('Vidutinės grąžos kitimas ir 95 % ribos', 'Running mean return with 95% bounds')} /></div>
+        <div style="height:200px"><Canvas draw={draw} label={L('Vidutinės grąžos kitimas ir 95 % ribos', 'Average return so far with 95% bounds')} /></div>
         <p>{L('Gauta', 'Result')} <b>{pct(last.mean, 3)}</b> ±{num(last.se * 196, 3)}, {L('teorija', 'theory')} <b>{pct(theory, 3)}</b>. {num(last.n)} {L('raundų per', 'rounds in')} {num(last.ms / 1000, 1)} s. {L('Pilka juosta – kiek rezultatas gali svyruoti vien dėl atsitiktinumo.', 'The grey band shows how far chance alone can move the result.')}</p>
       </>}
     </section>

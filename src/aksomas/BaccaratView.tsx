@@ -49,7 +49,7 @@ export function Baccarat() {
       <div class="stage velvet bac">
         <div class="nums">{last.map((r, i) => { const m = /\((\d)\).*\((\d)\)/.exec(r.text[1]), a = +(m?.[1] ?? 0), b = +(m?.[2] ?? 0); return <i key={i} class={a > b ? 'j' : b > a ? 'r' : 'z'}>{a > b ? L('Ž', 'P') : b > a ? 'B' : L('L', 'T')}</i>; })}</div>
         <div class="bac-top">{hand('player')}{hand('banker')}</div>
-        <p class={'verdict' + (net !== null && net > 0 ? ' gain' : '')} aria-live="polite">{net !== null && o ? `${o.winner === 'tie' ? L('Lygiosios', 'Tie') : L('Laimi ', '') + side(o.winner).toLowerCase() + L('', ' wins')}. ${net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(net)}` : busy ? '\u00a0' : L('Padėk žetoną ant vieno iš laukų', 'Place a chip on one of the fields')}</p>
+        <p class={'verdict' + (net !== null && net > 0 ? ' gain' : '')} aria-live="polite">{net !== null && o ? `${o.winner === 'tie' ? L('Lygiosios', 'Tie') : L('Laimi ', '') + side(o.winner).toLowerCase() + L('', ' wins')}. ${net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(net)}` : busy ? '\u00a0' : L('Padėk žetoną ant vieno iš laukų', 'Place a chip on one of the spots')}</p>
         <div class="bac-bets">
           {SIDES.map((s) => (
             <button key={s} class={'bac-bet ' + s} disabled={busy} onClick={() => book.put(s)}>
@@ -68,8 +68,8 @@ export function Baccarat() {
       </div>
       <RtpStrip def={baccarat} p={{ bets: total ? bets : { banker: 1 } }} />
       <GameInfo def={baccarat} extra={[{ label: L('Trečia korta', 'Third card'), body: Third }]} how={<>
-        <p>{L('Spėk, kuri ranka bus arčiau 9: žaidėjo ar bankininko. Tūzas vertas 1, dešimtukas ir paveikslėliai – 0, skaičiuojamas tik paskutinis sumos skaitmuo.', 'Guess which hand ends closer to 9: player or banker. An ace counts 1, tens and faces count 0, and only the last digit of the sum matters.')}</p>
-        <p>{L('8 kaladės, maišomos prieš kiekvieną raundą. Kortos dalijamos pagal griežtas taisykles, tu nieko nerenki. Bankininkas laimi kiek dažniau, todėl iš jo laimėjimo atskaitoma 5 %.', '8 decks, shuffled before every round. The cards follow fixed rules and you choose nothing. The banker wins a little more often, so 5% is taken from banker wins.')}</p>
+        <p>{L('Spėk, kuri ranka bus arčiau 9: žaidėjo ar bankininko. Tūzas vertas 1, dešimtukas ir paveikslėliai – 0, skaičiuojamas tik paskutinis sumos skaitmuo.', 'Guess which hand ends closer to 9: player or banker. An ace counts 1, tens and picture cards count 0, and only the last digit of the total matters.')}</p>
+        <p>{L('8 kaladės, maišomos prieš kiekvieną raundą. Kortos dalijamos pagal griežtas taisykles, tu nieko nerenki. Bankininkas laimi kiek dažniau, todėl iš jo laimėjimo atskaitoma 5 %.', '8 decks, shuffled before every round. The cards are dealt by fixed rules, so you have no decisions to make. The banker wins slightly more often, so 5% is taken from banker wins.')}</p>
         <div class="scroll"><table><thead><tr><th>{L('Statymas', 'Bet')}</th><th class="r">{L('Tikimybė', 'Chance')}</th><th class="r">{L('Moka', 'Pays')}</th><th class="r">RTP</th></tr></thead><tbody>{SIDES.map((s) => <tr key={s}><td>{side(s)}</td><td class="r">{pct(bacExact()[s])}</td><td class="r">{L(PAYS[s], PAYS[s].replace(',', '.'))}</td><td class="r">{pct(bacRtp(s), 3)}</td></tr>)}</tbody></table></div></>} />
     </>
   );

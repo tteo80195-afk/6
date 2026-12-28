@@ -49,7 +49,7 @@ export function Trainer() {
         <div class="tr-ask">{d.options.map((o) => <button key={o.id} type="button" class={'btn ' + (a ? (o.id === d.best ? 'good-b' : o.id === a ? 'bad-b' : '') : 'main')} disabled={!!a} onClick={() => say(o.id)}>{T(o.label)}</button>)}</div>
         <div class="tr-why" aria-live="polite">{a ? <><p><strong>{ok ? L('Teisingai.', 'Right.') : L(`Geriau: ${T(d.options.find((o) => o.id === d.best)!.label).toLowerCase()}.`, `Better: ${T(d.options.find((o) => o.id === d.best)!.label).toLowerCase()}.`)}</strong> {T(d.why)}</p><button type="button" class="btn dark" onClick={go}>{L('Kita situacija', 'Next situation')}</button></> : <p class="soft">{L('Ką darytum?', 'What would you do?')}</p>}</div>
       </div>
-      <p class="soft small">{L(`Išspręsta ${doneN} iš ${TOTAL}. Kreditai čia nestatomi. Atsakymai suskaičiuoti su paprastomis prielaidomis: varžovas meta tai, kas lentos nepataikė, o vėliau daugiau nestatoma. Todėl ties riba galimi ir kiti geri sprendimai.`, `Solved ${doneN} of ${TOTAL}. No credits are staked here. Answers are calculated with simple assumptions: opponents fold what misses the board and nobody bets later. Close spots can therefore have other good answers.`)}</p>
+      <p class="soft small">{L(`Išspręsta ${doneN} iš ${TOTAL}. Kreditai čia nestatomi. Atsakymai suskaičiuoti su paprastomis prielaidomis: varžovas meta tai, kas lentos nepataikė, o vėliau daugiau nestatoma. Todėl ties riba galimi ir kiti geri sprendimai.`, `Solved ${doneN} of ${TOTAL}. No credits are staked here. The answers use simple assumptions: opponents fold when the board does not help them and nobody bets later. So close spots can have other good answers.`)}</p>
     </div>
   );
 }

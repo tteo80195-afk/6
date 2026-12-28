@@ -75,7 +75,7 @@ export function RtpStrip<P>({ def, p, cfg }: { def: GameDef<P, any>; p: P; cfg?:
   const st = stats.value[def.id];
   return (
     <div class="rtp">
-      <span>RTP<b>{pct(def.rtp(p))}</b> <em class="soft">{def.rtp(p) === 1 ? L('namų dalies nėra', 'no house share') : L(`vidutiniškai prarandi ${num((1 - def.rtp(p)) * 100, 2)} iš 100`, `on average you lose ${num((1 - def.rtp(p)) * 100, 2)} of 100`)}</em></span>
+      <span>RTP<b>{pct(def.rtp(p))}</b> <em class="soft">{def.rtp(p) === 1 ? L('namų dalies nėra', 'no house edge') : L(`vidutiniškai prarandi ${num((1 - def.rtp(p)) * 100, 2)} iš 100`, `on average you lose ${num((1 - def.rtp(p)) * 100, 2)} of every 100`)}</em></span>
       {row
         ? <span>{L(`Simuliacija, ${num(row.rounds / 1e6)} mln.`, `Simulated, ${num(row.rounds / 1e6)}M`)}<b>{pct(row.sim)}</b> <em class="soft">±{num(row.se * 196, 2)}</em></span>
         : total > 0 && <span class="soft">{L(`Patikrinta ${num(total / 1e6)} mln. raundų`, `Checked over ${num(total / 1e6)}M rounds`)}</span>}
@@ -143,12 +143,12 @@ export function SimTable({ def }: { def: GameDef }) {
   return (
     <div class="stack">
       <div class="scroll"><table>
-        <thead><tr><th>{L('Nustatymas', 'Setting')}</th><th class="r">{L('Teorija', 'Theory')}</th><th class="r">{L('Simuliacija', 'Simulated')}</th><th class="r">{L('95 % paklaida', '95% error')}</th><th class="r">{L('Mokančių raundų', 'Paying rounds')}</th><th class="r">{L('Raundų', 'Rounds')}</th></tr></thead>
+        <thead><tr><th>{L('Nustatymas', 'Setting')}</th><th class="r">{L('Teorija', 'Theory')}</th><th class="r">{L('Simuliacija', 'Simulated')}</th><th class="r">{L('95 % paklaida', '95% margin')}</th><th class="r">{L('Mokančių raundų', 'Paying rounds')}</th><th class="r">{L('Raundų', 'Rounds')}</th></tr></thead>
         <tbody>{def.configs.map((c) => { const r = rows[c.key]; return (
           <tr key={c.key}><td>{T(c.label)}</td><td class="r">{pct(def.rtp(c.p), 3)}</td><td class="r">{r ? pct(r.sim, 3) : '–'}</td><td class="r">{r ? '±' + num(r.se * 196, 3) : '–'}</td><td class="r">{r ? pct(r.hit, 2) : '–'}</td><td class="r">{r ? num(r.rounds) : '–'}</td></tr>
         ); })}</tbody>
       </table></div>
-      <p class="soft small prose">{def.note && T(def.note) + ' '}{L('Simuliacija naudoja tą patį kodą ir tą patį HMAC-SHA256 srautą kaip žaidimas. Ją gali pakartoti pats: ', 'The simulation runs the same code and the same HMAC-SHA256 stream as the game. Repeat it yourself: ')}<a href={home('tikrinti/sim/' + def.id)}>{L('paleisti simuliaciją', 'run a simulation')}</a>.</p>
+      <p class="soft small prose">{def.note && T(def.note) + ' '}{L('RTP – kiek iš 100 pastatytų kreditų vidutiniškai grįžta per labai daug raundų. Simuliacija naudoja tą patį žaidimo kodą, ją gali pakartoti pats: ', 'RTP is how many of every 100 credits staked come back on average over very many rounds. The simulation runs the same game code; repeat it yourself: ')}<a href={home('tikrinti/sim/' + def.id)}>{L('paleisti simuliaciją', 'run a simulation')}</a>.</p>
     </div>
   );
 }
@@ -208,12 +208,12 @@ export function AutoFields({ a }: { a: ReturnType<typeof useAuto> }) {
     <>
       <NumIn label={L('Raundų skaičius', 'Number of rounds')} hint={L('iki 100', 'up to 100')} value={a.on ? a.left : a.cfg.count} set={set('count')} min={1} max={100} d={0} disabled={a.on} />
       <div class="two">
-        <NumIn label={L('Laimėjus, %', 'On win, %')} value={a.cfg.onWin} set={set('onWin')} min={-90} max={400} d={0} disabled={a.on} />
-        <NumIn label={L('Pralaimėjus, %', 'On loss, %')} value={a.cfg.onLoss} set={set('onLoss')} min={-90} max={400} d={0} disabled={a.on} />
-        <NumIn label={L('Stop, kai +', 'Stop at +')} value={a.cfg.stopWin} set={set('stopWin')} min={0} max={1e7} d={0} disabled={a.on} />
-        <NumIn label={L('Stop, kai −', 'Stop at −')} value={a.cfg.stopLoss} set={set('stopLoss')} min={1} max={1e7} d={0} disabled={a.on} />
+        <NumIn label={L('Laimėjus keisti, %', 'After a win, %')} value={a.cfg.onWin} set={set('onWin')} min={-90} max={400} d={0} disabled={a.on} />
+        <NumIn label={L('Pralaimėjus, %', 'After a loss, %')} value={a.cfg.onLoss} set={set('onLoss')} min={-90} max={400} d={0} disabled={a.on} />
+        <NumIn label={L('Sustoti, kai +', 'Stop at +')} value={a.cfg.stopWin} set={set('stopWin')} min={0} max={1e7} d={0} disabled={a.on} />
+        <NumIn label={L('Sustoti, kai −', 'Stop at −')} value={a.cfg.stopLoss} set={set('stopLoss')} min={1} max={1e7} d={0} disabled={a.on} />
       </div>
-      <p class="soft small">{L('Pralaimėjimo riba privaloma. Statymo didinimas po pralaimėjimo RTP nepakeičia, tik padidina svyravimus.', 'A loss limit is required. Raising bets after losses does not change the RTP, it only makes swings larger.')}</p>
+      <p class="soft small">{L('Procentai – kiek po raundo pakeisti statymą, 0 grąžina pradinį. Pralaimėjimo riba privaloma. Didinant statymą po pralaimėjimo vidutinė grąža nesikeičia, tik labiau svyruoja rezultatas.', 'The percentages change the bet after each round; 0 returns it to the first one. A loss limit is required. Raising bets after losses does not change the average return, it only makes the swings larger.')}</p>
     </>
   );
 }

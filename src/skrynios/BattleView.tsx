@@ -38,7 +38,7 @@ export function Battle() {
   return (
     <>
       <div class="bt-head"><a class="linkbtn only-m" href="#/">{L('Visos skrynios', 'All chests')}</a><h1>{L('Skrynių dvikova', 'Chest battle')}</h1><p class="soft">{L('Visi atidaro tas pačias skrynias. Laimėtojui atitenka visų radinių vertė.', 'Everyone opens the same chests. The winner takes the value of every find.')}</p></div>
-      <ol class="queue" aria-label={L('Skrynių eilė', 'Chest order')}>
+      <ol class="queue" aria-label={L('Skrynių eilė', 'Chests in order')}>
         {view.chests.map((id, k) => { const c = chestById(id); return <li key={k} class={run && k === run.round && !run.over ? 'on' : run && !run.over && k < run.shown ? 'past' : ''}><button disabled={busy} title={L('Išimti', 'Remove')} aria-label={`${L('Išimti: ', 'Remove: ')}${T(c.name)}, ${crs(c.price)}`} onClick={() => { sfx.tap(); set({ chests: p.chests.filter((_, i) => i !== k) }); }}><ChestArt g={c.g} p={c.p} body={c.body} /><span>{crs(c.price)}</span></button></li>; })}
         {!view.chests.length && <li class="none">{L('Pasirink bent vieną skrynią žemiau.', 'Pick at least one chest below.')}</li>}
       </ol>
@@ -62,9 +62,9 @@ export function Battle() {
         <div>{CHESTS.map((c) => <button key={c.id} disabled={busy || p.chests.length >= 10} onClick={() => { sfx.tap(); set({ chests: [...p.chests, c.id] }); }}><ChestArt g={c.g} p={c.p} body={c.body} /><span>{T(c.name)}</span><b>{crs(c.price)}</b></button>)}</div></div>
       {p.chests.length > 0 && <RtpStrip def={skryniuDvikova} p={p} />}
       <GameInfo def={skryniuDvikova} how={<>
-        <p>{L('Kiekvienas dalyvis sumoka tą pačią kainą ir atidaro tas pačias skrynias. Botai moka išgalvotais kreditais, bet jų radiniai traukiami tuo pačiu srautu ir tais pačiais šansais kaip tavo.', 'Every player pays the same price and opens the same chests. Bots pay with made-up credits, but their finds come from the same stream with the same chances as yours.')}</p>
+        <p>{L('Kiekvienas dalyvis sumoka tą pačią kainą ir atidaro tas pačias skrynias. Botai moka išgalvotais kreditais, bet jų radiniai traukiami taip pat ir su tais pačiais šansais kaip tavo.', 'Every player pays the same price and opens the same chests. Bots pay with made-up credits, but their finds are drawn the same way and with the same chances as yours.')}</p>
         <ul><li>{L('Laimi didžiausia arba mažiausia radinių suma, kaip pasirinkai prieš pradžią.', 'The highest or the lowest total wins, as chosen before the start.')}</li><li>{L('Laimėtojas gauna visų dalyvių radinių vertę.', 'The winner gets the value of everyone’s finds.')}</li><li>{L('Lygiosiomis bankas dalijamas po lygiai. Jei nesidalija be liekanos, mažiausias vienetas (0,0001 kredito) tenka kairiau esančiam.', 'A tie splits the pot equally. An indivisible remainder (0.0001 credits) goes to the player further left.')}</li></ul>
-        <p>{L(`Tavo galimybė laimėti lygi kitų: ${p.n} dalyvių dvikovoje – ${pct(1 / p.n, 1)}.`, `Your chance equals everyone else’s: with ${p.n} players it is ${pct(1 / p.n, 1)}.`)} {t.n > 0 && L(`Iki šiol sužaidei ${num(t.n)} ${plural(t.n, 'dvikovą', 'dvikovas', 'dvikovų')} ir laimėjai ${num(t.won, 1, 0)}, o pagal tikimybes priklausė ${num(t.fair, 1, 0)}.`, `So far you played ${num(t.n)} and won ${num(t.won, 1, 0)}; the odds predict ${num(t.fair, 1, 0)}.`)}</p></>} />
+        <p>{L(`Tavo galimybė laimėti lygi kitų: ${p.n} dalyvių dvikovoje – ${pct(1 / p.n, 1)}.`, `Your chance equals everyone else’s: with ${p.n} players it is ${pct(1 / p.n, 1)}.`)} {t.n > 0 && L(`Iki šiol sužaidei ${num(t.n)} ${plural(t.n, 'dvikovą', 'dvikovas', 'dvikovų')} ir laimėjai ${num(t.won, 1, 0)}, o pagal tikimybes priklausė ${num(t.fair, 1, 0)}.`, `So far you have played ${num(t.n)} and won ${num(t.won, 1, 0)}; by the odds you would expect ${num(t.fair, 1, 0)}.`)}</p></>} />
     </>
   );
 }

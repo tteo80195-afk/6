@@ -56,7 +56,7 @@ export function Keno() {
       </div>
       <RtpStrip def={keno} p={{ picks: picks.length ? picks : [1], risk }} cfg={`${picks.length}_${risk}`} />
       <GameInfo def={keno} extra={[{ label: L('Tikimybės', 'Odds'), body: () => <div class="scroll"><table><thead><tr><th>{L('Pataikyta', 'Hits')}</th><th class="r">{L('Daugiklis', 'Multiplier')}</th><th class="r">{L('Tikimybė', 'Chance')}</th><th class="r">{L('Išmoka', 'Pays')}</th></tr></thead><tbody>{tab?.map((m, i) => <tr><td>{i}</td><td class="r">×{m}</td><td class="r">{(kenoP(picks.length, i) * 100).toPrecision(4)} %</td><td class="r">{cr(m * bet.value)}</td></tr>)}</tbody></table></div> }]}
-        how={<p>{L('Pažymėk nuo 1 iki 10 skaičių. Iš 40 skaičių ištraukiama 10. Kuo daugiau sutampa, tuo didesnis daugiklis.', 'Pick 1 to 10 numbers. Ten of the 40 are drawn. The more that match, the higher the multiplier.')}</p>} />
+        how={<p>{L('Pažymėk nuo 1 iki 10 skaičių. Iš 40 skaičių ištraukiama 10. Kuo daugiau sutampa, tuo didesnis daugiklis.', 'Pick 1 to 10 numbers. Ten of the 40 are drawn. The more of yours come up, the higher the multiplier.')}</p>} />
     </>
   );
 }

@@ -112,7 +112,7 @@ export function Plinko() {
       <GameInfo def={plinko} extra={[{ label: L('Tikimybės', 'Odds'), body: () => (
         <div class="scroll"><table><thead><tr><th>{L('Indas', 'Cup')}</th><th class="r">{L('Daugiklis', 'Multiplier')}</th><th class="r">{L('Tikimybė', 'Chance')}</th><th class="r">{L('Išmoka', 'Pays')}</th></tr></thead>
           <tbody>{tab.slice(0, Math.ceil((rows + 1) / 2)).map((m, i) => { const two = i !== rows / 2; return <tr><td>{two ? `${i + 1}, ${rows + 1 - i}` : i + 1}</td><td class="r">×{m}</td><td class="r">{(prob[i] * (two ? 200 : 100)).toPrecision(4)} %</td><td class="r">{cr(pay(bet.value, m))}</td></tr>; })}</tbody></table></div>) }]}
-        how={<><p>{L('Kiekvienoje eilėje lašas su lygia 50 % tikimybe krypsta į kairę arba dešinę. Kraštiniai indai retesni, todėl moka daugiau.', 'At every row the drop goes left or right with an equal 50% chance. Outer cups are rarer, so they pay more.')}</p>
+        how={<><p>{L('Kiekvienoje eilėje lašas su lygia 50 % tikimybe krypsta į kairę arba dešinę. Į kraštinius indus lašas patenka rečiausiai, todėl jie moka daugiausia.', 'At every row the drop goes left or right, 50% each. It reaches the outermost cups least often, so they pay the most.')}</p>
           <p>{L('Kelias nulemtas prieš lašui krintant, animacija jį tik parodo. Vienu metu gali kristi iki 50 lašų, kiekvienas su savo numeriu.', 'The path is fixed before the drop falls; the animation only shows it. Up to 50 drops can fall at once, each with its own number.')}</p></>} />
     </>
   );

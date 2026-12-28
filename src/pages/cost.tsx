@@ -52,7 +52,7 @@ export default function Cost() {
           <p>{L(`Iš 1 000 taip žaidžiančių žmonių po metų pliuse liktų maždaug ${plus}. Kiekvienas langelis – vienas žmogus.`, `Out of 1,000 people playing like this, about ${plus} would be ahead after a year. Each square is one person.`)}</p>
           <div style="height:250px"><Canvas draw={draw} label={L(`${plus} iš 1000 pliuse`, `${plus} of 1000 ahead`)} /></div>
           <div class="row small" style="gap:18px"><Key c="#0b7a4b" t={L(`pliuse: ${plus}`, `ahead: ${plus}`)} /><Key c="#dc6a55" t={L(`minuse: ${people.filter((x) => x <= 0 && x >= -loss * 1.5).length}`, `behind: ${people.filter((x) => x <= 0 && x >= -loss * 1.5).length}`)} /><Key c="#8f1d16" t={L(`prarado bent pusantro karto daugiau už vidurkį: ${people.filter((x) => x < -loss * 1.5).length}`, `lost at least 1.5 times the average: ${people.filter((x) => x < -loss * 1.5).length}`)} /></div>
-          <p class="soft small">{L('Skaičiuota normaliuoju artiniu iš RTP ir statymo svyravimo. Vidurys pralaimi pagal RTP, laimėtojai yra atsitiktiniai.', 'Based on a normal approximation from the RTP and the variance of one bet. The average loses according to the RTP; who wins is random.')}</p>
+          <p class="soft small">{L('Skaičiuota normaliuoju artiniu iš RTP ir statymo svyravimo. Vidutinį nuostolį lemia RTP, o laimėtojus – sėkmė.', 'Based on a normal approximation from the RTP and the variance of one bet. The RTP sets the average loss; luck picks the winners.')}</p>
         </section>
       </div>
       <section class="panel stack">

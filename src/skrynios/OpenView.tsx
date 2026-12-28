@@ -58,7 +58,7 @@ export function Open({ c }: { c: Chest }) {
       <RtpStrip def={skrynia} p={{ chest: c.id }} cfg={c.id} />
       <Tabs tabs={[
         { label: L('Kaip veikia', 'How it works'), body: () => <div class="prose"><Intro />
-          <p>{L('Radinį nulemia vienas skaičius iš tavo sėklos: jis padauginamas iš 1 000 000 ir pagal svorius parenkamas radinys. Baigtis žinoma prieš pajudant juostai.', 'One number from your seed decides the find: it is multiplied by 1,000,000 and matched to the weights. The result is fixed before the strip moves.')}</p>
+          <p>{L('Radinį nulemia vienas atsitiktinis skaičius: kuo didesnė daikto tikimybė, tuo daugiau skaičių jam priklauso. Baigtis žinoma prieš pajudant juostai.', 'One random number decides the find: the greater an item’s chance, the more numbers belong to it. The result is fixed before the strip moves.')}</p>
           <p>{L('Juostoje aplink radinį matomi daiktai yra piešinys. Jie traukiami pagal tas pačias tikimybes kaip ir tikras radinys, todėl retas daiktas šalia nepasirodo dažniau, nei priklauso.', 'The items around the find are decoration. They are drawn with the same chances as the real find, so a rare item does not show up next to it more often than it should.')}</p>
           <p>{L('Daiktų kaupti, parduoti ar mainyti negalima. Tarp atidarymų yra bent 2,5 sekundės.', 'Items cannot be collected, sold or traded. There are at least 2.5 seconds between openings.')}</p></div> },
         { label: L('RTP ir simuliacija', 'RTP and simulation'), body: () => <SimTable def={skrynia} /> },

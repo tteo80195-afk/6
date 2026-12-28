@@ -43,7 +43,7 @@ export function PotView() {
       <div class="panel dock dv-dock"><BetInput label={L('Tavo įnašas', 'Your stake')} disabled={!!run} /><MainBtn disabled={busy} cool={!run?.over} onClick={() => void go()}>{run?.over ? L('Naujas katilas', 'New pot') : L('Mesti į katilą', 'Throw it in')}</MainBtn></div>
       <Locks who={who} round={run ? last.value : null} shown={!!run?.over} />
       <RtpStrip def={katilas} p={{ stakes: [1] }} />
-      <GameInfo def={katilas} how={<><p>{L('Kiekvienas įmeta, kiek nori. Traukiamas vienas bilietas; katilas atitenka tam, kieno dalyje jis yra. Botų įnašus matai prieš statydamas.', 'Everyone throws in as much as they like. One ticket is drawn and the pot goes to whoever’s share it falls in. You see the bots’ stakes before you bet.')}</p><p>{L('Didesnis įnašas duoda didesnę galimybę, bet ne pelną: vidutiniškai atgauni lygiai tiek, kiek įmetei.', 'A bigger stake gives a bigger chance but no profit: on average you get back exactly what you put in.')}</p></>} />
+      <GameInfo def={katilas} how={<><p>{L('Kiekvienas įmeta, kiek nori. Traukiamas vienas bilietas; katilas atitenka tam, kieno dalyje jis yra. Botų įnašus matai prieš statydamas.', 'Everyone throws in as much as they like. One ticket is drawn and the pot goes to the player whose share it falls in. You see the bots’ stakes before you bet.')}</p><p>{L('Didesnis įnašas duoda didesnę galimybę, bet ne pelną: vidutiniškai atgauni lygiai tiek, kiek įmetei.', 'A bigger stake gives a bigger chance but no profit: on average you get back exactly what you put in.')}</p></>} />
     </>
   );
 }

@@ -44,9 +44,9 @@ export const DUEL_NAMES: Record<DuelId, Text> = { moneta: ['Moneta', 'Coin'], ka
 
 export const DUEL_SHORT: Record<DuelId, Text> = { moneta: ['Moneta', 'Coin'], kauliukai: ['Kauliukai', 'Dice'], kortos: ['Kortos', 'Cards'], minos: ['Minos', 'Mines'] };
 
-const RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], won = (w: number): Text => (w < 0 ? ['lygiosios, bankas per pusę', 'a tie, the pot is split'] : w ? ['laimi varžovas', 'opponent wins'] : ['laimi žaidėjas', 'player wins']);
+const RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], won = (w: number): Text => (w < 0 ? ['lygiosios, bankas per pusę', 'tie, the pot is split'] : w ? ['laimi varžovas', 'opponent wins'] : ['laimi žaidėjas', 'player wins']);
 const both = (a: string, b: string, w: number): Text => [`${a}; ${won(w)[0]}`, `${b}; ${won(w)[1]}`];
-const base = { mult: (_: DuelP, o: DuelO) => (o.win < 0 ? 1 : o.win ? 0 : 2), rtp: () => 1, configs: [{ key: 'dviese', label: ['Dviese', 'Two players'] as Text, p: {} as DuelP }], note: ['Namų dalies nėra: laimėtojas gauna abu įnašus.', 'There is no house share: the winner gets both stakes.'] as Text };
+const base = { mult: (_: DuelP, o: DuelO) => (o.win < 0 ? 1 : o.win ? 0 : 2), rtp: () => 1, configs: [{ key: 'dviese', label: ['Dviese', 'Two players'] as Text, p: {} as DuelP }], note: ['Namų dalies nėra: laimėtojas gauna abu įnašus.', 'There is no house edge: the winner gets both stakes.'] as Text };
 export const dvMoneta = define<DuelP, CoinO>({ ...base, id: 'dv-moneta', name: ['Monetos dvikova', 'Coin duel'], play: playCoin, show: (_, o) => both(o.flips.map((f) => 'SM'[f]).join('') + ` ${o.score.join(':')}`, o.flips.map((f) => 'SM'[f]).join('') + ` ${o.score.join(':')}`, o.win) });
 export const dvKauliukai = define<DuelP, DiceO>({ ...base, id: 'dv-kauliukai', name: ['Kauliukų dvikova', 'Dice duel'], play: playDice, show: (_, o) => { const t = o.rolls.map((x) => `${x[0]}+${x[1]}:${x[2]}+${x[3]}`).join(', '); return both(t, t, o.win); } });
 export const dvKortos = define<DuelP, CardsO>({ ...base, id: 'dv-kortos', name: ['Kortų karas', 'Card war'], play: playCards, show: (_, o) => { const t = o.pairs.map((x) => x.map((c) => RK[c % 13]).join(':')).join(', '); return both(t, t, o.win); } });
@@ -60,7 +60,7 @@ export const katilas = define<PotP, PotO>({
   play: (r, p) => { const all = p.stakes.reduce((a, b) => a + b, 0), ticket = Math.floor(r.next() * all); let k = 0, s = p.stakes[0]; while (ticket >= s) s += p.stakes[++k]; return { ticket, win: k }; },
   mult: (p, o) => (o.win ? 0 : p.stakes.reduce((a, b) => a + b, 0) / p.stakes[0]), pay: (p, o) => (o.win ? 0 : p.stakes.reduce((a, b) => a + b, 0)), rtp: () => 1,
   configs: [{ key: '1-3-6', label: ['10 % katilo', '10% of the pot'], p: { stakes: [1, 3, 6] } }, { key: '4x', label: ['4 po lygiai', '4 equal'], p: { stakes: [1, 1, 1, 1] } }],
-  note: ['Galimybė laimėti lygi tavo daliai katile. Namų dalies nėra.', 'Your chance equals your share of the pot. There is no house share.'],
+  note: ['Galimybė laimėti lygi tavo daliai katile. Namų dalies nėra.', 'Your chance equals your share of the pot. There is no house edge.'],
   show: (p, o) => [`bilietas ${o.ticket} iš ${p.stakes.reduce((a, b) => a + b, 0)}, laimi ${o.win + 1} vieta`, `ticket ${o.ticket} of ${p.stakes.reduce((a, b) => a + b, 0)}, seat ${o.win + 1} wins`],
 });
 
@@ -80,7 +80,7 @@ export const lenktynes = define<RaceP, RaceO>({
   },
   mult: (p, o) => (o.win ? 0 : p.n), rtp: () => 1,
   configs: [2, 4, 6].map((n) => ({ key: 'n' + n, label: [`${n} laiveliai`, `${n} boats`] as Text, p: { n } })),
-  note: ['Visi įnašai vienodi, visi laiveliai turi lygias galimybes. Namų dalies nėra.', 'All stakes are equal and every boat has the same chance. There is no house share.'],
+  note: ['Visi įnašai vienodi, visi laiveliai turi lygias galimybes. Namų dalies nėra.', 'All stakes are equal and every boat has the same chance. There is no house edge.'],
   show: (_, o) => [`laimi ${o.win + 1} takelis po ${o.steps.length} yrių`, `lane ${o.win + 1} wins after ${o.steps.length} strokes`],
 });
 
@@ -108,7 +108,7 @@ export const turnyras = define<CupP, CupO>({
   },
   mult: (p, o) => cupPrize(p, o.place) / p.fee, pay: (p, o) => cupPrize(p, o.place), rtp: () => 1,
   configs: ([[4, 'moneta'], [8, 'kauliukai'], [16, 'moneta']] as [number, CupGame][]).map(([n, game]) => ({ key: `${n}-${game}`, label: [`${n} vietos`, `${n} seats`] as Text, p: { n, game, fee: 100_000 } })),
-  note: ['Visi įnašai grąžinami pirmoms vietoms. Namų dalies nėra.', 'All entries are paid back to the top places. There is no house share.'],
+  note: ['Visi įnašai grąžinami pirmoms vietoms. Namų dalies nėra.', 'All entries are paid back to the top places. There is no house edge.'],
   show: (p, o) => [`${o.place}-a vieta iš ${p.n}`, `place ${o.place} of ${p.n}`],
 });
 export const DV_GAMES = [dvMoneta, dvKauliukai, dvKortos, dvMinos, katilas, lenktynes, turnyras];
