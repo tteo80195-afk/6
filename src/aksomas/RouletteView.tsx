@@ -1,0 +1,166 @@
+import { useRef, useState } from 'preact/hooks';
+import { L, T, cr, crs, num, pct, signed } from '../app/i18n';
+import { history, play, settings } from '../app/bank';
+import { sfx } from '../app/audio';
+import { GameInfo, MainBtn, RtpStrip, useKeys } from '../ui/bits';
+import { Canvas, clamp, reduced, sleep, type Frame } from '../ui/canvas';
+import { SPOTS, WHEEL_ORDER, color, isRed, roulette } from '../core/games/roulette';
+import { BetBook, BookBtns, Chip, ChipPicker, sumBets } from './chips';
+
+const book = new BetBook();
+const GAP = 5000, TAU = Math.PI * 2, STEP = TAU / 37;
+const COL = { z: '#1f7a4d', r: '#c22f35', j: '#17090c' };
+
+/* ---------- Ratas ---------- */
+const spin = { from: 0, to: 0, ball: 0, turns: 0, t0: -1, dur: 4.2, landed: null as number | null };
+/** Kampas, kuriame rate stovi skaičius (nuo rato nulio). */
+const at = (n: number) => WHEEL_ORDER.indexOf(n) * STEP;
+const angleNow = (t: number) => { const k = clamp((t - spin.t0) / (spin.dur + 0.6)), e = 1 - (1 - k) ** 2; return spin.from + (spin.to - spin.from) * e; };
+function drawWheel({ c, w, h, t }: Frame) {
+  const R = Math.min(w, h) / 2 - 6, moving = spin.t0 >= 0 && t < spin.t0 + spin.dur + 0.6, rot = spin.t0 < 0 ? spin.to : angleNow(t);
+  c.translate(w / 2, h / 2);
+  // Medinis dubuo
+  let g = c.createRadialGradient(0, -R * 0.3, R * 0.2, 0, 0, R);
+  g.addColorStop(0, '#7a4426'); g.addColorStop(0.78, '#5a2d17'); g.addColorStop(1, '#34170b');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
+  c.strokeStyle = '#f0d3b0'; c.lineWidth = Math.max(1.5, R * 0.012); c.beginPath(); c.arc(0, 0, R - 2, 0, TAU); c.stroke();
+  for (let i = 0; i < 8; i++) { c.save(); c.rotate((i * TAU) / 8 + 0.2); c.fillStyle = '#f0d3b0'; c.beginPath(); c.moveTo(0, -R * 0.945); c.lineTo(R * 0.018, -R * 0.9); c.lineTo(0, -R * 0.855); c.lineTo(-R * 0.018, -R * 0.9); c.fill(); c.restore(); }
+  c.save(); c.rotate(rot);
+  const r1 = R * 0.8, r2 = R * 0.66, r3 = R * 0.52;
+  WHEEL_ORDER.forEach((n, i) => {
+    const a = i * STEP - Math.PI / 2;
+    c.fillStyle = COL[color(n)]; c.beginPath(); c.arc(0, 0, r1, a - STEP / 2, a + STEP / 2); c.arc(0, 0, r3, a + STEP / 2, a - STEP / 2, true); c.fill();
+    c.strokeStyle = 'rgba(240,211,176,0.75)'; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.cos(a + STEP / 2) * r3, Math.sin(a + STEP / 2) * r3); c.lineTo(Math.cos(a + STEP / 2) * r1, Math.sin(a + STEP / 2) * r1); c.stroke();
+    c.save(); c.rotate(i * STEP); c.fillStyle = '#fff'; c.font = `700 ${Math.max(10, R * 0.078)}px "Hanken Grotesk Variable"`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('' + n, 0, -R * 0.735); c.restore();
+  });
+  c.lineWidth = Math.max(1.5, R * 0.01); c.strokeStyle = '#f0d3b0'; for (const r of [r1, r2, r3]) { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
+  c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.arc(0, 0, r2, 0, TAU); c.arc(0, 0, r3, 0, TAU, true); c.fill();
+  g = c.createRadialGradient(0, 0, 0, 0, 0, r3); g.addColorStop(0, '#8d5130'); g.addColorStop(1, '#4b2412');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r3, 0, TAU); c.fill();
+  c.strokeStyle = '#f0d3b0'; c.lineCap = 'round'; c.lineWidth = R * 0.035;
+  for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos((i * TAU) / 4) * R * 0.27, Math.sin((i * TAU) / 4) * R * 0.27); c.stroke(); c.fillStyle = '#f0d3b0'; c.beginPath(); c.arc(Math.cos((i * TAU) / 4) * R * 0.28, Math.sin((i * TAU) / 4) * R * 0.28, R * 0.034, 0, TAU); c.fill(); }
+  c.fillStyle = '#fff0dc'; c.beginPath(); c.arc(0, 0, R * 0.085, 0, TAU); c.fill();
+  c.restore();
+  // Rutuliukas: sukasi priešinga kryptimi, nusileidžia ir lieka savo laukelyje
+  if (spin.landed !== null) {
+    const k = spin.t0 < 0 ? 1 : clamp((t - spin.t0) / spin.dur), home = rot + at(spin.landed), slow = 1 - (1 - k) ** 2.2;
+    const a = home - Math.PI / 2 - spin.turns * TAU * (1 - slow), fall = clamp((k - 0.62) / 0.38), hop = k < 1 && fall > 0 ? Math.abs(Math.sin(fall * Math.PI * 3)) * (1 - fall) * R * 0.07 : 0;
+    const r = R * 0.88 + (R * 0.59 - R * 0.88) * (1 - (1 - fall) ** 3) + hop;
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.beginPath(); c.arc(Math.cos(a) * r + 2, Math.sin(a) * r + 3, R * 0.036, 0, TAU); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, R * 0.036, 0, TAU); c.fill();
+  }
+  return moving;
+}
+
+/* ---------- Stalas ---------- */
+/** u – išilgai (0…12, prieš tai nulis), v – skersai (0 ties 1, 3 ties 3). Kraštuose – statymai tarp skaičių. */
+function spotAt(u: number, v: number): string | null {
+  const E = 0.2;
+  if (v < -0.28 || v > 3 || u < -1.2 || u > 12) return null;
+  if (u < -E) return 'n0';
+  const c = Math.min(11, Math.floor(u)), r = Math.min(2, Math.max(0, Math.floor(v))), du = u - Math.round(u), dv = v - Math.round(v), nu = Math.abs(du) < E ? Math.round(u) : -1, nv = Math.abs(dv) < E || v < 0 ? Math.max(0, Math.round(v)) : -1;
+  const n = c * 3 + r + 1;
+  if (nu === 0) return nv === 0 ? 'q0' : nv === 1 ? 't012' : nv === 2 ? 't023' : 's0-' + (r + 1);
+  const line = nu > 0 && nu < 12;
+  if (nv === 0) return line ? 'x' + ((nu - 1) * 3 + 1) : 't' + (c * 3 + 1);
+  if (nv === 1 || nv === 2) return line ? 'q' + ((nu - 1) * 3 + nv) : `s${c * 3 + nv}-${c * 3 + nv + 1}`;
+  if (line) return `s${(nu - 1) * 3 + r + 1}-${nu * 3 + r + 1}`;
+  return 'n' + n;
+}
+/** Vieta, kur ant stalo guli statymo žetonas. */
+function posOf(id: string): [number, number] {
+  if (id === 'n0') return [-0.6, 1.5]; if (id === 'q0') return [0, 0]; if (id === 't012') return [0, 1]; if (id === 't023') return [0, 2];
+  const nums = SPOTS[id].nums, c = (n: number) => Math.floor((n - 1) / 3) + 0.5, r = (n: number) => ((n - 1) % 3) + 0.5;
+  if (id.startsWith('s0-')) return [0, r(nums[1])];
+  const u = nums.reduce((s, n) => s + c(n), 0) / nums.length;
+  return [u, id[0] === 't' || id[0] === 'x' ? 0 : nums.reduce((s, n) => s + r(n), 0) / nums.length];
+}
+
+function Board({ up, disabled, won }: { up: boolean; disabled: boolean; won: number | null }) {
+  const [hov, setHov] = useState<string | null>(null);
+  const S = 56, Z = up ? 48 : 58, bets = book.bets.value;
+  // Gulsčias: x = u, y = 3 − v. Stačias (telefonui): x = v, y = u.
+  const X = (u: number, v: number) => (up ? 64 + v * S : Z + u * S), Y = (u: number, v: number) => (up ? Z + u * 46 : (3 - v) * S), H = up ? 46 : S;
+  const W = up ? 64 + 3 * S + 2 : Z + 12 * S + 50, HH = up ? Z + 12 * 46 + 48 : 3 * S + 96;
+  const inv = (e: { clientX: number; clientY: number; currentTarget: Element }) => { const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * (W + 2) - 1, y = ((e.clientY - b.top) / b.height) * (HH + 2) - 1; return up ? spotAt((y - Z) / 46, (x - 64) / S) : spotAt((x - Z) / S, 3 - y / S); };
+  const lit = hov ? new Set(SPOTS[hov].nums) : null;
+  const put = (id: string | null) => { if (id && !disabled) book.put(id); };
+  const cell = (id: string, x: number, y: number, w: number, h: number, label: string, fill: string, extra = '') => (
+    <g key={id} class={'spot ' + extra} onPointerEnter={() => setHov(id)} onPointerLeave={() => setHov(null)} onClick={() => put(id)}><rect x={x + 1.5} y={y + 1.5} width={w - 3} height={h - 3} fill={fill} rx="2" /><text x={x + w / 2} y={y + h / 2} transform={up && w < 40 ? `rotate(90 ${x + w / 2} ${y + h / 2})` : undefined}>{label}</text>{bets[id] ? <foreignObject x={x + (w > 90 ? w - 38 : w / 2 - 15)} y={y + (h > 90 ? h - 36 : h / 2 - 15)} width="30" height="30"><Chip units={bets[id]} size={30} /></foreignObject> : null}</g>
+  );
+  const O = '#4a0d1b', out: preact.ComponentChildren[] = [];
+  const doz = [['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36']], six = [['low', '1–18'], ['even', L('lyg.', 'even')], ['red', L('raud.', 'red')], ['black', L('juoda', 'black')], ['odd', L('nelyg.', 'odd')], ['high', '19–36']];
+  const fillOf = (id: string) => (id === 'red' ? COL.r : id === 'black' ? COL.j : O);
+  if (up) { doz.forEach(([id, l], i) => out.push(cell(id, 32, Z + i * 4 * 46, 32, 4 * 46, l, O))); six.forEach(([id, l], i) => out.push(cell(id, 0, Z + i * 2 * 46, 32, 2 * 46, l, fillOf(id)))); [1, 2, 3].forEach((k) => out.push(cell('c' + k, X(0, k - 1), Z + 12 * 46, S, 46, '2 : 1', O))); }
+  else { doz.forEach(([id, l], i) => out.push(cell(id, Z + i * 4 * S, 3 * S + 4, 4 * S, 44, l, O))); six.forEach(([id, l], i) => out.push(cell(id, Z + i * 2 * S, 3 * S + 48, 2 * S, 44, l, fillOf(id)))); [1, 2, 3].forEach((k) => out.push(cell('c' + k, Z + 12 * S, (3 - k) * S, 50, S, '2 : 1', O))); }
+  const inside = Object.keys(bets).filter((k) => bets[k] && !/^(d\d|c\d|low|high|even|odd|red|black)$/.test(k));
+  return (
+    <div class={'rboard' + (up ? ' up' : '')}>
+      <svg viewBox={`-1 -1 ${W + 2} ${HH + 2}`} aria-label={L('Ruletės stalas', 'Roulette table')}>
+        <g onPointerMove={(e) => setHov(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} onPointerLeave={() => setHov(null)} onClick={(e) => put(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} class="spot">
+          <rect class="hit" x={up ? 50 : 0} y={0} width={up ? 3 * S + 14 : Z + 12 * S} height={up ? Z + 12 * 46 : 3 * S + 4} />
+          <path d={up ? `M${64 + 1.5} ${Z - 1.5}V22Q${64 + 1.5} 1 ${64 + 26} 1H${64 + 3 * S - 26}Q${64 + 3 * S - 1.5} 1 ${64 + 3 * S - 1.5} 22V${Z - 1.5}Z` : `M${Z - 1.5} 1.500V${3 * S - 1.5}H26Q1 ${3 * S - 1.5} 1 ${3 * S - 26}V26Q1 1.500 26 1.500Z`} fill={COL.z} class={(lit?.has(0) ? 'lit' : '') + (won === 0 ? ' won' : '')} />
+          <text x={up ? 64 + 1.5 * S : Z / 2} y={up ? Z / 2 : 1.5 * S}>0</text>
+          {Array.from({ length: 36 }, (_, i) => { const n = i + 1, c = Math.floor(i / 3), r = i % 3, x = X(c, r), y = up ? Y(c, r) : Y(c, r + 1); return <g key={n}><rect x={x + 1.5} y={y + 1.5} width={S - 3} height={H - 3} rx="2" fill={isRed(n) ? COL.r : COL.j} class={(lit?.has(n) ? 'lit' : '') + (won === n ? ' won' : '')} /><text x={x + S / 2} y={y + H / 2} class={won === n ? 'won' : ''}>{n}</text></g>; })}
+        </g>
+        {out}
+        <g style="pointer-events:none">{inside.map((id) => { const [u, v] = posOf(id); return <foreignObject key={id} x={X(u, v) - 14} y={Y(u, v) - 14} width="28" height="28"><Chip units={bets[id]} size={28} /></foreignObject>; })}</g>
+      </svg>
+      <p class="hov" aria-hidden="true">{hov ? <><b>{T(SPOTS[hov].name)}</b> {L('moka', 'pays')} {36 / SPOTS[hov].nums.length - 1} : 1, {L('tikimybė', 'chance')} {num((SPOTS[hov].nums.length / 37) * 100, 1)} %</> : L('Spausk skaičių, liniją tarp skaičių arba kampą.', 'Tap a number, a line between numbers or a corner.')}</p>
+    </div>
+  );
+}
+
+export function Roulette() {
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ n: number; net: number } | null>(null);
+  const [pick, setPick] = useState('n17');
+  const wake = useRef<(() => void) | null>(null);
+  const bets = book.bets.value, total = sumBets(bets), up = innerWidth < 860;
+  const go = async () => {
+    const b = Object.fromEntries(Object.entries(book.bets.value).filter((x) => x[1] > 0)), all = sumBets(b);
+    if (busy || !all) return;
+    const r = play(roulette, { bets: b }, all, GAP); if (!r) return;
+    if (up) document.querySelector('.rl')?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+    setBusy(true); setRes(null); book.last.value = b; sfx.bet();
+    const quick = settings.value.fast || reduced(), t = performance.now() / 1000;
+    Object.assign(spin, { landed: r.o.number, from: spin.to % TAU, to: (spin.to % TAU) + TAU * (quick ? 0.4 : 1.1), turns: quick ? 2 : 7, dur: quick ? 1 : 3.6, t0: reduced() ? -1 : t });
+    wake.current?.();
+    if (!reduced()) { if (!quick) sfx.whoosh(2.4); await sleep(spin.dur * 1000 * 0.65); for (let i = 0; i < 3; i++) { sfx.tick(i); await sleep(spin.dur * 90); } await sleep(spin.dur * 80); }
+    r.finish(); setRes({ n: r.o.number, net: r.net }); setBusy(false);
+    if (r.net > 0) sfx.win(r.mult); else sfx.lose();
+  };
+  useKeys({ space: () => void go(), z: () => { if (!busy) book.undo(); } });
+  const nums = history.value.filter((r) => r.game === 'rulete').slice(0, up ? 7 : 12).map((r) => +(/\d+$/.exec(r.text[1])?.[0] ?? 0));
+  const name = (n: number) => (n === 0 ? L('nulis', 'zero') : isRed(n) ? L('raudona', 'red') : L('juoda', 'black'));
+  return (
+    <>
+      <div class="stage velvet rl">
+        <div class="rl-wheel">
+          <Canvas draw={drawWheel} wake={wake} label={L('Ruletės ratas', 'Roulette wheel')} />
+        </div>
+        <div class="rl-res" aria-live="polite">
+          {res ? <><b class={'big ' + color(res.n)}>{res.n}</b><span>{name(res.n)}<strong>{res.net === 0 ? L('statymai grąžinti', 'bets returned') : signed(res.net)}</strong></span></> : <span>{busy ? L('Ratas sukasi', 'The wheel is spinning') : L('Vienas nulis, 37 laukeliai', 'Single zero, 37 pockets')}</span>}
+          <div class="nums">{nums.map((n, i) => <i key={i} class={color(n)}>{n}</i>)}</div>
+        </div>
+        <Board up={up} disabled={busy} won={res?.n ?? null} />
+      </div>
+      <div class="panel dock">
+        <ChipPicker disabled={busy} />
+        <BookBtns book={book} disabled={busy} />
+        <div class="total"><span class="soft small">{L('Ant stalo', 'On the table')}</span><b>{cr(total)}</b></div>
+        <MainBtn disabled={busy || !total} onClick={() => void go()}>{L('Sukti', 'Spin')}{total > 0 && <span class="only-m">&nbsp;{crs(total)}</span>}</MainBtn>
+      </div>
+      <RtpStrip def={roulette} p={{ bets }} />
+      <GameInfo def={roulette} extra={[{ label: L('Visi statymai', 'All bets'), body: () => (
+        <div class="stack"><div class="scroll"><table><thead><tr><th>{L('Statymas', 'Bet')}</th><th class="r">{L('Moka', 'Pays')}</th><th class="r">{L('Tikimybė', 'Chance')}</th><th class="r">RTP</th></tr></thead><tbody>
+          {([[1, L('vienas skaičius', 'one number')], [2, L('du gretimi skaičiai', 'two neighbours')], [3, L('trys iš eilės, 0-1-2, 0-2-3', 'three in a row, 0-1-2, 0-2-3')], [4, L('keturi aplink kampą, 0–3', 'four around a corner, 0–3')], [6, L('šeši (dvi eilės)', 'six (two rows)')], [12, L('tuzinas arba stulpelis', 'dozen or column')], [18, L('raudona, juoda, lyginis, nelyginis, 1–18, 19–36', 'red, black, even, odd, 1–18, 19–36')]] as [number, string][]).map(([k, l]) => <tr key={k}><td>{l}</td><td class="r">{36 / k - 1} : 1</td><td class="r">{pct(k / 37, 2)}</td><td class="r">{pct(36 / 37, 3)}</td></tr>)}
+        </tbody></table></div>
+        <div class="row"><select aria-label={L('Statymo vieta', 'Bet position')} value={pick} onChange={(e) => setPick(e.currentTarget.value)}>{Object.values(SPOTS).map((s) => <option key={s.id} value={s.id}>{T(s.name)}</option>)}</select><button class="btn" disabled={busy} onClick={() => book.put(pick)}>{L('Padėti žetoną', 'Place chip')}</button></div>
+        <p class="soft small">{L('Sąrašas patogus klaviatūrai ir ekrano skaitytuvui.', 'The list is handy for keyboards and screen readers.')}</p></div>) }]} how={<>
+        <p>{L('Pasirink žetono vertę, dėk žetonus ant stalo ir suk. Žetonas ant linijos dengia abu gretimus skaičius, ant kampo – keturis, ant išorinio krašto – visą eilę arba dvi.', 'Pick a chip value, place chips on the table and spin. A chip on a line covers both neighbours, on a corner four numbers, on the outer edge a whole row or two.')}</p>
+        <p>{L('Visi statymai grąžina vienodai: 36/37. Statymų sistemos ir ankstesni skaičiai to nepakeičia – kiekvienas sukimas nepriklausomas.', 'Every bet returns the same: 36/37. Betting systems and earlier numbers do not change that, because every spin is independent.')}</p>
+        <p class="soft small">{L('Klavišai: tarpas sukti, Z atšaukti. Tarp sukimų bent 5 sekundės.', 'Keys: Space spins, Z undoes. At least 5 seconds between spins.')}</p></>} />
+    </>
+  );
+}

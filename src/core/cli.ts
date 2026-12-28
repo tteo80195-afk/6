@@ -4,6 +4,9 @@ import { Hmac } from './sha256';
 import { crashFrom, diceHit, diceMult, minesField, minesMult, wheelSectors, cardOf, HILO_MAX } from './games/quick';
 import { plinko } from './games/plinko';
 import { keno } from './games/keno';
+import { blackjack, settleBj, outcome } from './games/blackjack';
+import { roulette, SPOTS } from './games/roulette';
+import { baccarat } from './games/baccarat';
 
 type In = Record<string, any>;
 type Fn = (r: FairStream, i: In) => Record<string, unknown>;
@@ -24,6 +27,12 @@ export const TOOLS: Record<string, { help: string; run: Fn }> = {
   hilo: { help: 'count – kiek kortų (iki 52)', run: (r, i) => ({ cards: Array.from({ length: Math.min(i.count ?? HILO_MAX, HILO_MAX) }, () => cardOf(r.next())) }) },
   keno: { help: 'picks[] 1–40 (1–10 skaičių), risk low|medium|high', run: (r, i) => { const p = { picks: i.picks, risk: i.risk }, o = keno.play(r, p); return { ...o, multiplier: keno.mult(p, o) }; } },
   wheel: { help: 'segments 10|30|50, risk low|medium|high', run: (r, i) => { const index = Math.floor(r.next() * i.segments); return { index, multiplier: wheelSectors(i.segments, i.risk)[index] }; } },
+  blackjack: { help: 'actions[] iš hit|stand|double|split|insure|noinsure; be jo žaidžiama bazine strategija. multiplier – visa išmoka pradinio statymo dalimis, staked – kiek iš viso pastatyta, net = multiplier − staked; RTP nuo pradinio statymo = 1 + vidutinis net', run: (r, i) => {
+    const s = blackjack.play(r, { actions: i.actions }), x = settleBj(s);
+    return { player: s.hands.map((h) => h.cards), dealer: s.dealer, outcomes: s.hands.map((h) => outcome(s, h)), bets: s.hands.map((h) => h.bet), finished: s.phase === 'done', staked: x.staked, multiplier: x.back, net: x.back - x.staked }; } },
+  rulete: { help: 'bets { laukas: suma }: ' + 'n0–n36, s1-2 (du), t1 t012 t023 (trys), q1 q0 (keturi), x1 (šeši), d1–d3, c1–c3, red black even odd low high', run: (r, i) => {
+    for (const k in i.bets) need(SPOTS[k] && i.bets[k] > 0, 'nežinomas laukas ' + k); const o = roulette.play(r, i as any); return { number: o.number, multiplier: i.bets ? roulette.mult(i as any, o) : 0 }; } },
+  bakara: { help: 'bets { player, banker, tie: suma }', run: (r, i) => { const o = baccarat.play(r, i as any); return { player: o.player, banker: o.banker, playerTotal: o.pt, bankerTotal: o.bt, winner: o.winner, multiplier: i.bets ? baccarat.mult(i as any, o) : 0 }; } },
 };
 
 export function round(game: string, input: In) {

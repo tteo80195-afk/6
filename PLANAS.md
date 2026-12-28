@@ -16,7 +16,7 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 ## 3. Likę kiemai
 - [ ] Dėžės ir dėžių dvikovos
 - [ ] Automatai: 6 temos, 4+ mechanikos, tikslus RTP
-- [ ] Blackjack, ruletė, bakara su patarėju
+- [x] Blackjack, ruletė, bakara su patarėju
 - [ ] Sporto spėjimai su gyvomis rungtynėmis
 - [ ] Žaidėjas prieš žaidėją: moneta, jackpot, lenktynės, turnyrai, lentelės
 ## 4. Šlifavimas

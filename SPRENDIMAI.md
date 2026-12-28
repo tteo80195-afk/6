@@ -15,6 +15,11 @@
 - Aitvarui (crash) suveikus automatiniam išėmimui iškart parodoma, kur siūlas trūko, ir galima žaisti toliau.
 - Perkrovus puslapį skrydžio metu raundas tęsiasi pagal laikrodį, kaip būtų serveryje.
 
+## „Aksomas“
+- Blackjack RTP skaičiuojamas nuo pradinio statymo: 1 + grynasis rezultatas. Papildomi dubliavimo ir skaidymo statymai grąža nelaikomi (kitaip išeitų klaidinantys 113 %). „Tavo faktinis“ rodomas nuo visų pastatytų kreditų.
+- Patarėjas rekomenduoja lentelės ėjimą, o šalia rodo kiekvieno veiksmo vertę, suskaičiuotą iš tiksliai likusių kortų. Skaidymo vertė – artinys (rankos laikomos nepriklausomomis). Kai lentelė ir tiksli vertė skiriasi, tai parašoma.
+- Ruletės „paskutiniai skaičiai“ rodomi be „karštų“ ir „šaltų“ skaičių: jie nieko nereiškia.
+
 ## Limitai
 - Griežtinti galima iškart, švelninti – po 24 val. Pertraukos atšaukti negalima. „Ištrinti duomenis“ limitų netrina.
 - Pagalbos kontaktas – tik vadovo patikrintas tekstas apie „Vilties liniją“.

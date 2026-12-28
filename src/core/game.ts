@@ -10,6 +10,8 @@ export interface GameDef<P = any, O = any> {
   play(r: Rng, p: P): O;
   /** Bendra grąža statymo vienetais (0 – pralaimėta). */
   mult(p: P, o: O): number;
+  /** Tiksli išmoka vienetais, kai viename raunde yra keli statymai (kitaip floor(statymas × daugiklis)). */
+  pay?(p: P, o: O): number;
   /** Tikslus teorinis RTP. */
   rtp(p: P): number;
   /** Nustatymai, kurie tikrinami 10 mln. raundų simuliacija. */
