@@ -108,9 +108,9 @@ function Ahead({ who, fmt }: { who: string; fmt: (x: number) => string }) {
   return (
     <div class="ahead">
       <p class="soft"><span>{L('Galvoja ', 'Thinking: ') + who}.</span> {picked ? L('Žaidi iškart, kai ateis eilė.', 'You act as soon as it is your turn.') : L('Gali pasirinkti iš anksto.', 'You can choose in advance.')}</p>
-      <div class="mainacts">
-        <button class="btn dark" aria-pressed={picked === 'fold'} onClick={() => planAct('fold')}>{owed ? L('Mesti', 'Fold') : L('Nestatyti arba mesti', 'Check or fold')}</button>
-        <button class="btn call" aria-pressed={picked === second} onClick={() => planAct(second)}>{owed ? <>{L('Atsakyti', 'Call')} <b>{fmt(owed)}</b></> : L('Tik nestatyti', 'Check only')}</button>
+      <div class="aheadacts">
+        <button class="btn" aria-pressed={picked === 'fold'} onClick={() => planAct('fold')}>{owed ? L('Mesti', 'Fold') : L('Nestatyti arba mesti', 'Check or fold')}</button>
+        <button class="btn" aria-pressed={picked === second} onClick={() => planAct(second)}>{owed ? <>{L('Atsakyti', 'Call')} <b>{fmt(owed)}</b></> : L('Tik nestatyti', 'Check only')}</button>
       </div>
     </div>
   );
