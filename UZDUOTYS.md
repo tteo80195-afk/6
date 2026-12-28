@@ -17,6 +17,8 @@
 - **Variklis atskirai nuo vaizdo:** `src/core/**` – grynos funkcijos be DOM. Žaidimo rezultatas apskaičiuojamas PRIEŠ animaciją, animacija jį tik parodo. Priežastis: galiu tikrinti nepriklausomai.
 - **Kreditai – sveikieji skaičiai**, 1 kreditas = 10 000 vienetų; išmoka `floor(statymas × daugiklis)`. Priežastis: jokių slankaus kablelio nuotėkių. Viena bendra piniginė visiems puslapiams (localStorage, sinchronizuojama tarp skirtukų, statymas nurašomas iškart; perkrovus puslapį raundas arba tęsiamas, arba užbaigiamas pagal tą patį seed'ą – ne atšaukiamas).
 - **Kalba:** lietuvių, taisyklinga, su visomis raidėmis ir linksniais („1 kreditas, 2 kreditai, 10 kreditų“).
+- **Tempas:** rezultatas po paspaudimo iškart (≤ 150 ms), bet kitas raundas greituosiuose ne anksčiau kaip po 1 s, automatuose 2,5 s, ruletėje ir bakaroje 5 s. Priežastis: greitas atsakas yra kokybė, o greitas pralošimas – žala.
+- **RTP nepučiamas**, nors kreditai nemokami. Priežastis: padidinta grąža nemokamose versijose sukuria klaidingą įspūdį apie tikrą lošimą.
 - **Tikri žmonės 7 puslapyje** – vėliau per mažą Node WebSocket serverį; pirma viskas veikia su aiškiai pažymėtais botais. Botas niekada neapsimeta žmogumi, netikrų „online: 12 483“ skaitiklių nėra.
 
 ## Privalomi tikrinimo įrankiai (be jų užduotis nelaikoma atlikta)
@@ -26,6 +28,21 @@
 - `dist/matematika.json` – visos išmokų lentelės ir teoriniai RTP, eksportuoti iš kodo.
 
 ---
+
+## Kur kas aprašyta (DUOMENYS)
+| Failas | Užduotims |
+|---|---|
+| `01-saziningumas-SG1.md`, `sg1-vektoriai.json` | visoms, pirmiausia 1 |
+| `02-greituju-zaidimu-formules.md`, `lenteles-greitieji.json` | 2, 3 |
+| `03-konkurentai.md` – ką žmonės giria ir peikia | visoms |
+| `04-pokeris.md`, `pokerio-atvejai.json` (26 atvejai), `pokerio-rankos.tsv` (6000 porų) | 5 |
+| `05-stalo-zaidimai.md` | 4 |
+| `06-atsakingas-zaidimas.md` – tempo ribos ir tekstai, **privaloma** | visoms |
+| `07-automatai.md` | 7 |
+| `08-sportas.md`, `sporto-vektoriai.json` | 8 |
+| `09-dvikovos.md` | 9 |
+
+`DUOMENYS/tikrinimas/*` – mano nepriklausomi tikrintuvai. Jų nekopijuok į programą: jei abu naudos tą patį kodą, patikra beprasmė.
 
 ## Eilė
 
@@ -50,13 +67,13 @@
 ### 4. „Aksomas“: blackjack, ruletė, bakara
 - **Kodėl:** taisyklės tikslios ir žinomos, todėl kiekviena klaida bus matoma.
 - **Padaryti:** Blackjack: 6 kaladės, maišoma kiekvienam raundui, dalytojas stovi ties visais 17 (S17), blackjack 3:2, dubliuoti bet kurias 2 kortas ir po skaidymo (DAS), skaidyti iki 4 rankų, tūzus vieną kartą ir po vieną kortą, vėlyvo pasidavimo nėra, dalytojas tikrina blackjack (peek), draudimas 2:1. Mygtukas „Ką daryti?“ su bazine strategija ir paaiškinimu kodėl. Ruletė: vienas nulis, visi vidiniai ir išoriniai statymai, kelių žetonų dėjimas, atšaukti/pakartoti. Bakara: 8 kaladės, standartinė trečios kortos lentelė, bankininkas −5 % komisinis, lygiosios 8:1; lygiosiomis žaidėjo/bankininko statymas grąžinamas.
-- **Tikrinsiu:** ruletės kiekvieno statymo RTP = 36/37 tiksliai; bakara: P(bankininkas) 45,86 %, P(žaidėjas) 44,62 %, P(lygiosios) 9,52 % ±3σ; blackjack su bazine strategija RTP 99,5–99,7 % per 10 mln. rankų ir sutampa su mano C simuliacija; skaidymo ir A+10 po skaidymo (tai 21, ne blackjack) atvejai.
+- **Tikrinsiu:** ruletės kiekvieno statymo RTP = 36/37 tiksliai; bakara: P(bankininkas) 45,86 %, P(žaidėjas) 44,62 %, P(lygiosios) 9,52 % ±3σ; blackjack su bazine strategija RTP 99,614 % ± 0,12 per 10 mln. rankų (mano C simuliacija, 100 mln.); skaidymo ir A+10 po skaidymo (tai 21, ne blackjack) atvejai.
 - **Svarba:** aukšta · **Būsena:** neatlikta
 
 ### 5. „Ąžuolo stalas“: pokerio variklis ir stalas su botais
 - **Kodėl:** sudėtingiausios taisyklės; be teisingų šoninių bankų puslapis bevertis.
 - **Padaryti:** No-limit Texas Hold'em, 2–9 vietos, botai ≥ 6 skirtingų stilių, pavadinti botais. Šoniniai bankai, grąžinama neatsakyta statymo dalis, nepilnas all-in raise iš naujo neatidaro lažybų jau veikusiems, min. raise = paskutinis pilnas pakėlimas, dviese mygtukas = mažasis blindas ir pirmas veikia prieš flopą, nelyginis žetonas pirmam laimėtojui į kairę nuo mygtuko. Botai nemato svetimų kortų (variklis jiems paduoda tik viešą būseną). `tools/pokeris.mjs`: iš JSON (stekai, kortos, veiksmai) → bankai ir išmokos.
-- **Tikrinsiu:** rankų vertintojas sutampa su mano nepriklausomu per 1 mln. rankų; mano kraštinių atvejų rinkinys `DUOMENYS/pokerio-atvejai.json` (įkelsiu iki 2 rato) praeina 100 %; žetonų suma nekinta per 100 000 botų rankų.
+- **Tikrinsiu:** `pokerio-rankos.tsv` 6000 iš 6000, paskui mano 1 mln. naujų rankų; `DUOMENYS/pokerio-atvejai.json` praeina 100 % (ir `expectError` atvejai, ir `minRaiseTo`); žetonų suma nekinta per 100 000 botų rankų.
 - **Svarba:** aukšta · **Būsena:** neatlikta
 
 ### 6. „Skrynios“: dėžės ir dėžių dvikovos
@@ -82,3 +99,15 @@
 - **Padaryti:** ≥ 4 dvikovų žaidimai (pvz. kauliukų dvikova, monetos serija iš 5, kortų karas, minų lenktynės), 0 % namų dalis; turnyrai 4/8/16 su tinkleliu, botai aiškiai pažymėti; paskui Node WebSocket kambariai pagal kodą.
 - **Tikrinsiu:** 1 mln. dvikovų – kiekvieno dalyvio laimėjimas 50 % ±3σ; į turnyrą įėjusi kreditų suma = išėjusiai; du Playwright langai sužaidžia raundą per serverį; vieno dingimas raundo nesustabdo.
 - **Svarba:** vidutinė · **Būsena:** neatlikta
+
+## Partijos įrankio parametrai (kad galėčiau tikrinti automatiškai)
+| Žaidimas | Parametrai | Privalomi išvesties laukai |
+|---|---|---|
+| `dice` | `target`, `over` | `roll`, `win`, `multiplier` |
+| `limbo`, `crash` | `target` | `result`, `win`, `multiplier` |
+| `mines` | `mines`, `picks[]` | `bombs[]` (išvedimo tvarka), `win`, `multiplier` |
+| `plinko` | `rows`, `risk` | `path[]` (0/1), `bin`, `multiplier` |
+| `hilo` | `count` | `cards[]` |
+| `keno` | `picks[]`, `risk` | `draw[]`, `hits`, `multiplier` |
+| `wheel` | `segments`, `risk` | `index`, `multiplier` |
+| `blackjack`, `bakara`, `rulete`, `skrynia`, `automatas` | savi, aprašyti `node tools/raundas.mjs --pagalba` | `multiplier` + visos kortos / laukelis / juostos |
