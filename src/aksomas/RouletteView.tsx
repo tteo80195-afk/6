@@ -7,7 +7,8 @@ import { sfx } from '../app/audio';
 import { GameInfo, MainBtn, RtpStrip, useKeys } from '../ui/bits';
 import { Canvas, clamp, reduced, sleep, type Frame } from '../ui/canvas';
 import { SPOTS, WHEEL_ORDER, color, isRed, roulette } from '../core/games/roulette';
-import { BetBook, BookBtns, Chip, ChipPicker, sumBets } from './chips';
+import { BetBook, BookBtns, Chip, ChipPicker, sumBets, type Bets } from './chips';
+import { cover, rouletteNet, type Settled } from './overview';
 
 const book = new BetBook();
 const GAP = 5000, TAU = Math.PI * 2, STEP = TAU / 37;
@@ -84,18 +85,23 @@ function posOf(id: string): [number, number] {
   return [u, id[0] === 't' || id[0] === 'x' ? 0 : nums.reduce((s, n) => s + r(n), 0) / nums.length];
 }
 
-function Board({ up, disabled, won }: { up: boolean; disabled: boolean; won: number | null }) {
-  const [hov, setHov] = useState<string | null>(null);
+function Board({ up, disabled, won, paid }: { up: boolean; disabled: boolean; won: number | null; paid: Settled | null }) {
+  const [hov, setHov] = useState<string | null>(null), [tapped, setTapped] = useState<string | null>(null), info = hov ?? (paid ? null : tapped);
   const low = up && matchMedia('(max-height: 760px)').matches, S = 56, R = low ? 31 : 46, Z = up ? (low ? 23 : 48) : 58, bets = book.bets.value;
   // Gulsčias: x = u, y = 3 − v. Stačias (telefonui): x = v, y = u.
   const X = (u: number, v: number) => (up ? 64 + v * S : Z + u * S), Y = (u: number, v: number) => (up ? Z + u * R : (3 - v) * S), H = up ? R : S;
   const W = up ? 64 + 3 * S + 2 : Z + 12 * S + 50, HH = up ? Z + 12 * R + R + 2 : 3 * S + 96;
   const inv = (e: { clientX: number; clientY: number; currentTarget: Element }) => { const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * (W + 2) - 1, y = ((e.clientY - b.top) / b.height) * (HH + 2) - 1; return up ? spotAt((y - Z) / R, (x - 64) / S) : spotAt((x - Z) / S, 3 - y / S); };
   const lit = hov ? new Set(SPOTS[hov].nums) : null;
-  const put = (id: string | null) => { if (id && !disabled) book.put(id); };
-  const cell = (id: string, x: number, y: number, w: number, h: number, label: string, fill: string, extra = '') => (
-    <g key={id} class={'spot ' + extra} onPointerEnter={() => setHov(id)} onPointerLeave={() => setHov(null)} onClick={() => put(id)}><rect x={x + 1.5} y={y + 1.5} width={w - 3} height={h - 3} fill={fill} rx="2" /><text x={x + w / 2} y={y + h / 2} transform={up && w < 40 ? `rotate(90 ${x + w / 2} ${y + h / 2})` : undefined}>{label}</text>{bets[id] ? <foreignObject x={x + (w > 90 ? w - 38 : w / 2 - 15)} y={y + (h > 90 ? h - 36 : h / 2 - 15)} width="30" height="30"><Chip units={bets[id]} size={30} /></foreignObject> : null}</g>
-  );
+  const mouse = (e: PointerEvent) => e.pointerType !== 'touch'; // palietus lauką jis neturi likti nušvitęs
+  const put = (id: string | null) => { if (id && !disabled) { book.put(id); setTapped(id); } };
+  const cell = (id: string, x: number, y: number, w: number, h: number, label: string, fill: string, extra = '') => {
+    // Žetonas gula laukelio gale, o užrašas pasislenka, kad liktų perskaitomas
+    const long = w > 90, tall = !long && h > w * 1.5, k = tall && h < 70 ? 22 : long || tall ? 28 : 22, on = bets[id] ? k : 0, cx = x + (long ? w - on : w) / 2, cy = y + (tall ? h - on : h) / 2;
+    return (
+    <g key={id} class={'spot ' + extra} onPointerEnter={(e) => mouse(e) && setHov(id)} onPointerLeave={() => setHov(null)} onClick={() => put(id)}><rect x={x + 1.5} y={y + 1.5} width={w - 3} height={h - 3} fill={fill} rx="2" /><text x={cx} y={cy} transform={up && w < 40 ? `rotate(90 ${cx} ${cy})` : undefined} style={on && k < 28 && tall ? 'font-size:13px' : undefined}>{label}</text>{bets[id] ? <foreignObject x={long ? x + w - k - 4 : tall ? x + w / 2 - k / 2 : x + w - k + 2} y={tall ? y + h - k - 3 : long ? y + h / 2 - k / 2 : y + h - k + 2} width={k} height={k}><Chip units={bets[id]} size={k} net={paid?.[id]} /></foreignObject> : null}</g>
+    );
+  };
   const O = '#4a0d1b', out: preact.ComponentChildren[] = [];
   const doz = [['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36']], six = [['low', '1–18'], ['even', L('lyg.', 'even')], ['red', L('raud.', 'red')], ['black', L('juoda', 'black')], ['odd', L('nelyg.', 'odd')], ['high', '19–36']];
   const fillOf = (id: string) => (id === 'red' ? COL.r : id === 'black' ? COL.j : O);
@@ -106,27 +112,37 @@ function Board({ up, disabled, won }: { up: boolean; disabled: boolean; won: num
   return (
     <div class={'rboard' + (up ? ' up' : '')}>
       <svg viewBox={`-1 -1 ${W + 2} ${HH + 2}`} aria-label={L('Ruletės stalas', 'Roulette table')}>
-        <g onPointerMove={(e) => setHov(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} onPointerLeave={() => setHov(null)} onClick={(e) => put(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} class="spot">
+        <g onPointerMove={(e) => mouse(e) && setHov(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} onPointerLeave={() => setHov(null)} onClick={(e) => put(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} class="spot">
           <rect class="hit" x={up ? 50 : 0} y={0} width={up ? 3 * S + 14 : Z + 12 * S} height={up ? Z + 12 * R : 3 * S + 4} />
           <path d={up ? `M${64 + 1.5} ${Z - 1.5}V${Z - 4}Q${64 + 1.5} 1 ${64 + Z - 6} 1H${64 + 3 * S - Z + 6}Q${64 + 3 * S - 1.5} 1 ${64 + 3 * S - 1.5} ${Z - 4}V${Z - 1.5}Z` : `M${Z - 1.5} 1.500V${3 * S - 1.5}H26Q1 ${3 * S - 1.5} 1 ${3 * S - 26}V26Q1 1.500 26 1.500Z`} fill={COL.z} class={(lit?.has(0) ? 'lit' : '') + (won === 0 ? ' won' : '')} />
           <text x={up ? 64 + 1.5 * S : Z / 2} y={up ? Z / 2 : 1.5 * S}>0</text>
           {Array.from({ length: 36 }, (_, i) => { const n = i + 1, c = Math.floor(i / 3), r = i % 3, x = X(c, r), y = up ? Y(c, r) : Y(c, r + 1); return <g key={n}><rect x={x + 1.5} y={y + 1.5} width={S - 3} height={H - 3} rx="2" fill={isRed(n) ? COL.r : COL.j} class={(lit?.has(n) ? 'lit' : '') + (won === n ? ' won' : '')} /><text x={x + S / 2} y={y + H / 2} class={won === n ? 'won' : ''}>{n}</text></g>; })}
         </g>
         {out}
-        <g style="pointer-events:none">{inside.map((id) => { const [u, v] = posOf(id); return <foreignObject key={id} x={X(u, v) - 14} y={Y(u, v) - 14} width="28" height="28"><Chip units={bets[id]} size={28} /></foreignObject>; })}</g>
+        <g style="pointer-events:none">{inside.map((id) => { const [u, v] = posOf(id); return <foreignObject key={id} x={X(u, v) - 14} y={Y(u, v) - 14} width="28" height="28"><Chip units={bets[id]} size={28} net={paid?.[id]} /></foreignObject>; })}</g>
       </svg>
-      <p class="hov" aria-hidden="true">{hov ? <><b>{T(SPOTS[hov].name)}</b> {L('moka', 'pays')} {36 / SPOTS[hov].nums.length - 1} : 1, {L('tikimybė', 'chance')} {num((SPOTS[hov].nums.length / 37) * 100, 1)} %</> : L('Spausk skaičių, liniją tarp skaičių arba kampą.', 'Tap a number, a line between numbers or a corner.')}</p>
+      {paid && !info ? <PaidList paid={paid} /> : <p class="hov" aria-hidden="true">{info ? <><b>{T(SPOTS[info].name)}</b> {L('moka', 'pays')} {36 / SPOTS[info].nums.length - 1} : 1, {L('tikimybė', 'chance')} {num((SPOTS[info].nums.length / 37) * 100, 1)} %</> : L('Spausk skaičių, liniją tarp skaičių arba kampą.', 'Tap a number, a line between numbers or a corner.')}</p>}
     </div>
   );
 }
 
+/** Po sukimo: kiekvienas statymas atskirai, pirma laimėję. */
+function PaidList({ paid }: { paid: Settled }) {
+  return <ul class="paidlist">{Object.entries(paid).sort((a, b) => b[1] - a[1]).map(([id, v]) => <li key={id} class={v > 0 ? 'win' : ''}>{T(SPOTS[id].name)} <b>{signed(v)}</b></li>)}</ul>;
+}
+/** Prieš sukimą: ką šie žetonai dengia ir kiek daugiausia laimima bei prarandama. */
+function Overview({ bets }: { bets: Bets }) {
+  const c = cover(bets); if (!c) return <span>{L('Vienas nulis, 37 laukeliai', 'Single zero, 37 pockets')}</span>;
+  return <dl class="cover"><dt>{L('Dengia', 'Covers')}</dt><dd>{c.hit} {L('iš', 'of')} 37</dd><dt>{L('Geriausiai', 'Best')}</dt><dd>{signed(c.best)}</dd><dt>{L('Blogiausiai', 'Worst')}</dt><dd>{signed(c.worst)}</dd>{c.gain < c.hit && <dd class="note">{c.gain ? L(`Pliusas tik po ${c.gain} iš 37`, `A profit on only ${c.gain} of 37`) : L('Pliuso neduoda nė vienas skaičius', 'No number gives a profit')}</dd>}</dl>;
+}
+
 export function Roulette() {
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ n: number; net: number } | null>(null);
+  const [res, setRes] = useState<{ n: number; net: number; bets: Bets; paid: Settled } | null>(null);
   const [pick, setPick] = useState('n17');
   const wake = useRef<(() => void) | null>(null);
   useEffect(() => () => { spin.sound?.stop(); spin.sound = null; }, []);
-  const bets = book.bets.value, total = sumBets(bets), up = useLayout(() => innerWidth < 600 && !lying());
+  const bets = book.bets.value, total = sumBets(bets), up = useLayout(() => innerWidth < 600 && !lying()), fresh = res && res.bets === bets; // pakeitus žetonus vėl rodoma apžvalga
   const go = async () => {
     const b = Object.fromEntries(Object.entries(book.bets.value).filter((x) => x[1] > 0)), all = sumBets(b);
     if (busy || !all) return;
@@ -137,7 +153,7 @@ export function Roulette() {
     Object.assign(spin, { landed: r.o.number, from: spin.to % TAU, to: (spin.to % TAU) + TAU * (quick ? 0.4 : 1.1), turns: quick ? 2 : 7, dur: quick ? 1 : 4, hit: 0, t0: reduced() ? -1 : t });
     wake.current?.();
     if (!reduced()) { await sleep(spin.dur * 1000 + 160); }
-    r.finish(); setRes({ n: r.o.number, net: r.net }); setBusy(false);
+    r.finish(); setRes({ n: r.o.number, net: r.net, bets: book.bets.value, paid: rouletteNet(b, r.o.number) }); setBusy(false);
     if (r.net > 0) sfx.win(r.mult); else sfx.lose();
   };
   useKeys({ space: () => void go(), z: () => { if (!busy) book.undo(); } });
@@ -150,10 +166,10 @@ export function Roulette() {
           <Canvas draw={drawWheel} wake={wake} label={L('Ruletės ratas', 'Roulette wheel')} />
         </div>
         <div class="rl-res" aria-live="polite">
-          {res ? <><b class={'big ' + color(res.n)}>{res.n}</b><span>{name(res.n)}<strong>{res.net === 0 ? L('statymai grąžinti', 'bets returned') : signed(res.net)}</strong></span></> : <span>{busy ? L('Ratas sukasi', 'The wheel is spinning') : L('Vienas nulis, 37 laukeliai', 'One zero, 37 pockets')}</span>}
+          {res && fresh ? <><b class={'big ' + color(res.n)}>{res.n}</b><span>{name(res.n)}<strong>{res.net === 0 ? L('statymai grąžinti', 'bets returned') : signed(res.net)}</strong></span></> : busy ? <span>{L('Ratas sukasi', 'The wheel is spinning')}</span> : <Overview bets={bets} />}
           <div class="nums">{nums.map((n, i) => <i key={i} class={color(n)}>{n}</i>)}</div>
         </div>
-        <Board up={up} disabled={busy} won={res?.n ?? null} />
+        <Board up={up} disabled={busy} won={fresh ? res.n : null} paid={fresh ? res.paid : null} />
       </div>
       <div class="panel dock">
         <ChipPicker disabled={busy} />

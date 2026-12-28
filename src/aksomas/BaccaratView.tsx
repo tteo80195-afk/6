@@ -6,7 +6,8 @@ import { GameInfo, MainBtn, RtpStrip, useKeys } from '../ui/bits';
 import { Card } from '../ui/cards';
 import { reduced, sleep } from '../ui/canvas';
 import { baccarat, bacExact, bacRtp, bval, type BacO, type Side } from '../core/games/baccarat';
-import { BetBook, BookBtns, Chip, ChipPicker, sumBets } from './chips';
+import { BetBook, BookBtns, Chip, ChipPicker, STILL, Shoe, sumBets, toStage, type Bets } from './chips';
+import { bacNet, thirdCard, type Settled } from './overview';
 
 const book = new BetBook();
 const SIDES: Side[] = ['player', 'tie', 'banker'];
@@ -18,16 +19,17 @@ export function Baccarat() {
   const [shown, setShown] = useState(0);
   const [net, setNet] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const bets = book.bets.value, total = sumBets(bets), small = innerWidth < 860;
+  const [done, setDone] = useState<{ bets: Bets; paid: Settled } | null>(null);
+  const bets = book.bets.value, total = sumBets(bets), small = innerWidth < 860, paid = done && done.bets === bets ? done.paid : null; // pakeitus žetonus žymės dingsta
   const go = async () => {
     const b = Object.fromEntries(Object.entries(book.bets.value).filter((x) => x[1] > 0)), all = sumBets(b);
     if (busy || !all) return;
     const r = play(baccarat, { bets: b }, all, 5000); if (!r) return;
-    setBusy(true); setNet(null); setO(r.o); setShown(0); book.last.value = b; sfx.bet();
+    toStage(); setBusy(true); setNet(null); setDone(null); setO(r.o); setShown(0); book.last.value = b; sfx.bet();
     const quick = settings.value.fast || reduced(), n = r.o.player.length + r.o.banker.length;
     for (let i = 1; i <= n; i++) { await sleep(quick ? 60 : i > 4 ? 800 : 420); setShown(i); sfx.flip(); }
     await sleep(quick ? 40 : 350);
-    r.finish(); setNet(r.net); setBusy(false);
+    r.finish(); setNet(r.net); setDone({ bets: book.bets.value, paid: bacNet(b, r.o.winner) }); setBusy(false);
     if (r.net > 0) sfx.win(r.mult); else sfx.lose();
   };
   useKeys({ space: () => void go(), z: () => { if (!busy) book.undo(); } });
@@ -39,14 +41,15 @@ export function Baccarat() {
     return (
       <div class={'bac-hand' + (won ? ' won' : '')}>
         <span>{side(who)}</span>
-        <b>{c.length ? t : '–'}</b>
-        <div class="fan">{c.length ? c.map((x, i) => <Card key={i + '-' + x} c={x} w={w} />) : <><Card c={null} w={w} dim /><Card c={null} w={w} dim /></>}</div>
+        <b key={c.length}>{c.length ? t : '–'}</b>
+        <div class="fan">{c.length ? c.map((x, i) => <Card key={i + '-' + x} c={x} w={w} />) : <><Card c={null} w={w} dim style={STILL} /><Card c={null} w={w} dim style={STILL} /></>}</div>
       </div>
     );
   };
   return (
     <>
-      <div class="stage velvet bac">
+      <div class={'stage velvet bac' + (settings.value.fast ? ' quick' : '')}>
+        <Shoe />
         <div class="nums">{last.map((r, i) => { const m = /\((\d)\).*\((\d)\)/.exec(r.text[1]), a = +(m?.[1] ?? 0), b = +(m?.[2] ?? 0); return <i key={i} class={a > b ? 'j' : b > a ? 'r' : 'z'}>{a > b ? L('Ž', 'P') : b > a ? 'B' : L('L', 'T')}</i>; })}</div>
         <div class="bac-top">{hand('player')}{hand('banker')}</div>
         <p class={'verdict' + (net !== null && net > 0 ? ' gain' : '')} aria-live="polite">{net !== null && o ? `${o.winner === 'tie' ? L('Lygiosios', 'Tie') : L('Laimi ', '') + side(o.winner).toLowerCase() + L('', ' wins')}. ${net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(net)}` : busy ? '\u00a0' : L('Padėk žetoną ant vieno iš laukų', 'Place a chip on one of the spots')}</p>
@@ -54,11 +57,11 @@ export function Baccarat() {
           {SIDES.map((s) => (
             <button key={s} class={'bac-bet ' + s} disabled={busy} onClick={() => book.put(s)}>
               <strong>{side(s)}</strong><span>{L(PAYS[s], PAYS[s].replace(',', '.'))}</span><small>RTP {pct(bacRtp(s), 1)}</small>
-              {bets[s] ? <Chip units={bets[s]} size={small ? 40 : 52} /> : null}
+              {bets[s] ? <Chip units={bets[s]} size={small ? 40 : 52} net={paid?.[s]} /> : null}
             </button>
           ))}
         </div>
-        {bets.tie ? <p class="warn">{L(`Lygiosios – blogiausias statymas prie šio stalo: iš 100 vidutiniškai prarandi ${num((1 - bacRtp('tie')) * 100, 1)}.`, `The tie is the worst bet at this table: you lose ${num((1 - bacRtp('tie')) * 100, 1)} of every 100 on average.`)}</p> : <p class="warn soft">{L('Lygiosiomis žaidėjo ir bankininko statymai grąžinami.', 'On a tie, player and banker bets are returned.')}</p>}
+        {o && paid ? <p class="warn soft why">{whyThird(o)}</p> : bets.tie ? <p class="warn">{L(`Lygiosios – blogiausias statymas prie šio stalo: iš 100 vidutiniškai prarandi ${num((1 - bacRtp('tie')) * 100, 1)}.`, `The tie is the worst bet at this table: you lose ${num((1 - bacRtp('tie')) * 100, 1)} of every 100 on average.`)}</p> : <p class="warn soft">{L('Lygiosiomis žaidėjo ir bankininko statymai grąžinami.', 'On a tie, player and banker bets are returned.')}</p>}
       </div>
       <div class="panel dock">
         <ChipPicker disabled={busy} />
@@ -73,6 +76,15 @@ export function Baccarat() {
         <div class="scroll"><table><thead><tr><th>{L('Statymas', 'Bet')}</th><th class="r">{L('Tikimybė', 'Chance')}</th><th class="r">{L('Moka', 'Pays')}</th><th class="r">RTP</th></tr></thead><tbody>{SIDES.map((s) => <tr key={s}><td>{side(s)}</td><td class="r">{pct(bacExact()[s])}</td><td class="r">{L(PAYS[s], PAYS[s].replace(',', '.'))}</td><td class="r">{pct(bacRtp(s), 3)}</td></tr>)}</tbody></table></div></>} />
     </>
   );
+}
+/** Vienu sakiniu, kodėl po dviejų kortų buvo arba nebuvo traukiama. */
+function whyThird(o: BacO) {
+  const { p, b, natural, third, drew } = thirdCard(o, bval);
+  if (natural) return L(`Iš dviejų kortų ${p} ir ${b}: kai kuri nors ranka turi 8 ar 9, niekas netraukia.`, `Two cards made ${p} and ${b}: when either hand has 8 or 9, nobody draws.`);
+  const you = third === null ? L(`Žaidėjas su ${p} stovi.`, `The player stands on ${p}.`) : L(`Žaidėjas su ${p} traukia.`, `The player draws on ${p}.`);
+  const bank = third === null || b <= 2 || b === 7 ? (drew ? L(`Bankininkas su ${b} traukia.`, `The banker draws on ${b}.`) : L(`Bankininkas su ${b} stovi.`, `The banker stands on ${b}.`))
+    : drew ? L(`Bankininkas su ${b} prieš trečią kortą, vertą ${third}, traukia.`, `The banker has ${b} and the third card counts ${third}, so the banker draws.`) : L(`Bankininkas su ${b} prieš trečią kortą, vertą ${third}, stovi.`, `The banker has ${b} and the third card counts ${third}, so the banker stands.`);
+  return you + ' ' + bank;
 }
 function Third() {
   const rows: [string, string][] = [
