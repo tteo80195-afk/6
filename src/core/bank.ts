@@ -1,0 +1,218 @@
+import { batch, computed, signal } from '@preact/signals';
+import { persisted } from './store';
+import { FairStream, commit, randomHex } from './fair';
+import type { GameDef, Text } from './game';
+import { L, T, cr } from './i18n';
+
+/* ============ Sėklos ============ */
+export interface Revealed { server: string; hash: string; client: string; from: number; to: number; at: number }
+interface SeedState { server: string; hash: string; next: string; nextHash: string; client: string; nonce: number; from: number; revealed: Revealed[] }
+function freshSeeds(): SeedState {
+  const server = randomHex(32), next = randomHex(32);
+  return { server, hash: commit(server), next, nextHash: commit(next), client: randomHex(8), nonce: 0, from: 0, revealed: [] };
+}
+export const seeds = persisted<SeedState>('seeds', freshSeeds());
+seeds.value = { ...seeds.value };
+
+/** Atskleidžia dabartinę serverio sėklą ir pereina prie kitos, kurios maiša buvo parodyta iš anksto. */
+export function rotateSeeds(client?: string): boolean {
+  if (Object.keys(active.value).length) return false;
+  const s = seeds.value, next = randomHex(32);
+  seeds.value = {
+    server: s.next, hash: s.nextHash, next, nextHash: commit(next), client: (client ?? s.client).slice(0, 64) || randomHex(8), nonce: 0, from: 0,
+    revealed: s.nonce ? [{ server: s.server, hash: s.hash, client: s.client, from: 0, to: s.nonce - 1, at: Date.now() }, ...s.revealed].slice(0, 100) : s.revealed,
+  };
+  return true;
+}
+/** Kliento sėklos keitimas visada keičia ir serverio sėklą – kitaip nauja sėkla galiotų jau matytai maišai. */
+export function drawStream() {
+  const s = seeds.value;
+  const ref: SeedRef = { hash: s.hash, client: s.client, nonce: s.nonce };
+  seeds.value = { ...s, nonce: s.nonce + 1 };
+  return { ref, stream: new FairStream(s.server, ref.client, ref.nonce) };
+}
+export interface SeedRef { hash: string; client: string; nonce: number }
+/** Srautas tęsiamam raundui (pvz., perkrovus puslapį). */
+export function streamOf(ref: SeedRef) {
+  const s = seeds.value;
+  const server = s.hash === ref.hash ? s.server : s.revealed.find((r) => r.hash === ref.hash)?.server;
+  return server ? new FairStream(server, ref.client, ref.nonce) : null;
+}
+
+/* ============ Piniginė, sesija, statistika ============ */
+export const START_BALANCE = 1_000_000; // 10 000,00 kreditų
+export const REFILL_BELOW = 100_000;
+export const balance = persisted<number>('balance', START_BALANCE);
+
+export interface GameStat { n: number; wagered: number; returned: number; best: number }
+export const stats = persisted<Record<string, GameStat>>('stats', {});
+interface Session { start: number; last: number; from: number; added: number; n: number; wagered: number; returned: number; curve: number[] }
+const newSession = (): Session => ({ start: Date.now(), last: Date.now(), from: balance.value, added: 0, n: 0, wagered: 0, returned: 0, curve: [0] });
+export const session = persisted<Session>('session', newSession());
+if (Date.now() - session.value.last > 30 * 60_000) session.value = newSession();
+export const sessionNet = computed(() => session.value.returned - session.value.wagered);
+
+export interface Rec {
+  id: number; game: string; at: number; bet: number; payout: number; text: Text;
+  seed?: SeedRef; p?: unknown;
+}
+export const history = persisted<Rec[]>('history', []);
+let lastId = history.value[0]?.id ?? 0;
+
+/* ============ Limitai ir pertrauka ============ */
+export interface Limits { loss: number | null; minutes: number | null; maxBet: number | null; remind: number }
+interface LimitState { now: Limits; pending: { v: Limits; at: number } | null; breakUntil: number; day: string; dayLoss: number; dayMs: number }
+const today = () => new Date().toLocaleDateString('sv');
+export const limits = persisted<LimitState>('limits', {
+  now: { loss: null, minutes: null, maxBet: null, remind: 30 }, pending: null, breakUntil: 0, day: today(), dayLoss: 0, dayMs: 0,
+});
+export const now = signal(Date.now());
+export const onBreak = computed(() => limits.value.breakUntil > now.value);
+
+function rollDay() {
+  const l = limits.value;
+  let n = l;
+  if (l.pending && l.pending.at <= Date.now()) n = { ...n, now: l.pending.v, pending: null };
+  if (l.day !== today()) n = { ...n, day: today(), dayLoss: 0, dayMs: 0 };
+  if (n !== l) limits.value = n;
+}
+rollDay();
+
+const tighter = (a: number | null, b: number | null) => (a === null ? b === null : b === null || a <= b);
+/** Griežtesnis limitas galioja iškart, švelnesnis – tik po 24 valandų. */
+export function setLimits(v: Limits): 'now' | 'later' {
+  const c = limits.value.now;
+  if (tighter(v.loss, c.loss) && tighter(v.minutes, c.minutes) && tighter(v.maxBet, c.maxBet)) {
+    limits.value = { ...limits.value, now: v, pending: null };
+    return 'now';
+  }
+  const strict = (a: number | null, b: number | null) => (tighter(a, b) ? a : b);
+  limits.value = {
+    ...limits.value,
+    now: { loss: strict(v.loss, c.loss), minutes: strict(v.minutes, c.minutes), maxBet: strict(v.maxBet, c.maxBet), remind: v.remind },
+    pending: { v, at: Date.now() + 24 * 3600_000 },
+  };
+  return 'later';
+}
+export function takeBreak(ms: number) {
+  limits.value = { ...limits.value, breakUntil: Math.max(limits.value.breakUntil, Date.now() + ms) };
+}
+
+let lastTick = Date.now();
+export const remindAt = signal(0);
+if (typeof window !== 'undefined') setInterval(() => {
+  const t = Date.now(), d = Math.min(t - lastTick, 5000);
+  lastTick = t; now.value = t;
+  rollDay();
+  if (document.visibilityState === 'visible' && !onBreak.value) {
+    limits.value = { ...limits.value, dayMs: limits.value.dayMs + d };
+    session.value = { ...session.value, last: t };
+  }
+}, 1000);
+
+/* ============ Pranešimai ============ */
+export interface Toast { id: number; text: string; kind: 'info' | 'warn' }
+export const toasts = signal<Toast[]>([]);
+export function toast(text: string, kind: Toast['kind'] = 'info') {
+  if (toasts.value.some((t) => t.text === text)) return;
+  const id = Math.random();
+  toasts.value = [...toasts.value.slice(-2), { id, text, kind }];
+  setTimeout(() => (toasts.value = toasts.value.filter((t) => t.id !== id)), 4200);
+}
+
+export function blockReason(amount: number): string | null {
+  rollDay();
+  const l = limits.value;
+  if (l.breakUntil > Date.now()) return L('Dabar tavo pertrauka. Statymai išjungti.', 'You are on a break. Betting is off.');
+  if (l.now.minutes !== null && l.dayMs >= l.now.minutes * 60_000) return L('Pasiektas šios dienos laiko limitas.', "Today's time limit is reached.");
+  if (l.now.maxBet !== null && amount > l.now.maxBet) return L(`Tavo statymo limitas – ${cr(l.now.maxBet)}.`, `Your bet limit is ${cr(l.now.maxBet)}.`);
+  if (l.now.loss !== null && l.dayLoss + amount > l.now.loss) return L('Šis statymas viršytų dienos pralaimėjimo limitą.', 'This bet would exceed your daily loss limit.');
+  if (!(amount > 0)) return L('Įvesk statymą.', 'Enter a bet.');
+  if (amount > balance.value) return L('Neužtenka kreditų. Juos nemokamai papildysi paspaudęs balansą.', 'Not enough credits. Tap your balance for a free top-up.');
+  return null;
+}
+
+/** Nuskaito statymą. Jei neleidžia limitas ar balansas – praneša ir grąžina false. */
+export function take(amount: number): boolean {
+  amount = Math.round(amount);
+  const r = blockReason(amount);
+  if (r) { toast(r, 'warn'); return false; }
+  batch(() => {
+    balance.value -= amount;
+    session.value = { ...session.value, wagered: session.value.wagered + amount };
+    limits.value = { ...limits.value, dayLoss: limits.value.dayLoss + amount };
+  });
+  return true;
+}
+/** Grąžina kreditus be raundo įrašo (atšauktas statymas). */
+export function giveBack(amount: number) {
+  batch(() => {
+    balance.value += amount;
+    session.value = { ...session.value, wagered: session.value.wagered - amount };
+    limits.value = { ...limits.value, dayLoss: limits.value.dayLoss - amount };
+  });
+}
+/** Užbaigia raundą: išmoka, statistika, istorija. */
+export function settle(r: Omit<Rec, 'id' | 'at'>, count = true) {
+  const payout = Math.round(r.payout);
+  batch(() => {
+    balance.value += payout;
+    const s = session.value;
+    const net = s.returned + payout - s.wagered;
+    const curve = s.curve.length >= 240 ? [...s.curve.filter((_, i) => i % 2 === 0), net] : [...s.curve, net];
+    session.value = { ...s, returned: s.returned + payout, n: s.n + 1, last: Date.now(), curve };
+    limits.value = { ...limits.value, dayLoss: limits.value.dayLoss - payout };
+    if (count) {
+      const g = stats.value[r.game] ?? { n: 0, wagered: 0, returned: 0, best: 0 };
+      stats.value = { ...stats.value, [r.game]: { n: g.n + 1, wagered: g.wagered + r.bet, returned: g.returned + payout, best: Math.max(g.best, r.bet ? payout / r.bet : 0) } };
+    }
+    history.value = [{ ...r, payout, id: ++lastId, at: Date.now() }, ...history.value].slice(0, 300);
+  });
+}
+export function refill() {
+  if (balance.value >= REFILL_BELOW) return;
+  session.value = { ...session.value, added: session.value.added + START_BALANCE - balance.value };
+  balance.value = START_BALANCE;
+}
+
+/* ============ Raundai ============ */
+/** Jau nulemti, bet dar neparodyti raundai: perkrovus puslapį animacijos viduryje laimėjimas nedingsta. */
+const pending = persisted<Record<string, Omit<Rec, 'id' | 'at'>>>('pending', {});
+for (const r of Object.values(pending.value)) settle(r);
+pending.value = {};
+let pendingKey = 0;
+
+export interface Played<O> { o: O; mult: number; payout: number; net: number; finish(): void }
+/** Momentinis raundas: baigtis nulemta iškart, kreditai įskaitomi pasibaigus animacijai. */
+export function play<P, O>(def: GameDef<P, O>, p: P, bet: number): Played<O> | null {
+  bet = Math.round(bet);
+  if (!take(bet)) return null;
+  const { ref, stream } = drawStream();
+  const o = def.play(stream, p), mult = def.mult(p, o), payout = Math.round(bet * mult);
+  const rec = { game: def.id, bet, payout, text: def.show(p, o), seed: ref, p };
+  const key = 'r' + pendingKey++;
+  pending.value = { ...pending.value, [key]: rec };
+  let done = false;
+  return {
+    o, mult, payout, net: payout - bet,
+    finish() {
+      if (done) return;
+      done = true;
+      const { [key]: _, ...rest } = pending.value;
+      pending.value = rest;
+      settle(rec);
+    },
+  };
+}
+
+/** Pradėti, bet nebaigti raundai (minos, hi-lo, blackjack…), išliekantys perkrovus puslapį. */
+export const active = persisted<Record<string, any>>('active', {});
+export function setActive(game: string, v: unknown | null) {
+  if (v === null) { const { [game]: _, ...rest } = active.value; active.value = rest; }
+  else active.value = { ...active.value, [game]: v };
+}
+
+export const profile = persisted('profile', { name: L('Svečias', 'Guest') + ' ' + (1000 + Math.floor(Math.random() * 9000)), hue: Math.floor(Math.random() * 7), adult: false });
+profile.value = { ...profile.value };
+export const settings = persisted('settings', { sound: true, volume: 0.5, theme: 'day' as 'day' | 'night', fast: false });
+export const gameName = (id: string, names: Record<string, Text>) => (names[id] ? T(names[id]) : id);

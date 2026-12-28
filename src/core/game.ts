@@ -1,0 +1,23 @@
+import type { Rng } from './fair';
+
+export type Text = readonly [lt: string, en: string];
+
+/** Vienas matematinis žaidimo aprašas: juo naudojasi ekranas, tikrinimo puslapis ir simuliacija. */
+export interface GameDef<P = any, O = any> {
+  id: string;
+  name: Text;
+  /** Pilna atsitiktinė baigtis iš srauto. */
+  play(r: Rng, p: P): O;
+  /** Bendra grąža statymo vienetais (0 – pralaimėta). */
+  mult(p: P, o: O): number;
+  /** Tikslus teorinis RTP. */
+  rtp(p: P): number;
+  /** Nustatymai, kurie tikrinami 10 mln. raundų simuliacija. */
+  configs: { key: string; label: Text; p: P }[];
+  /** Trumpas baigties aprašas istorijai ir tikrinimui. */
+  show(p: P, o: O): Text;
+  /** Kas laikoma vienu raundu (rodoma prie RTP). */
+  note?: Text;
+}
+
+export const define = <P, O>(d: GameDef<P, O>) => d;

@@ -1,0 +1,15 @@
+.hero { position: relative; height: clamp(300px, 42vw, 560px); border-radius: var(--r); overflow: hidden; background: #0f2a30; }
+.doors { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 3%; }
+.doors a { border-radius: 8px; }
+.doors a:hover { background: linear-gradient(transparent 20%, rgb(255 255 255 / 0.22) 68%, transparent 72%); }
+.doors a:focus-visible { outline-offset: -4px; }
+.index { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.index a { display: grid; grid-template-columns: 58px 1fr; background: var(--panel); border-radius: var(--r); overflow: hidden; text-decoration: none; min-height: 92px; }
+.index i { background: var(--pav); color: var(--onpav); font: 900 44px/1 var(--stencil); display: grid; place-items: center; }
+.index .plain i { background: var(--ink); color: var(--panel); }
+.index span { padding: 12px 14px; font-size: 14.500px; line-height: 1.35; color: var(--soft); align-self: center; }
+.index b { display: block; font-size: 18px; color: var(--ink); line-height: 1.25; }
+.index a:hover { background: var(--well); }
+.home-note { margin-top: 20px; max-width: 70ch; }
+@media (max-width: 1180px) { .index { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 860px) { .hero { margin: -14px -14px 0; border-radius: 0; height: 270px; } .doors { padding: 0 2%; } .index { grid-template-columns: 1fr; gap: 8px; } .index a { min-height: 74px; } .index span { padding: 9px 12px; } }
