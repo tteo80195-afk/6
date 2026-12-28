@@ -59,7 +59,7 @@
   - **K8. Smulkmenos:** minose prieš pirmą langelį rodoma „×0 dabar“ (turi būti „–“); „×1,12“, kai tikra 1,125 (iki ×10 rodyti 3–4 skaitmenis, jei jie ne nuliai); mygtukas „Taip, man yra 18“ telefone lūžta į dvi eilutes; paspaudus „Lašinti“ nuslinkus žemyn lentos nematyti – jei matoma mažiau nei pusė, švelniai paslinkti.
   - **K9. „Skrynios“: gotikinis šriftas sunkiai skaitomas** – „Tu“ atrodo kaip „Cu“, „D“ kaip „O“. Palik jį tik dideliems pavadinimams, o trumpiems žodžiams ir vardams naudok įprastą.
 - **Tikrinsiu:** 30 crash raundų: didysis skaičius = istorijos skaičius visuose; bendrų kortų stačiakampiai nesikerta su jokiu kitu elementu (matuosiu `getBoundingClientRect` 2/6/9 vietų, 360, 390 ir 1440 pločiu); žyma „18+“ matoma visose būsenose; kode nėra „grynųjų“, „cash game“.
-- **Svarba:** kritinė · **Būsena:** neatlikta
+- **Svarba:** kritinė · **Būsena:** **patikrinta, K1–K9 priimta** (2 ratas): crash 11/11 sutampa; bendros kortos neuždengtos 2/6/9 vietų, 360/390/1440 pločiu; „18+“ matoma visada; rezultatas kinta po kiekvienos rankos; e2e pats paleidžia serverį ir praeina
 
 ### 1. Karkasas, sąžiningumo branduolys SG1, piniginė, 18+ vartai
 - **Kodėl:** visi 7 puslapiai stovi ant to; klaida čia sugadina viską.
@@ -101,19 +101,19 @@
 - **Kodėl:** animacijų ir garso kokybė čia matomiausia.
 - **Padaryti:** 6 temos su SKIRTINGA mechanika (ne perdažytos): pvz. 10 linijų; 243 būdai; krentantys simboliai su augančiu daugikliu; grupės 7×7; laikomi simboliai su pakartotiniais sukimais; nemokami sukimai su plintančiu simboliu. Savos SVG iliustracijos. RTP 96,0 % ±0,3, kintamumas parašytas.
 - **Tikrinsiu:** juostos ir išmokos `matematika.json`; perrašysiu C kalba ir palyginsiu RTP per 100 mln. sukimų (skirtumas ≤ 0,15 proc. punkto); grąža < statymo rodoma neutraliai, be fanfarų.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: perrašiau visus 6 C kalba vien iš `matematika.json`, 1–5 mlrd. sukimų – visų RTP skirtumai ≤ 0,05 proc. punkto (turgus 100 mln., 0,03); laimėjimo dažniai sutampa
 
 ### 8. „Išgalvota lyga“: sporto spėjimai
 - **Kodėl:** simuliuotos rungtynės leidžia parodyti tai, ko tikri lažybų puslapiai nerodo – tikrą maržą ir modelį.
 - **Padaryti:** ≥ 3 sporto šakos su išgalvotomis lygomis ir komandomis (sutikrinti, kad pavadinimai nesutampa su tikrais klubais); rungtynės simuliuojamos per 60–120 s su gyva eiga; rinkos 1X2, suma, handikapas, abi įmuša; spėjimų kortelė, kombinuoti spėjimai (tų pačių rungtynių susijusios rinkos nedaugiamos kaip nepriklausomos – draudžiama arba skaičiuojama iš bendro skirstinio); atsiėmimas prieš laiką pagal tikrą tikimybę.
 - **Tikrinsiu:** koeficientas = `0,95/p` iš to paties modelio, kuris simuliuoja; 200 000 rungtynių kalibracija: spėta ir tikra dalis skiriasi ≤ 0,5 proc. punkto kiekvienai rinkai.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: 30 000 rungtynių eiga (futbolas, tenisas, krepšinis) sutampa su mano Python, tikimybės – su tiksliomis; bendra tos pačios rungtynės tikimybė, atsiėmimas ir perkrovimas veikia
 
 ### 9. „Dvikova“: žaidėjas prieš žaidėją ir turnyrai
 - **Kodėl:** septintas puslapis; vienintelis, kur namai neturi pranašumo.
 - **Padaryti:** ≥ 4 dvikovų žaidimai (pvz. kauliukų dvikova, monetos serija iš 5, kortų karas, minų lenktynės), 0 % namų dalis; turnyrai 4/8/16 su tinkleliu, botai aiškiai pažymėti; paskui Node WebSocket kambariai pagal kodą.
 - **Tikrinsiu:** 1 mln. dvikovų – kiekvieno dalyvio laimėjimas 50 % ±3σ; į turnyrą įėjusi kreditų suma = išėjusiai; du Playwright langai sužaidžia raundą per serverį; vieno dingimas raundo nesustabdo.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** įkelta 14:57, tikrinsiu 3 rate (15:27)
 
 ### 10. Pradžios puslapio vanduo ir bendras šlifas
 - **Kodėl:** pirmas įspūdis. Miestelio scena puiki, bet atspindys kompiuteryje apačioje virsta šiurkščiais juodais dryžiais (muaras).
@@ -125,6 +125,36 @@
 - **Kodėl:** žinomiausi konkurentai čia silpni, o mums tai kainuoja mažai.
 - **Padaryti:** visi veiksmai pasiekiami klaviatūra, matomas fokusas, rezultatas skelbiamas `aria-live`, `prefers-reduced-motion`, kontrastas ≥ 4,5:1, lietimo taikiniai ≥ 44 px, tekstas +200 % nesugriauna išdėstymo.
 - **Tikrinsiu:** axe-core be „serious“ ir „critical“ klaidų visuose puslapiuose; sužaisiu po raundą vien klaviatūra.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### K2. Smulkios klaidos iš 2 rato
+- **Kodėl:** botas negali atrodyti kaip žmogus, o tavo paties lentelė negali būti nukirsta.
+- **Padaryti:** **K10.** Telefone prie pokerio stalo varžovams nėra žodžio „botas“ (kompiuteryje yra) – pridėti žymę ar ženkliuką su paaiškinimu. **K11.** 360 px pločiu tavo lentelės apačia ir mygtukas „D“ nukirsti. **K12.** Pirmo sukimo pradžioje „Miško šventė“ praleidžia kadrus (CPU×4: p95 33 ms, kitų 16,8 ms) – simbolius paruošti iš anksto. **K13.** „Observatorijoje“ laimėjimo linija tęsiasi per nelaimėjusius langelius; brėžti tik per laimėjusius.
+- **Tikrinsiu:** tie patys matavimai 360/390 pločiu; `svente` p95 ≤ 20 ms su CPU×4.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 12. Pokerio treniruoklis ir rankų peržiūra
+- **Kodėl:** čia žinomiausias kambarys giriamas labiausiai, todėl čia ir reikia jį pralenkti.
+- **Padaryti:** rankos atkūrimas žingsnis po žingsnio; „Pakartok šį sprendimą“ (ta pati situacija, kitas veiksmas, tikėtinos vertės palyginimas); treniruoklis iš 5 tipų situacijų (prieš flopą pagal vietą, banko šansai, statymas tęsinyje, blefo gaudymas, trumpas stekas); savaitės suvestinė – 3 dažniausios klaidos žmonių kalba. `node tools/pokeris.mjs --lygybe '{"holes":[["As","Ah"],["Kd","Kc"]],"board":[]}'` → tiksli arba Monte Carlo lygybė.
+- **Tikrinsiu:** lygybė sutampa su mano tiksliu perrinkimu ≤ 0,3 proc. punkto 200 situacijų; kiekvieną patarimo skaičių (reikėjo %, turėjai %) perskaičiuosiu pats 30 rankų.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 13. Savarankiškas tikrintojas viename faile
+- **Kodėl:** sąžiningumas vertas tiek, kiek jį gali patikrinti kitas. Tikrintojas neturi priklausyti nuo mūsų programos.
+- **Padaryti:** `dist/tikrintojas.html` – vienas failas be jokių išorinių ryšių, skaitomas kodas (ne sutrauktas), `crypto.subtle` HMAC; įklijuoji raundo įrašą iš „Tikrinti“, gauni rezultatą su paaiškinimu žingsnis po žingsnio visiems žaidimams.
+- **Tikrinsiu:** veikia atidarius iš disko be tinklo; 12 vektorių ir po 20 tikrų raundų iš kiekvieno žaidimo sutampa; kode nėra importų iš `src`.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 14. Veikia be interneto ir greitai užsikrauna
+- **Kodėl:** greitis – dažniausias pagyrimas ir dažniausias skundas (žr. `03-konkurentai.md`).
+- **Padaryti:** manifestas ir service worker (be jokių pranešimų), atnaujinimas be užstrigusios senos versijos; kiekvieno puslapio JS ≤ 60 KB suspausto; šriftai tik reikalingi (dabar kraunami ir `symbols`, `math` rinkiniai – patikrinti).
+- **Tikrinsiu:** CPU×4 ir 1,6 Mb/s ryšiu pirmas naudojamas ekranas ≤ 2,5 s; išjungus tinklą visi 7 puslapiai žaidžiami; `npm audit --omit=dev` švarus.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 15. Pirmos 10 sekundžių: naujokas supranta be taisyklių
+- **Kodėl:** konkurentų žaidimus supranta tik jau žaidę.
+- **Padaryti:** kiekviename žaidime pirmą kartą – viena trumpa eilutė prie to elemento, kurį reikia paspausti, dingsta po pirmo raundo; „Kaip žaisti“ prasideda vienu sakiniu ir vienu pavyzdžiu su skaičiais.
+- **Tikrinsiu:** 390 pločiu eilutė neuždengia žaidimo; tekstas ≤ 90 ženklų; rodoma tik kartą.
 - **Svarba:** vidutinė · **Būsena:** neatlikta
 
 ## Vadovo pastabos Code sesijai
