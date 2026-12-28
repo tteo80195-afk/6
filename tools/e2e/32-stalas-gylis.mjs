@@ -40,6 +40,10 @@ export default (it) => {
     }
     ok(!wrong.length, wrong.join('; ')); ok(folds && kept, `metimų ${folds}, atsakymų ${kept}`); console.log('   iš anksto: metimų', folds, 'atsakymų', kept, 'atšaukta po pakėlimo', dropped);
   });
+  it('stalo gylis: nuolat persigalvojant stalas nesustoja', async (t) => {
+    const { p, ok, ls } = t; await seat(t, 390, 844); ok(await until(p, () => p.locator('.ahead').isVisible(), false), 'nebuvo progos'); const n = (await ls('active')).pokeris.moves.length;
+    await p.evaluate(() => { const k = setInterval(() => document.querySelector('.ahead .btn')?.click(), 50); setTimeout(() => clearInterval(k), 6000); }); await p.waitForTimeout(6000); const l = (await ls('active')).pokeris; ok(!l || l.moves.length > n, 'botas nebežengia');
+  });
   it('stalo gylis: tiksli suma, ± mygtukai ir tas pats skaičius žurnale', async (t) => {
     const { p, ok, ls } = t; await seat(t, 390, 844); ok(await until(p, () => p.locator('.exact').isVisible()), 'nebuvo progos kelti'); const main = p.locator('.bets .btn.main'), val = async () => Number((await main.locator('b').innerText()).replace(/\s/g, '').replace(',', '.'));
     const a = await val(); await p.getByRole('button', { name: 'Daugiau' }).click(); ok(await val() === a + 1, `+ davė ${await val()} iš ${a}`); await p.getByRole('button', { name: 'Mažiau' }).click(); ok(await val() === a, '− negrąžino');

@@ -69,11 +69,13 @@ export const ahead = computed(() => {
 });
 export function planAct(kind: Plan['kind']) {
   const l = live.value, a = ahead.value; if (!l || !a) return; const h = view.value!.hand;
-  plan.value = a.picked === kind ? null : { kind, hand: l.ref.nonce, street: h.street, cur: h.cur }; pump();
+  plan.value = a.picked === kind ? null : { kind, hand: l.ref.nonce, street: h.street, cur: h.cur };
+  // laukimas tik trumpėja: kad ir kiek kartų persigalvotum, botas ilgiau negalvos
+  if (plan.value && due - Date.now() > 260) { clearTimeout(timer); due = Date.now() + 260; timer = setTimeout(botMove, 260) as unknown as number; }
 }
 
 const between = (a: number, b: number) => a + Math.random() * (b - a);
-let timer = 0;
+let timer = 0, due = 0; // `due` – kada žengs botas
 export const waiting = signal(0); // iki kada laukiama kitos rankos (ekrano juostelei)
 export const leaving = signal(false);
 /** Vienintelis variklis, kuris stumia stalą į priekį: boto ėjimas, lentos atvertimas arba kita ranka. */
@@ -86,7 +88,8 @@ export function pump() {
       const p = planned(l, h);
       if (h.toAct === r.me) { plan.value = null; if (p) act(options(h).toCall ? (p.kind === 'fold' ? 'fold' : 'call') : 'check'); return; }
       const quick = h.folded[r.me];
-      timer = setTimeout(botMove, quick ? 170 : fast || (p && l.moves.length) ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0) + (dealNo.value && !l.moves.length ? dealEnd(l.start, l.variant) * 1000 : 0)) as unknown as number;
+      const ms = quick ? 170 : fast || (p && l.moves.length) ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0) + (dealNo.value && !l.moves.length ? dealEnd(l.start, l.variant) * 1000 : 0);
+      due = Date.now() + ms; timer = setTimeout(botMove, ms) as unknown as number;
       return;
     }
     const target = alive(h).length > 1 ? 5 : STREET_CARDS[h.street], from = Math.max(boardShown.value, STREET_CARDS[h.log.length ? h.log[h.log.length - 1].street : 0]);
