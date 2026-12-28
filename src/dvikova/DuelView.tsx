@@ -75,9 +75,9 @@ export const randomRoute = () => { const x = Array.from({ length: TILES }, (_, i
 export const mirror = (o: DuelO): DuelO => { const x = { ...o, score: [o.score[1], o.score[0]], win: o.win < 0 ? -1 : 1 - o.win } as any; if (x.flips) x.flips = x.flips.map((f: number) => 1 - f); if (x.rolls) x.rolls = x.rolls.map((r: number[]) => [r[2], r[3], r[0], r[1]]); if (x.pairs) x.pairs = x.pairs.map((r: number[]) => [r[1], r[0]]); if (x.routes) x.routes = [x.routes[1], x.routes[0]]; return x; };
 
 const HOW: Record<DuelId, () => [string, string]> = {
-  moneta: () => ['Moneta metama, kol kuris nors surenka tris. Saulė – tavo, mėnulis – varžovo.', 'The coin is tossed until one side has come up three times. The sun is yours, the moon is your opponent’s.'],
-  kauliukai: () => ['Kiekvienas ridena du kauliukus, laimi didesnė suma. Lygiosiomis ridenama iš naujo.', 'You each roll two dice and the higher total wins. Ties are rolled again.'],
-  kortos: () => ['Abu gauna po kortą iš tos pačios kaladės, laimi aukštesnė (tūzas stipriausias). Lygios kortos – traukiama kita pora.', 'You each get a card from the same deck and the higher one wins (aces are high). On equal cards the next pair is drawn.'],
+  moneta: () => ['Saulė – tavo, mėnulis – varžovo.', 'The sun is yours, the moon is your opponent’s.'],
+  kauliukai: () => ['Jei sumos lygios, ridenama iš naujo.', 'If the totals are equal, you both roll again.'],
+  kortos: () => ['Abi kortos – iš tos pačios kaladės, tūzas stipriausias. Jei kortos lygios, traukiama kita pora.', 'Both cards come from the same deck and aces are high. If they are equal, the next pair is drawn.'],
   minos: () => [`Pasirink ${ROUTE} langelių ta tvarka, kuria eisi. Abu lauke turi tas pačias ${BOMBS} minas; laimi tas, kas nueina toliau, o lygiosiomis įnašai grąžinami. Varžovo maršrutas atsitiktinis ir parenkamas nematant tavo.`, `Choose ${ROUTE} tiles in the order you will walk them. Both fields have the same ${BOMBS} mines; whoever gets further wins, and a tie returns the stakes. The opponent’s route is random and chosen without seeing yours.`],
 };
 

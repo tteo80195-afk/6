@@ -179,7 +179,7 @@ export function Crash() {
       <RtpStrip def={crash} p={{ target }} cfg={'' + target} />
       <GameInfo def={crash} how={<>
         <p>{L('Sustok, kol siūlas nenutrūko, ir gausi statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas. Gali sustabdyti ir pusę statymo, o kita pusė skris toliau.', 'Stop before the string snaps and you get your bet times the multiplier shown. If it snaps first, the bet is lost. You can also stop half the bet and let the other half fly on.')}</p>
-        <p>{L('Pasiekti ×2 tikimybė yra 49,5 %, ×10 – 9,9 %: visada 0,99 padalyta iš daugiklio, todėl vidutiniškai grįžta tiek pat, kad ir kada sustotum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching ×2 is 49.5% and ×10 is 9.9%: always 0.99 divided by the multiplier, so the average return is the same wherever you stop. The snap point is fixed before launch and does not depend on what you do.')}</p>
+        <p>{L('Tikimybė pasiekti ×2 yra 49,5 %, ×10 – 9,9 %: visada 0,99 padalyta iš daugiklio, todėl vidutiniškai grįžta tiek pat, kad ir kada sustotum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching ×2 is 49.5% and ×10 is 9.9%: always 0.99 divided by the multiplier, so the average return is the same wherever you stop. The snap point is fixed before launch and does not depend on what you do.')}</p>
         <p class="soft small">{L('Klavišai: tarpas – paleisti arba sustoti, H – sustabdyti pusę.', 'Keys: Space launches or stops, H stops half.')}</p>
       </>} />
     </>
