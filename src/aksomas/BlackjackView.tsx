@@ -87,12 +87,12 @@ export function Blackjack() {
             ) : <MainBtn disabled={busy} onClick={deal}>{L('Dalinti', 'Deal')}</MainBtn>}
           </div>
           {tip && <div class="tip" role="status"><b>{actName(tip.best)}.</b> {tip.why}
-            <table class="evs"><thead><tr><th>{L('Veiksmas', 'Action')}</th><th class="r">{L('Vidurkis vienam statymui', 'Average per bet')}</th></tr></thead><tbody>{tip.evs.map(([a, v]) => <tr key={a} class={a === tip.best ? 'on' : ''}><td>{actName(a)}</td><td class="r">{evText(v)}</td></tr>)}</tbody></table>
+            <table class="evs"><thead><tr><th>{L('Veiksmas', 'Action')}</th><th class="r">{L('Vidurkis vienam statymui', 'Average result per bet')}</th></tr></thead><tbody>{tip.evs.map(([a, v]) => <tr key={a} class={a === tip.best ? 'on' : ''}><td>{actName(a)}</td><td class="r">{evText(v)}</td></tr>)}</tbody></table>
             {tip.evs[0][0] !== tip.best && <p class="small">{L('Būtent su šiomis kortomis kitas veiksmas šiek tiek geresnis: lentelė žiūri tik į sumą, ne į kiekvieną kortą.', 'With exactly these cards another action is slightly better: the chart looks only at the total, not at every card.')}</p>}</div>}
           {!tip && miss && skill.value.tell && <div class="tip"><b>{L('Strategija siūlė: ', 'The strategy said: ')}{actName(miss.adv.best).toLowerCase()}.</b> {miss.adv.why}</div>}
           <BetInput disabled={!!st} />
           <Switch on={skill.value.tell} set={(tell) => (skill.value = { ...skill.value, tell })}>{L('Paaiškinti klaidas', 'Explain my mistakes')}</Switch>
-          {skill.value.n > 0 && <dl class="kv small"><dt>{L('Ėjimai pagal strategiją', 'Moves by the strategy')}</dt><dd>{num(skill.value.good)} / {num(skill.value.n)}</dd><dt>{L('Klaidų kaina', 'Cost of mistakes')}</dt><dd>{num(skill.value.cost, 2)} {L('statymo', 'of a bet')}</dd></dl>}
+          {skill.value.n > 0 && <dl class="kv small"><dt>{L('Ėjimai pagal strategiją', 'Moves that matched the strategy')}</dt><dd>{num(skill.value.good)} / {num(skill.value.n)}</dd><dt>{L('Klaidų kaina', 'Cost of mistakes')}</dt><dd>{num(skill.value.cost, 2)} {L('statymo', 'of a bet')}</dd></dl>}
         </div>
         <div class="stage velvet">
           <LastResults game="blackjack" fmt={(r) => signed(r.payout - r.bet)} />
@@ -115,14 +115,18 @@ export function Blackjack() {
       </div>
       <RtpStrip def={blackjack} p={{}} cfg="bazine" />
       <GameInfo def={blackjack} extra={[{ label: L('Bazinė strategija', 'Basic strategy'), body: () => <Chart s={cur ? s : null} /> }]} how={<>
-        <p>{L('Surink daugiau nei dalytojas, bet ne daugiau kaip 21. Tūzas vertas 1 arba 11, J, Q, K – po 10. Dalytojas traukia iki 16 ir visada stoja nuo 17.', 'Get closer to 21 than the dealer without going over. An ace counts 1 or 11; J, Q, K count 10. The dealer draws to 16 and always stands on 17.')}</p>
+        <p>{L('Laimi ir tada, kai per 21 perlipa dalytojas; perlipęs pats pralaimi iškart. Tūzas vertas 1 arba 11, J, Q, K – po 10. Dalytojas ima kortas, kol turi 16 ar mažiau, ir sustoja nuo 17.', 'You also win if the dealer goes over 21; if you go over, you lose at once. An ace counts 1 or 11; J, Q and K count 10. The dealer draws on 16 or less and stops at 17 or more.')}</p>
         <ul>
-          <li>{L('6 kaladės, maišomos prieš kiekvieną ranką. Blackjack moka 3 : 2, draudimas 2 : 1.', '6 decks, shuffled before every hand. Blackjack pays 3 : 2, insurance 2 : 1.')}</li>
-          <li>{L('Dubliuoti gali bet kurias dvi kortas, ir po skaidymo. Skaidyti – iki 4 rankų.', 'Double on any two cards, also after a split. Split up to 4 hands.')}</li>
+          <li>{L('Imti – gauti dar vieną kortą, stovėti – likti su tuo, ką turi.', 'Hit: take another card. Stand: keep what you have.')}</li>
+          <li>{L('Dubliuoti – padvigubinti statymą ir gauti lygiai vieną kortą. Galima turint dvi kortas, ir po skaidymo.', 'Double: double the bet and get exactly one more card. Allowed on any two cards, also after a split.')}</li>
+          <li>{L('Skaidyti – dvi vienodos vertės kortas paversti dviem rankomis, antrai pridedant tokį pat statymą. Daugiausia 4 rankos.', 'Split: turn two cards of equal value into two hands, adding an equal bet for the second. Up to 4 hands.')}</li>
+          <li>{L('Blackjack – tūzas ir dešimties vertės korta iš karto. Moka 3 : 2: statęs 10 gauni 25.', 'Blackjack: an ace and a ten-value card straight away. It pays 3 : 2, so a bet of 10 returns 25.')}</li>
+          <li>{L('Draudimas – pusės statymo spėjimas, kad dalytojas su tūzu turi blackjack. Moka 2 : 1.', 'Insurance: a side bet of half your stake that a dealer showing an ace has blackjack. It pays 2 : 1.')}</li>
+          <li>{L('6 kaladės, maišomos prieš kiekvieną ranką.', '6 decks, shuffled before every hand.')}</li>
           <li>{L('Tūzai skaidomi vieną kartą ir gauna po vieną kortą. 21 po skaidymo nėra blackjack.', 'Aces split once and get one card each. 21 after a split is not a blackjack.')}</li>
           <li>{L('Jei dalytojas rodo tūzą ar dešimtuką, jis blackjack pasitikrina prieš tavo ėjimą.', 'With an ace or a ten showing, the dealer checks for blackjack before you act.')}</li>
         </ul>
-        <p>{L(`RTP ${pct(blackjack.rtp({}), 1)} galioja žaidžiant bazine strategija. Kiekviena klaida jį mažina.`, `The ${pct(blackjack.rtp({}), 1)} RTP holds when you play basic strategy. Every mistake lowers it.`)}</p>
+        <p>{L(`${pct(blackjack.rtp({}), 1)} grąža (RTP) galioja žaidžiant bazine strategija – vidutiniškai geriausiais ėjimais. Kiekviena klaida ją mažina.`, `The ${pct(blackjack.rtp({}), 1)} return (RTP) holds when you play basic strategy, the best moves on average. Every mistake lowers it.`)}</p>
         <p class="soft small">{L('Klavišai: tarpas dalinti, H imti, S stovėti, D dubliuoti, P skaidyti, I drausti, N nedrausti, A patarimas.', 'Keys: Space deal, H hit, S stand, D double, P split, I insure, N no insurance, A advice.')}</p></>} />
     </>
   );

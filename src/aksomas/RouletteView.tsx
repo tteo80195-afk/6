@@ -149,7 +149,7 @@ export function Roulette() {
           <Canvas draw={drawWheel} wake={wake} label={L('Ruletės ratas', 'Roulette wheel')} />
         </div>
         <div class="rl-res" aria-live="polite">
-          {res ? <><b class={'big ' + color(res.n)}>{res.n}</b><span>{name(res.n)}<strong>{res.net === 0 ? L('statymai grąžinti', 'bets returned') : signed(res.net)}</strong></span></> : <span>{busy ? L('Ratas sukasi', 'The wheel is spinning') : L('Vienas nulis, 37 laukeliai', 'Single zero, 37 pockets')}</span>}
+          {res ? <><b class={'big ' + color(res.n)}>{res.n}</b><span>{name(res.n)}<strong>{res.net === 0 ? L('statymai grąžinti', 'bets returned') : signed(res.net)}</strong></span></> : <span>{busy ? L('Ratas sukasi', 'The wheel is spinning') : L('Vienas nulis, 37 laukeliai', 'One zero, 37 pockets')}</span>}
           <div class="nums">{nums.map((n, i) => <i key={i} class={color(n)}>{n}</i>)}</div>
         </div>
         <Board up={up} disabled={busy} won={res?.n ?? null} />
@@ -165,10 +165,10 @@ export function Roulette() {
         <div class="stack"><div class="scroll"><table><thead><tr><th>{L('Statymas', 'Bet')}</th><th class="r">{L('Moka', 'Pays')}</th><th class="r">{L('Tikimybė', 'Chance')}</th><th class="r">RTP</th></tr></thead><tbody>
           {([[1, L('vienas skaičius', 'one number')], [2, L('du gretimi skaičiai', 'two neighbours')], [3, L('trys iš eilės, 0-1-2, 0-2-3', 'three in a row, 0-1-2, 0-2-3')], [4, L('keturi aplink kampą, 0–3', 'four around a corner, 0–3')], [6, L('šeši (dvi eilės)', 'six (two rows)')], [12, L('tuzinas arba stulpelis', 'dozen or column')], [18, L('raudona, juoda, lyginis, nelyginis, 1–18, 19–36', 'red, black, even, odd, 1–18, 19–36')]] as [number, string][]).map(([k, l]) => <tr key={k}><td>{l}</td><td class="r">{36 / k - 1} : 1</td><td class="r">{pct(k / 37, 2)}</td><td class="r">{pct(36 / 37, 3)}</td></tr>)}
         </tbody></table></div>
-        <div class="row"><select aria-label={L('Statymo vieta', 'Bet position')} value={pick} onChange={(e) => setPick(e.currentTarget.value)}>{Object.values(SPOTS).map((s) => <option key={s.id} value={s.id}>{T(s.name)}</option>)}</select><button class="btn" disabled={busy} onClick={() => book.put(pick)}>{L('Padėti žetoną', 'Place chip')}</button></div>
+        <div class="row"><select aria-label={L('Statymo vieta', 'Where to bet')} value={pick} onChange={(e) => setPick(e.currentTarget.value)}>{Object.values(SPOTS).map((s) => <option key={s.id} value={s.id}>{T(s.name)}</option>)}</select><button class="btn" disabled={busy} onClick={() => book.put(pick)}>{L('Padėti žetoną', 'Place chip')}</button></div>
         <p class="soft small">{L('Sąrašas patogus klaviatūrai ir ekrano skaitytuvui.', 'The list is handy for keyboards and screen readers.')}</p></div>) }]} how={<>
         <p>{L('Pasirink žetono vertę, dėk žetonus ant stalo ir suk. Žetonas ant linijos dengia abu gretimus skaičius, ant kampo – keturis, ant išorinio krašto – visą eilę arba dvi.', 'Pick a chip value, place chips on the table and spin. A chip on a line covers both neighbours, on a corner four numbers, on the outer edge a whole row or two.')}</p>
-        <p>{L('Visi statymai grąžina vienodai: 36/37. Statymų sistemos ir ankstesni skaičiai to nepakeičia – kiekvienas sukimas nepriklausomas.', 'Every bet returns the same: 36/37. Betting systems and earlier numbers do not change that, because every spin is independent.')}</p>
+        <p>{L('Visi statymai vidutiniškai grąžina tiek pat: 36 iš 37 pastatytų. Statymų sistemos ir ankstesni skaičiai to nepakeičia – kiekvienas sukimas nepriklausomas.', 'Every bet returns the same on average: 36 of every 37 staked. Betting systems and earlier numbers do not change that, because every spin is independent.')}</p>
         <p class="soft small">{L('Klavišai: tarpas sukti, Z atšaukti. Tarp sukimų bent 5 sekundės.', 'Keys: Space spins, Z undoes. At least 5 seconds between spins.')}</p></>} />
     </>
   );

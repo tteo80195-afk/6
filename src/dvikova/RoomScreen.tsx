@@ -32,7 +32,7 @@ function Door() {
   return (
     <div class="cup-start room-door">
       <h2>{L('Kambarys dviem', 'A room for two')}</h2>
-      <p>{L('Susitarkite kodą ir žaiskite kiekvienas iš savo įrenginio.', 'Agree on a code and play, each on your own device.')}</p>
+      <p>{L('Susitarkite kodą ir žaiskite kiekvienas iš savo įrenginio.', 'Agree on a code and play, each of you on your own device.')}</p>
       <div class="panel stack">
         <label class="field"><span>{L('Vardas', 'Name')} <em>{L('slapyvardis, ne tikras vardas', 'a nickname, not your real name')}</em></span><div class="inp"><input value={name} maxLength={16} onInput={(e) => setName(e.currentTarget.value)} /></div></label>
         <First />
@@ -60,7 +60,7 @@ function Table() {
   const no = !foe || locked || show || v.phase === 'atskleidimas' || status.value !== 'yra' || onBreak.value;
   const go = () => { sfx.bet(); setRun(null); let r = route; if (v.game === 'minos' && r.length !== ROUTE) { r = randomRoute(); setRoute(r); } lock(v.game === 'minos' ? r : null); };
   useKeys({ space: () => { if (!no && !(poor && foe)) go(); } });
-  const why = res && !res.o ? (res.why === 'nutraukta' ? L('Abu dingote, statymai grąžinti.', 'You both dropped out, stakes returned.') : res.bad[0] === me ? (res.why === 'pakeistas' ? L('Tavo skaičius neatitiko užrakto.', 'Your number did not match its lock.') : L('Tavo skaičius neatskleistas laiku.', 'Your number was not revealed in time.')) : res.why === 'pakeistas' ? L(`${foeN} pakeitė savo skaičių, todėl pralaimi.`, `${foeN} changed their number and loses.`) : L(`${foeN} neatskleidė skaičiaus per 10 s, todėl pralaimi.`, `${foeN} did not reveal within 10 s and loses.`)) : '';
+  const why = res && !res.o ? (res.why === 'nutraukta' ? L('Abu dingote, statymai grąžinti.', 'You both dropped out, stakes returned.') : res.bad[0] === me ? (res.why === 'pakeistas' ? L('Tavo skaičius neatitiko užrakto.', 'Your number did not match its lock.') : L('Tavo skaičius neatskleistas laiku.', 'Your number was not revealed in time.')) : res.why === 'pakeistas' ? L(`${foeN} pakeitė savo skaičių, todėl pralaimi.`, `${foeN} changed their number and loses.`) : L(`${foeN} neatskleidė skaičiaus per 10 s, todėl pralaimi.`, `${foeN} did not reveal their number within 10 s and loses.`)) : '';
   return (
     <>
       <div class="room-bar"><b>{L('Kambarys', 'Room')} <span class="code">{v.code}</span></b><button class="btn slim" onClick={() => { void navigator.clipboard?.writeText(v.code); sfx.tap(); }}>{L('Kopijuoti kodą', 'Copy code')}</button>{status.value === 'dingo' && <span class="bad">{L('Ryšys nutrūko, jungiamasi iš naujo', 'Connection lost, reconnecting')}</span>}<span class="sp hide-m" /><button class="btn slim" onClick={quit}>{L('Išeiti', 'Leave')}</button></div>
@@ -75,7 +75,7 @@ function Table() {
         <div class="field"><span class="lab">{L('Statymas', 'Stake')} <em>{L('kambario taškai', 'room points')}</em></span><Seg value={v.stake} disabled={!wait || show} onChange={(x) => change(v.game, x)} options={[...new Set([...steps, v.stake])].sort((a, b) => a - b).map((x) => [x, num(x)] as const)} /></div>
       </div>
       {fault.value && <p class="note bad" role="alert">{(ERR[fault.value] ?? (() => L('Serveris veiksmo nepriėmė, raundas nepasikeitė. Pabandyk dar kartą.', 'The server did not accept that and the round is unchanged. Try again.')))()}</p>}
-      <div class="panel under prose"><p>{L('Užrakindamas savo naršyklėje sukuri slaptą skaičių, o varžovas mato tik jo maišą. Užrakinus abiem, skaičiai atskleidžiami ir iš jų kartu apskaičiuojama baigtis. Neatskleidęs per 10 sekundžių pralaimi, todėl išjungti langą blogai besiklostant neverta.', 'Locking in creates a secret number in your browser and your opponent sees only its hash. Once both have locked, the numbers are revealed and the outcome is calculated from both. Whoever does not reveal within 10 seconds loses, so closing the window does not help.')}</p><p class="soft">{L('Namų dalies nėra. Žetonai galioja tik šiame kambaryje.', 'There is no house share. Chips are valid only in this room.')}</p></div>
+      <div class="panel under prose"><p>{L('Užrakindamas savo naršyklėje sukuri slaptą skaičių, o varžovas mato tik jo maišą – atspaudą, iš kurio skaičiaus nesužinosi. Užrakinus abiem, skaičiai atskleidžiami ir iš jų kartu apskaičiuojama baigtis. Neatskleidęs per 10 sekundžių pralaimi, todėl išjungti langą blogai besiklostant neverta.', 'Locking in creates a secret number in your browser and your opponent sees only its hash, a fingerprint that does not give the number away. Once both have locked, the numbers are revealed and the outcome is calculated from both. Whoever does not reveal within 10 seconds loses, so closing the window does not help.')}</p><p class="soft">{L('Namų dalies nėra. Taškai galioja tik šiame kambaryje.', 'There is no house edge. Points are valid only in this room.')}</p></div>
     </>
   );
 }

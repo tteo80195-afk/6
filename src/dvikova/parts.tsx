@@ -19,7 +19,7 @@ export function Locks({ who, round, shown }: { who: number[]; round: Opened | nu
   return (
     <details class="locks">
       <summary>{open ? L('Slapti skaičiai atskleisti', 'Secret numbers revealed') : L('Slapti skaičiai užrakinti', 'Secret numbers locked')} <span class="soft">{L('kodas', 'code')} {k.code}, {L('raundas', 'round')} {k.nonce}</span></summary>
-      <p class="soft small">{L('Prieš raundą kiekvienas dalyvis sugalvoja slaptą skaičių ir parodo tik jo maišą. Baigtis skaičiuojama iš visų skaičių kartu, todėl nė vienas dalyvis jos vienas nenulemia. Žaidžiant prieš botus visi skaičiai sukuriami tavo naršyklėje.', 'Before the round every player picks a secret number and shows only its hash. The outcome comes from all the numbers together, so no single player decides it. When you play against bots, all numbers are created in your browser.')}</p>
+      <p class="soft small">{L('Prieš raundą kiekvienas dalyvis sugalvoja slaptą skaičių ir parodo tik jo maišą – atspaudą, iš kurio skaičiaus nesužinosi. Baigtis skaičiuojama iš visų skaičių kartu, todėl nė vienas dalyvis jos vienas nenulemia. Žaidžiant prieš botus visi skaičiai sukuriami tavo naršyklėje.', 'Before the round every player picks a secret number and shows only its hash, a fingerprint that does not give the number away. The outcome comes from all the numbers together, so no single player decides it. When you play against bots, all numbers are created in your browser.')}</p>
       <ul>{who.map((w, k) => <li key={k}><b>{nameOf(w)}</b><code>{cut(commit(s[k]))}</code>{open && <code class="ok" title={s[k]}>{cut(s[k])}</code>}</li>)}</ul>
     </details>
   );

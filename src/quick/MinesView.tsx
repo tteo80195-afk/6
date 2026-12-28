@@ -98,14 +98,14 @@ export function Mines() {
           </div>
           <div class="side" aria-live="polite">
             {end ? <><div><b>{signed(end.net)}</b>{end.hit >= 0 ? L('Pataikei ant minos', 'You hit a mine') : L('Atsiimta ', 'Cashed out ') + mul(end.mult)}</div></>
-              : <><div><b>{n ? mul(cur) : '–'}</b>{L('dabar', 'now')}</div><div><b>{n < TILES - m ? mul(next) : '–'}</b>{L('po kito saugaus', 'after next safe')}</div></>}
+              : <><div><b>{n ? mul(cur) : '–'}</b>{L('dabar', 'now')}</div><div><b>{n < TILES - m ? mul(next) : '–'}</b>{L('po kito saugaus', 'after the next')}</div></>}
           </div>
         </div>
       </div>
       <RtpStrip def={mines} p={{ mines: m, open: 1 }} />
       <GameInfo def={mines} how={<>
         <p>{L('Atidarinėk langelius ir venk minų. Po kiekvieno saugaus langelio daugiklis auga; atsiimti gali bet kada.', 'Open tiles and avoid the mines. The multiplier grows with every safe tile; cash out whenever you like.')}</p>
-        <p>{L('Daugiklis lygus 0,99 / tikimybė išlikti iki šios vietos, todėl grąža vienoda, kad ir kada sustotum. Minos padėtos prieš pirmą paspaudimą ir nejuda.', 'The multiplier equals 0.99 / the chance of getting this far, so the return is the same wherever you stop. Mines are placed before your first tap and never move.')}</p>
+        <p>{L('Daugiklis – 0,99 padalyta iš tikimybės nueiti iki šios vietos, todėl vidutiniškai grįžta tiek pat, kad ir kada sustotum. Minos padėtos prieš pirmą paspaudimą ir nejuda.', 'The multiplier is 0.99 divided by the chance of getting this far, so the average return is the same wherever you stop. Mines are placed before your first tap and never move.')}</p>
         <p class="soft small">{L('Klavišai: tarpas – pradėti arba atsiimti, R – atsitiktinis langelis.', 'Keys: Space starts or cashes out, R opens a random tile.')}</p>
       </>} />
     </>

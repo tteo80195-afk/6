@@ -103,7 +103,7 @@ export function Dice() {
           <div class="field"><span class="lab">{L('Laimi, kai skaičius', 'Win when the number is')}</span>
             <Seg value={p.mode} onChange={setMode} disabled={a.on} options={[['under', L('mažiau', 'under')], ['over', L('nuo', 'from')], ['inside', L('tarp', 'inside')], ['outside', L('už ribų', 'outside')]]} /></div>
           <div class={range ? 'two' : ''}>
-            <NumIn label={range ? L('Nuo', 'From') : L('Riba', 'Line')} value={p.a / 100} set={(v) => set({ a: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />
+            <NumIn label={range ? L('Nuo', 'From') : L('Riba', 'Threshold')} value={p.a / 100} set={(v) => set({ a: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />
             {range && <NumIn label={L('Iki', 'To')} value={p.b / 100} set={(v) => set({ b: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />}
           </div>
           <dl class="kv small"><dt>{L('Tikimybė', 'Chance')}</dt><dd>{num(chance, 2)} %</dd><dt>{L('Daugiklis', 'Multiplier')}</dt><dd>×{num(m, 4)}</dd><dt>{L('Laimėjus gausi', 'Win pays')}</dt><dd>{cr(pay(bet.value, m))}</dd></dl>
@@ -114,13 +114,13 @@ export function Dice() {
           <LastResults game="dice" fmt={(r) => num(+(/[\d.]+$/.exec(r.text[1])?.[0] ?? 0), 2)} />
           <div class="readout" aria-live="polite">
             <div class="huge">{res ? num(res.x / 100, 2) : mul(m)}</div>
-            <p>{res ? (res.ok ? L('Pataikyta.', 'Hit.') : L('Pro šalį.', 'Missed.')) + ' ' + signed(res.net) : L('Temk geltoną rankenėlę ir pasirink savo tikimybę.', 'Drag the yellow handle to choose your odds.')}</p>
+            <p>{res ? (res.ok ? L('Pataikyta.', 'Hit.') : L('Pro šalį.', 'Missed.')) + ' ' + signed(res.net) : L('Temk geltoną rankenėlę ir pasirink savo tikimybę.', 'Drag the yellow handle to choose your chance.')}</p>
           </div>
         </div>
       </div>
       <RtpStrip def={dice} p={p} />
       <GameInfo def={dice} how={<>
-        <p>{L('Kiekvienas metimas – vienodai tikėtinas skaičius nuo 0,00 iki 99,99. Pasirink ribą arba intervalą; daugiklis visada lygus 99 / tikimybė.', 'Each roll is an equally likely number from 0.00 to 99.99. Choose a line or an interval; the multiplier is always 99 / chance.')}</p>
+        <p>{L('Kiekvienas metimas – vienodai tikėtinas skaičius nuo 0,00 iki 99,99. Pasirink ribą arba ruožą. Kuo mažesnė tikimybė, tuo didesnis daugiklis: 99 padalyta iš tikimybės procentais.', 'Each roll gives a number from 0.00 to 99.99, all equally likely. Choose a threshold or a range. The smaller the chance, the higher the multiplier: 99 divided by the chance in percent.')}</p>
         <p>{L('Taškai virš liniuotės – ankstesni metimai. Jie nieko nepasako apie kitą: kiekvienas metimas nepriklausomas.', 'The dots above the ruler are earlier rolls. They say nothing about the next one: every roll is independent.')}</p>
       </>} />
     </>

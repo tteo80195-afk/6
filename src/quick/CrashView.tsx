@@ -154,7 +154,7 @@ export function Crash() {
             {fl && !a.on ? (
               <div class="stack" style="gap:8px">
                 <button class="btn cash wide" onClick={cash}>{L('Sustoti', 'Stop')}</button>
-                <button class="btn wide" onClick={half} disabled={!!fl.half}>{fl.half ? L(`Pusė sustabdyta ties ${mul(fl.half)}`, `Half stopped at ${mul(fl.half)}`) : L(`Sustabdyti pusę (${cr(fl.bet / 2)} statymo)`, `Stop half (${cr(fl.bet / 2)} of bet)`)}</button>
+                <button class="btn wide" onClick={half} disabled={!!fl.half}>{fl.half ? L(`Pusė sustabdyta ties ${mul(fl.half)}`, `Half stopped at ${mul(fl.half)}`) : L(`Sustabdyti pusę (${cr(fl.bet / 2)} statymo)`, `Stop half (${cr(fl.bet / 2)} of the bet)`)}</button>
               </div>
             ) : auto
               ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
@@ -178,8 +178,8 @@ export function Crash() {
       </div>
       <RtpStrip def={crash} p={{ target }} cfg={'' + target} />
       <GameInfo def={crash} how={<>
-        <p>{L('Daugiklis auga, kol laikosi siūlas. Sustok laiku ir gausi statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas.', 'The multiplier grows while the string holds. Stop in time and you get your bet times the multiplier shown. If the string snaps first, the bet is lost.')}</p>
-        <p>{L('Tikimybė pasiekti daugiklį m yra lygiai 0,99 / m, todėl grąža vienoda, kad ir kada sustotum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching multiplier m is exactly 0.99 / m, so the return is the same whenever you stop. The snap point is fixed before launch and does not depend on what you do.')}</p>
+        <p>{L('Sustok, kol siūlas nenutrūko, ir gausi statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas. Gali sustabdyti ir pusę statymo, o kita pusė skris toliau.', 'Stop before the string snaps and you get your bet times the multiplier shown. If it snaps first, the bet is lost. You can also stop half the bet and let the other half fly on.')}</p>
+        <p>{L('Pasiekti ×2 tikimybė yra 49,5 %, ×10 – 9,9 %: visada 0,99 padalyta iš daugiklio, todėl vidutiniškai grįžta tiek pat, kad ir kada sustotum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching ×2 is 49.5% and ×10 is 9.9%: always 0.99 divided by the multiplier, so the average return is the same wherever you stop. The snap point is fixed before launch and does not depend on what you do.')}</p>
         <p class="soft small">{L('Klavišai: tarpas – paleisti arba sustoti, H – sustabdyti pusę.', 'Keys: Space launches or stops, H stops half.')}</p>
       </>} />
     </>

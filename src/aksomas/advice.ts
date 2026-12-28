@@ -21,15 +21,15 @@ export function advise(s: BjState): Advice {
 export function whyOf(cards: readonly number[], up: number, best: Act) {
   const { t, soft } = total(cards);
   const weak = up >= 2 && up <= 6;
-  return best === 'split' ? (val(cards[0]) === 1 ? L('Du tūzai kartu yra tik 12, o atskirai kiekvienas prasideda nuo 11.', 'Two aces together make only 12, but apart each starts from 11.')
-      : val(cards[0]) === 8 ? L('16 yra prasčiausia ranka. Du aštuonetai atskirai praranda mažiau.', '16 is the worst hand. Two eights apart lose less.')
+  return best === 'split' ? (val(cards[0]) === 1 ? L('Du tūzai kartu yra tik 12, o atskirai kiekvienas prasideda nuo 11.', 'Two aces together make only 12, but split, each starts from 11.')
+      : val(cards[0]) === 8 ? L('16 yra prasčiausia ranka. Du aštuonetai atskirai praranda mažiau.', '16 is the worst hand. Two separate eights lose less.')
         : L(`Dalytojas rodo ${upName(up)}, ir dvi atskiros rankos vertos daugiau nei viena.`, `The dealer shows ${upName(up)}, and two separate hands are worth more than one.`))
     : best === 'double' ? (soft ? L('Tūzas neleidžia perlipti 21, o dalytojo korta silpna: verta padidinti statymą.', 'The ace keeps you from going over 21 and the dealer’s card is weak, so raise the stake.') : L(`Iš ${t} viena korta dažnai padaro stiprią ranką, todėl dabar verta statyti dvigubai.`, `From ${t}, one card often makes a strong hand, so this is the time to double.`))
     : best === 'stand' ? (t >= 17 && !soft ? L(`Turint ${t}, dar viena korta dažniau sugadina ranką nei pagerina.`, `With ${t}, one more card ruins the hand more often than it helps.`)
         : soft ? L(`${t} su tūzu prieš šią kortą jau pakankamai stipru.`, `${t} with an ace is already strong enough against this card.`)
-          : L(`Dalytojas rodo ${upName(up)} ir turės traukti pats: leisk perlipti jam.`, `The dealer shows ${upName(up)} and must draw: let them go over.`))
-    : t <= 11 && !soft ? L('Viena korta tavęs perlipti negali, todėl imti nerizikinga.', 'One card cannot take you over 21, so hitting is free of risk.')
-      : soft ? L('Su tūzu viena korta tavęs neperkels per 21, o ranka dar per silpna.', 'With an ace one card cannot take you over 21, and the hand is still weak.')
+          : L(`Dalytojas rodo ${upName(up)} ir turės traukti pats: leisk perlipti jam.`, `The dealer shows ${upName(up)} and has to draw: let the dealer go over.`))
+    : t <= 11 && !soft ? L('Viena korta tavęs perlipti negali, todėl imti nerizikinga.', 'One card cannot take you over 21, so there is no risk in hitting.')
+      : soft ? L('Su tūzu viena korta tavęs neperkels per 21, o ranka dar per silpna.', 'With an ace, one card cannot take you over 21, and the hand is still weak.')
         : weak ? L(`${t} per mažai, kad stovėtum net prieš ${upName(up)}.`, `${t} is too low to stand on, even against ${upName(up)}.`)
           : L(`Dalytojas rodo ${upName(up)} ir dažnai surinks 17 ar daugiau. Stovint su ${t} pralaimima dar dažniau.`, `The dealer shows ${upName(up)} and will often reach 17 or more. Standing on ${t} loses even more often.`);
 }

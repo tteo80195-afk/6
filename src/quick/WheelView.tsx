@@ -76,7 +76,7 @@ export function Wheel() {
         <div class="stage"><Canvas draw={draw} wake={wake} label={L('Besisukantis vėjarodis', 'A spinning weathervane')} /><LastResults game="wheel" /><p class="sr" aria-live="polite">{res && mul(res.mult) + ' ' + signed(res.net)}</p></div>
       </div>
       <RtpStrip def={wheel} p={{ n, risk }} cfg={`${n}_${risk}`} />
-      <GameInfo def={wheel} how={<p>{L('Visi sektoriai vienodo dydžio ir vienodai tikėtini. Ratas sustoja ties sektoriaus viduriu, todėl niekada neatrodo, kad „vos nepataikei“.', 'All sectors are the same size and equally likely. The wheel stops at the middle of a sector, so it never looks like you “nearly” won.')}</p>} />
+      <GameInfo def={wheel} how={<p>{L('Atgauni daugiau, nei statei, kai ratas sustoja ties didesniu nei ×1 daugikliu. Visi sektoriai vienodo dydžio ir vienodai tikėtini. Ratas sustoja ties sektoriaus viduriu, todėl niekada neatrodo, kad „vos nepataikei“.', 'You win more than you bet when the wheel stops on a sector above ×1. All sectors are the same size and equally likely. The wheel stops at the middle of a sector, so it never looks as if you “nearly” won.')}</p>} />
     </>
   );
 }
