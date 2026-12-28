@@ -27,7 +27,7 @@ export default function Limits({ sub }: { sub: string[] }) {
             <dt>{L('Šios sesijos trukmė', 'This session')}</dt><dd>{clock(now.value - session.value.start)}</dd>
             <dt>{L('Šios sesijos rezultatas', 'Session net')}</dt><dd>{signed(sessionNet.value)}</dd>
           </dl>
-          <a href={MATHS}>{L('Šiandien ir šią savaitę: pagal kiemą ir dieną', 'Today and this week: by yard and by day')}</a>
+          <a class="btn line wide" href={MATHS}>{L('Šiandien ir šią savaitę: pagal kiemą ir dieną', 'Today and this week: by yard and by day')}</a>
           <h2 style="margin-top:8px">{L('Pertrauka', 'Break')}</h2>
           {onBreak.value ? <p>{L('Statymai išjungti dar', 'Betting is off for another')} <b>{clock(l.breakUntil - now.value)}</b>. {L('Sutrumpinti pertraukos negalima, pailginti – galima.', 'A break cannot be shortened, only extended.')}</p> : <p class="soft">{L('Pertraukos metu statymai išjungti visuose septyniuose kiemuose. Atšaukti jos negalima.', 'During a break betting is off in all seven yards. It cannot be cancelled.')}</p>}
           <div class="row">{brk(36e5, L('1 valanda', '1 hour'))}{brk(24 * 36e5, L('1 diena', '1 day'))}{brk(7 * 24 * 36e5, L('7 dienos', '7 days'))}{brk(30 * 24 * 36e5, L('30 dienų', '30 days'))}</div>
