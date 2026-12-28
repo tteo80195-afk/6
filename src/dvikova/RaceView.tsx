@@ -6,7 +6,7 @@ import { BetInput, GameInfo, MainBtn, RtpStrip, Seg, bet, useKeys } from '../ui/
 import { reduced, sleep } from '../ui/canvas';
 import { TRACK, lenktynes, type RaceO } from '../core/games/dvikovos';
 import { BotTag, Locks, Say, Sign, nameOf } from './parts';
-import { last, note, playDuel, someBots } from './state';
+import { last, note, playDuel, redo, someBots } from './state';
 import { HUES } from './PotView';
 
 const Boat = ({ c }: { c: string }) => <svg class="boat" viewBox="0 0 84 50" aria-hidden="true"><path d="M42 2 62 30H22z" fill={c} /><path d="M42 2 42 30H22z" fill="#000" opacity="0.22" /><path d="M2 26 24 30h36l22-4-14 22H16z" fill={c} /><path d="M2 26 24 30h36l22-4-6 9H8z" fill="#000" opacity="0.18" /></svg>;
@@ -31,10 +31,10 @@ export function RaceView() {
           <div class="water"><div class="mover" style={`--p:${pos[i] / end}`}><Boat c={HUES[i]} /></div></div>
         </div>))}</div>
       <Say>{run?.over ? <><strong>{win ? L(`Laimi ${nameOf(who[win])}`, `${nameOf(who[win])} wins`) : L('Tavo laivelis pirmas', 'Your boat is first')}</strong> {signed(run.net)}</> : run ? L('Bankas', 'Pot') + ' ' + cr(bet.value * m) : L(`Bankas ${cr(bet.value * n)}, kiekvieno galimybė ${pct(1 / n, 1)}`, `Pot ${cr(bet.value * n)}, everyone’s chance is ${pct(1 / n, 1)}`)}</Say>
-      <div class="panel dock dv-dock"><div class="field"><span class="lab">{L('Laivelių', 'Boats')}</span><Seg value={n} disabled={busy} onChange={(x) => { setRun(null); setN(x); }} options={[2, 3, 4, 5, 6].map((x) => [x, String(x)] as const)} /></div><BetInput label={L('Kiekvieno įnašas', 'Each stakes')} disabled={busy} /><MainBtn disabled={busy} onClick={() => void go()}>{run?.over ? L('Plaukti dar kartą', 'Race again') : L('Startas', 'Start')}</MainBtn></div>
-      <Locks who={who} round={run ? last.value : null} shown={!!run?.over} />
+      <div class="panel dock dv-dock"><div class="field"><span class="lab">{L('Laivelių', 'Boats')}</span><Seg value={n} disabled={busy} onChange={(x) => { setRun(null); setN(x); }} options={[2, 3, 4, 5, 6].map((x) => [x, String(x)] as const)} /></div><BetInput label={L('Kiekvieno įnašas', 'Stake per player')} disabled={busy} /><MainBtn disabled={busy} onClick={() => void go()}>{run?.over ? L('Plaukti dar kartą', 'Race again') : L('Startas', 'Start')}</MainBtn></div>
+      <Locks who={who} round={run ? last.value : null} shown={!!run?.over} redo={redo.value} />
       <RtpStrip def={lenktynes} p={{ n }} cfg={'n' + n} />
-      <GameInfo def={lenktynes} how={<><p>{L(`Kiekvienu yriu laivelis pasistumia nuo 1 iki 6 langelių. Laimi pirmas nuplaukęs ${TRACK}. Jei keli finišuoja kartu, laimi toliausiai nuplaukęs, o visai lygiosiomis lyderiai iriasi dar kartą.`, `With each stroke a boat moves 1 to 6 squares. The first to cover ${TRACK} wins. If several finish together, the furthest wins, and if still equal the leaders row again.`)}</p><p>{L('Baigtis nulemta prieš startą. Visų laivelių galimybės vienodos, laimėtojas gauna visus įnašus.', 'The outcome is fixed before the start. Every boat has the same chance and the winner gets all the stakes.')}</p></>} />
+      <GameInfo def={lenktynes} how={<><p>{L(`Kiekvienu yriu laivelis pasistumia nuo 1 iki 6 langelių. Laimi pirmas nuplaukęs ${TRACK}. Jei keli finišuoja kartu, laimi toliausiai nuplaukęs, o visai lygiosiomis lyderiai iriasi dar kartą.`, `With each stroke a boat moves 1 to 6 squares. The first to cover ${TRACK} wins. If several finish together, the furthest wins, and if they are still level, the leaders row again.`)}</p><p>{L('Baigtis nulemta prieš startą. Visų laivelių galimybės vienodos, laimėtojas gauna visus įnašus.', 'The outcome is fixed before the start. Every boat has the same chance and the winner gets all the stakes.')}</p></>} />
     </>
   );
 }

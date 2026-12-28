@@ -77,7 +77,7 @@ export function Limbo() {
         </div>
       </div>
       <RtpStrip def={limbo} p={{ target }} cfg={'' + target} />
-      <GameInfo def={limbo} how={<p>{L('Pasirink tikslą iki ×1 000 000. Kibiras iškart nusileidžia iki atsitiktinio gylio; tikimybė pasiekti m yra 0,99 / m.', 'Choose a target up to ×1,000,000. The bucket drops at once to a random depth; the chance of reaching m is 0.99 / m.')}</p>} />
+      <GameInfo def={limbo} how={<p>{L('Pasirink tikslą iki ×1 000 000. Kibiras nusileidžia iki atsitiktinio gylio. Tikimybė pasiekti ×2 yra 49,5 %, ×10 – 9,9 %: visada 0,99 padalyta iš tikslo.', 'Choose a target up to ×1,000,000. The bucket drops to a random depth. The chance of reaching ×2 is 49.5% and ×10 is 9.9%: always 0.99 divided by the target.')}</p>} />
     </>
   );
 }

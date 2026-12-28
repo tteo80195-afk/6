@@ -17,13 +17,17 @@ export const next = persisted<Next>('dvkitas', { code: Array.from({ length: 5 },
 export interface Opened { hash: string; code: string; nonce: number; s: string[] }
 export const opened = persisted<Opened[]>('dvslapti', [], each(() => true));
 export const last = signal<Opened | null>(null);
+/** Paskutinio raundo sąlygos: iš jų ir atskleistų skaičių baigtį galima perskaičiuoti vietoje. */
+export const redo = signal<{ def: GameDef<any, any>; p: unknown; o: unknown } | null>(null);
 /** Raundas su `n` dalyvių. Sėkla atskleidžiama iškart po starto, kitam raundui paruošiami nauji skaičiai. */
 export function playDuel<P, O>(def: GameDef<P, O>, p: P, bet: number, n: number, gap: number, show: number): Played<O> | null {
-  return play(def, p, bet, gap, show, () => {
+  const r = play(def, p, bet, gap, show, () => {
     const k = next.value, s = k.s.slice(0, n), server = jointSeed(s), hash = commit(server), ref: SeedRef = { hash, client: k.code, nonce: k.nonce };
     last.value = { hash, code: k.code, nonce: k.nonce, s }; opened.value = [last.value, ...opened.value].slice(0, 300); next.value = { ...k, nonce: k.nonce + 1, s: fresh() };
     return { ref, stream: new FairStream(server, ref.client, ref.nonce) };
   });
+  if (r) redo.value = { def, p, o: r.o };
+  return r;
 }
 
 /* ---------- Lentelė: tik čia iš tikrųjų sužaistos dvikovos ---------- */

@@ -42,3 +42,15 @@ export const SKINS: Record<string, Skin> = {
     poly(c, '#0c0f2a', [0, h, 0, h * 0.82, w * 0.14, h * 0.76, w * 0.3, h * 0.9, w * 0.62, h * 0.88, w * 0.8, h * 0.79, w, h * 0.86, w, h]);
     for (const [x, s] of [[0.09, 0.15], [0.93, 0.11]]) { const r = h * s; c.fillStyle = '#c9cde8'; c.beginPath(); c.arc(w * x, h * 0.83, r, Math.PI, 0); c.fill(); c.fillStyle = '#8d93c2'; c.fillRect(w * x - r, h * 0.83, r * 2, h * 0.2); c.fillStyle = '#12163a'; c.save(); c.translate(w * x, h * 0.83); c.rotate(x < 0.5 ? 0.5 : -0.5); c.fillRect(-r * 0.13, -r * 1.02, r * 0.26, r * 0.95); c.restore(); } } },
 };
+
+/** Premijos būgnų spalvos: tas pats automatas kitu paros metu. */
+export const NIGHT: Record<string, [string, string]> = { gintaras: ['#ffe9b8', '#ffdc97'], svente: ['#2f5a4a', '#274c3f'], koriai: ['#6b3d14', '#5a310e'], observatorija: ['#4a3590', '#3e2b7c'] };
+/** Premijos scena: piešiama vieną kartą įėjus (arba pakilus daugikliui), ne kas kadrą. `v` – 0…1, cx, cy – lango vidurys. */
+export function bonus(c: C, w: number, h: number, id: string, v: number, cx: number, cy: number) {
+  const dark = id === 'observatorija' || id === 'svente', glow = dark ? (id === 'svente' ? '#ff6a1f' : '#8f6bff') : SKINS[id].glow, R = Math.hypot(w, h), g = c.createRadialGradient(cx, cy, h * 0.2, cx, cy, Math.max(w * 0.6, h)); g.addColorStop(0, glow); g.addColorStop(1, glow + '00'); c.save();
+  c.globalAlpha = 0.5 * v; c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalAlpha = (dark ? 0.09 : 0.2) * v; for (let i = 0; i < 18; i++) { const a = (i * Math.PI) / 9; poly(c, '#fff3c4', [cx, cy, cx + R * Math.cos(a), cy + R * Math.sin(a), cx + R * Math.cos(a + 0.15), cy + R * Math.sin(a + 0.15)]); } c.globalAlpha = 1;
+  if (id === 'svente' || id === 'kalve') for (const [col, k] of [['#d9400f', 1], ['#ff8a1f', 0.68], ['#ffd95e', 0.36]] as const) { c.fillStyle = col; const n = Math.max(9, Math.round(w / 46)); for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n) * w, s = (w / n) * 0.8, t = h * (0.1 + 0.17 * rnd(i + 3)) * v * k * (1 + 1.1 * Math.abs(x / w - 0.5) * 2); c.beginPath(); c.moveTo(x - s * k, h); c.quadraticCurveTo(x - s * k, h - t * 0.5, x + (rnd(i) - 0.5) * s, h - t); c.quadraticCurveTo(x + s * k, h - t * 0.5, x + s * k, h); c.fill(); } }
+  else if (id === 'koriai') { const n = Math.round(w / 34); for (let i = 0; i < n; i++) { const x = (i / n) * w, s = w / n, t = 10 + rnd(i + 8) * h * 0.13 * (0.5 + Math.abs(x / w - 0.5) * 3); c.fillStyle = '#ffb91f'; rr(c, x, -20, s + 1, t + 20, s / 2); c.fill(); c.fillStyle = '#ffe08a'; rr(c, x + s * 0.22, -20, s * 0.16, t + 8, 3); c.fill(); } }
+  else for (let i = 0; i < 70; i++) { const x = rnd(i + 21) * w, y = rnd(i + 61) * h, r = 1.5 + rnd(i) * 3.5; if (i / 70 > v) break; poly(c, '#fffbe2', [x, y - r * 2, x + r * 0.5, y - r * 0.5, x + r * 2, y, x + r * 0.5, y + r * 0.5, x, y + r * 2, x - r * 0.5, y + r * 0.5, x - r * 2, y, x - r * 0.5, y - r * 0.5]); }
+  c.restore();
+}

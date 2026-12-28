@@ -9,6 +9,7 @@ import { Roulette } from '../aksomas/RouletteView';
 import { Baccarat } from '../aksomas/BaccaratView';
 import { BjTrainer } from '../aksomas/BjTrainer';
 import '../aksomas/aksomas.css';
+import '../ui/gulscias.css';
 
 const LIST: { id: string; name: Text; C: ComponentType }[] = [
   { id: 'blackjack', name: ['Blackjack', 'Blackjack'], C: Blackjack },

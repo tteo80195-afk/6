@@ -1,1 +1,155 @@
-{ "hands": 0, "bots": [], "steps": [] }
+{
+ "hands": 120240,
+ "bots": [
+  "uola",
+  "tvarkingas",
+  "spaudejas",
+  "klijuotojas",
+  "audra",
+  "skaiciuotojas"
+ ],
+ "seed": 2027,
+ "rules": "df0277fa",
+ "steps": [
+  {
+   "lesson": 0,
+   "bb100": -123.39,
+   "se": 8.08,
+   "vpip": 62.2,
+   "pfr": 1.8,
+   "showdown": 22.5,
+   "gain": {
+    "bb100": 0,
+    "se": 0
+   }
+  },
+  {
+   "lesson": 1,
+   "bb100": -110.77,
+   "se": 8.18,
+   "vpip": 62.2,
+   "pfr": 1.8,
+   "showdown": 21.5,
+   "gain": {
+    "bb100": 12.63,
+    "se": 1.5
+   }
+  },
+  {
+   "lesson": 2,
+   "bb100": -109.71,
+   "se": 8.17,
+   "vpip": 62.2,
+   "pfr": 1.8,
+   "showdown": 22.1,
+   "gain": {
+    "bb100": 1.06,
+    "se": 0.18
+   }
+  },
+  {
+   "lesson": 3,
+   "bb100": -90.35,
+   "se": 6.98,
+   "vpip": 62.6,
+   "pfr": 29.9,
+   "showdown": 18.1,
+   "gain": {
+    "bb100": 19.36,
+    "se": 6.17
+   }
+  },
+  {
+   "lesson": 4,
+   "bb100": -30.77,
+   "se": 4.91,
+   "vpip": 20.4,
+   "pfr": 9.8,
+   "showdown": 7.8,
+   "gain": {
+    "bb100": 59.58,
+    "se": 6.01
+   }
+  },
+  {
+   "lesson": 5,
+   "bb100": -22.43,
+   "se": 4.41,
+   "vpip": 16,
+   "pfr": 5.9,
+   "showdown": 6.2,
+   "gain": {
+    "bb100": 8.34,
+    "se": 3.39
+   }
+  },
+  {
+   "lesson": 6,
+   "bb100": -19.03,
+   "se": 4.15,
+   "vpip": 16,
+   "pfr": 5.9,
+   "showdown": 6.7,
+   "gain": {
+    "bb100": 3.4,
+    "se": 1.79
+   }
+  },
+  {
+   "lesson": 7,
+   "bb100": -12.82,
+   "se": 3.93,
+   "vpip": 16,
+   "pfr": 5.9,
+   "showdown": 6.1,
+   "gain": {
+    "bb100": 6.21,
+    "se": 1.37
+   }
+  },
+  {
+   "lesson": 8,
+   "bb100": -13.69,
+   "se": 3.84,
+   "vpip": 16,
+   "pfr": 5.9,
+   "showdown": 6,
+   "gain": {
+    "bb100": -0.86,
+    "se": 0.92
+   }
+  },
+  {
+   "lesson": 9,
+   "bb100": -2.57,
+   "se": 2.87,
+   "vpip": 16,
+   "pfr": 5.9,
+   "showdown": 3.5,
+   "gain": {
+    "bb100": 11.12,
+    "se": 2.5
+   }
+  },
+  {
+   "lesson": 10,
+   "bb100": 10.35,
+   "se": 3.27,
+   "vpip": 16,
+   "pfr": 5.9,
+   "showdown": 2.9,
+   "gain": {
+    "bb100": 12.92,
+    "se": 1.85
+   }
+  }
+ ],
+ "diff": {
+  "bb100": 133.74,
+  "se": 7.85
+ },
+ "known": {
+  "bb100": 120.06,
+  "se": 7.92
+ }
+}

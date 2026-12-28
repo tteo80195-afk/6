@@ -45,3 +45,38 @@
 @media (max-width: 860px) and (max-height: 760px) { .side { gap: 0 16px; font-size: 14px; flex-wrap: nowrap; white-space: nowrap; } }
 
 @media (max-width: 860px) and (max-height: 700px) { :root:has(.first-tip) .sea { gap: 3px; padding: 30px 0 3px; } }
+
+/* Siauri telefonai: lauko viduje niekas nenukerpama (.stage slepia perteklių, todėl puslapio plotis to neparodo) */
+.board button, .pays div { min-width: 0; padding-inline: 0; }
+@media (max-width: 374px) {
+  .side { gap: 0 18px; } .side div { display: block; } .side b { font-size: 22px; }
+  .board, .board:is(*) { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding-inline: 5px; }
+  .pays { gap: 2px; padding-inline: 5px; } .pays div { padding-inline: 0; letter-spacing: -0.02em; }
+  .hl { padding-inline: 8px; } .hl-main { gap: 8px; max-width: 100%; } .hl-main > .card { flex: none; } .hl-opt { min-width: 84px; width: 84px; padding: 6px 4px; font-size: 13px; } .hl-opt b { font-size: 24px; }
+  .readout p { font-size: 14px; max-width: min(34ch, 100vw - 100px); }
+}
+@media (max-width: 374px) and (max-height: 760px) {
+  .stage:has(.board) .last { display: none; }
+  .board { padding-top: 6px; } .board button { height: clamp(41px, calc((var(--free) - 190px) / 6), 46px); }
+}
+
+/* Sprendimo skaičiai ten, kur žiūrima: suma ant mygtuko, tikimybė ir išmoka pačiame lauke (kompiuteryje jie matomi šone) */
+.btn .sum { display: inline-block; min-width: 4.2em; margin-left: 4px; text-align: left; font-variant-numeric: tabular-nums; }
+.facts, .pays.odds { display: none; }
+@media (max-width: 860px) {
+  .facts { position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; justify-content: center; gap: 6px 18px; font-weight: 600; font-size: 15px; white-space: nowrap; pointer-events: none; }
+  .pays.odds { display: flex; position: absolute; left: 0; right: 0; bottom: 8px; padding-block: 0; pointer-events: none; }
+  .pays.odds div { padding: 0 1px 4px; font-size: 16px; overflow: hidden; } .pays.odds i { display: block; height: 6px; margin: 0 -1px 4px; }
+}
+.pays .at { box-shadow: inset 0 0 0 2px #fff; }
+@media (max-width: 374px) { .btn .sum { display: block; min-width: 0; margin: 0; text-align: center; } .last { gap: 4px; } .last span { padding-inline: 6px; } }
+/* Kritulys: kritimo vietų skaitiklis ir paliesto indo tikimybė */
+.note { position: absolute; left: 14px; top: 50px; max-width: 13ch; font-size: 14px; font-weight: 600; line-height: 1.35; pointer-events: none; }
+.note b { display: block; font: 800 30px/1 var(--display); }
+.note i { display: inline-block; width: 16px; border-top: 2px dashed; margin-right: 5px; vertical-align: 4px; }
+@media (min-width: 861px) { .note { left: 34px; top: 40px; max-width: 18ch; font-size: 16px; } .note b { font-size: 48px; } }
+/* Aukštyn žemyn: raundo eiga */
+ol.hl-chain { list-style: none; margin: 0; padding: 3px; min-height: 92px; gap: 8px; }
+.hl-chain li { flex: none; min-width: 44px; display: grid; justify-items: center; gap: 4px; font: 700 15px/1.1 var(--display); white-space: nowrap; }
+.hl-chain .miss { opacity: 0.6; }
+.hl-chain em { font: 800 15px/1 var(--body); font-style: normal; }

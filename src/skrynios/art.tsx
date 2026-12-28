@@ -43,9 +43,12 @@ export const PAL: Record<string, [string, string, string, string]> = {
   jura: ['#2f8fb3', '#123f5c', '#bfe8f2', '#f2b23c'], miskas: ['#4c9a56', '#1d4a2c', '#cde8b4', '#e0b13a'], medis: ['#a5713f', '#4d2c14', '#e3bd8d', '#cf4632'], rozine: ['#d95d7f', '#6e1e3c', '#ffd0da', '#f6c445'],
   violetine: ['#8c5fd0', '#3b2170', '#ddc9ff', '#f6c445'], raudona: ['#cf3f35', '#5f120f', '#ffc7b0', '#f6d060'], kaulas: ['#e9dfc8', '#7b6a4a', '#fffaf0', '#3f8f86'], anglis: ['#56627c', '#1d2436', '#a9b6d2', '#ef9a1e'], ledas: ['#76c6e8', '#22608a', '#effbff', '#d970c8'],
 };
+/** Tūris: ant pagrindinių formų krenta ta pati šviesa iš viršaus kairės. Perėjimas apibrėžtas vieną kartą puslapyje, žr. Turis. */
+const SHAPE: Record<string, string[]> = Object.fromEntries(Object.entries(GLYPH).map(([g, x]) => [g, x.filter(([d, i]) => i === 0 && /z/i.test(d)).map(([d]) => d)]));
+export const Turis = () => <svg class="turis" width="0" height="0" aria-hidden="true"><defs><linearGradient id="turis" gradientUnits="userSpaceOnUse" x1="10" y1="2" x2="38" y2="46"><stop offset="0" stop-color="#fff" stop-opacity="0.42" /><stop offset="0.42" stop-color="#fff" stop-opacity="0" /><stop offset="0.58" stop-color="#0a0626" stop-opacity="0" /><stop offset="1" stop-color="#0a0626" stop-opacity="0.42" /></linearGradient></defs></svg>;
 export function Art({ g, p, size }: { g: string; p: string; size?: number }) {
   const c = PAL[p];
-  return <svg class="art" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{GLYPH[g].map(([d, i], k) => (d.includes('z') || d.includes('Z') ? <path key={k} d={d} fill={c[i]} /> : <path key={k} d={d} stroke={c[i]} stroke-width="1.6" fill="none" />))}</svg>;
+  return <svg class="art" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{GLYPH[g].map(([d, i], k) => (d.includes('z') || d.includes('Z') ? <path key={k} d={d} fill={c[i]} /> : <path key={k} d={d} stroke={c[i]} stroke-width="1.6" fill="none" />))}{SHAPE[g].map((d, k) => <path key={'s' + k} d={d} fill="url(#turis)" />)}</svg>;
 }
 /** Skrynios piešinys: savo spalvos lentos, apkaustai ir ženklas ant dangčio. */
 export function ChestArt({ g, p, body, open }: { g: string; p: string; body: [string, string, string]; open?: boolean }) {

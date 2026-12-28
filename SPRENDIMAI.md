@@ -88,3 +88,13 @@
 - Automatinis žaidimas sustoja, kai skirtukas nematomas. Taip pat sąžiningiau: nežiūrint niekas nestatoma.
 - Jei žmogus tą pačią milisekundę žaidžia dviejuose greta atvertuose languose, naršyklės saugykla vis dar gali prarasti vieną įrašą. Tai būtų sprendžiama tik serveriu; kreditai vertės neturi, todėl palikta.
 - Stiliai įdėti į patį HTML: puslapis didesnis apie 8 KB, bet pirmas vaizdas ateina viena užklausa anksčiau.
+
+## Po 16:15
+- **Laboratorija** raundus skaičiuoja greitu atsitiktinių skaičių generatoriumi, ne SG1: tūkstančiams žaidėjų HMAC būtų per lėtas. Tikimybės tos pačios.
+- **„Tavo matematika“** perkelta prie laboratorijos, nes pradžios puslapis buvo pasiekęs 60 KB ribą. Sena nuoroda nukreipia.
+- **Turnyruose keliais stalais** kiti stalai sužaidžia po vieną ranką, kol žaidi savąją. Prizai: 18 vietų – 40/30/20/10, 27 – 35/25/18/13/9 %. Omaha – tik iki 9 vietų.
+- **Omahos** rankos nepatenka į „Silpnas vietas“ ir stiliaus statistiką: tie vertinimai sukurti Holdemui.
+- **Automatų premijos pavyzdys** rodo vidurinę pagal išmoką (iš 101 rastos), o ne pačią dosniausią premiją, kad nesužadintų per didelių lūkesčių.
+- Blackjack patarėjas skaidymo vertę kai kur nuvertina iki 1 % statymo; treniruoklis naudoja tikslesnę lentelę. Patarėjo neperrašiau: palyginus 540 rankų, jo siūlomas veiksmas sutampa 539. Skiriasi tik 10 ir 2 prieš 4: patarėjas mato tikslias kortas ir siūlo imti, skirtumas – 0,07 % statymo.
+- **Priminimas ilsėtis** pasirodo tik tarp raundų. Nutraukti raundą per vidurį būtų ir nemalonu, ir nesąžininga.
+- Priminimo dažnį galima keisti iškart: tai pagalba, ne limitas. 24 val. taisyklė galioja pralaimėjimo, laiko ir statymo limitams.

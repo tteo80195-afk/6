@@ -102,7 +102,7 @@
 }
 .stage.rl { scroll-margin-top: 66px; }
 .acts .btn:nth-child(3):nth-last-child(2) { grid-column: 1 / -1; }
-.bac-bet .chip { right: auto; top: auto; left: calc(50% - var(--s) / 2); bottom: calc(var(--s) * -0.42); }
+.bac-bet .chip { right: auto; top: auto; left: calc(50% - var(--s) / 2); bottom: calc(var(--s) * -0.5); }
 .bac-bets { margin-bottom: 8px; }
 .rboard .hit { fill: transparent; stroke: none; }
 .bac-bet { padding-bottom: 26px; }
@@ -155,3 +155,50 @@
   .stage.bac { padding: 6px 10px 10px; gap: 4px; } .stage.bac .nums:empty { display: none; } .bac-top { gap: 26px; } .bac-hand { grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 3px 10px; } .bac-hand > b { font-size: 28px; } .bac-hand .fan { grid-column: 1 / -1; min-height: 0; } .bac-hand .card { --cw: 42px !important; } .bac .verdict { font-size: 17px; min-height: 22px; line-height: 22px; margin: 0; } .bac-bet { min-height: 82px; padding: 2px 4px 20px; gap: 1px; }
 }
 @media (max-width: 380px) { .bac-bets { gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.15fr); } .bac-bet strong { font-size: 18px; } .velvetnav { gap: 6px; } .velvetnav a { font-size: 16px; } }
+
+/* Statymų apžvalga prieš sukimą ir kiekvieno statymo rezultatas po jo */
+.chip { position: relative; transition: opacity 0.3s, filter 0.3s; }
+.chip.lost { opacity: 0.42; filter: grayscale(0.7); }
+.chip.paid { outline: 3px solid #fff; outline-offset: 1px; z-index: 2; }
+.chip em { position: absolute; left: 50%; top: 68%; transform: translateX(-50%); padding: 2px 5px; background: #fff; color: #33060f; font: 700 13px/1 var(--body); white-space: nowrap; }
+.cover { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: 3px 14px; font-weight: 500; }
+.cover dt { font-size: 14px; } .cover dd { margin: 0; font: 600 20px/1.1 var(--display); text-align: right; } .cover .note { grid-column: 1 / -1; text-align: left; font: 600 14px/1.25 var(--body); color: #f0d3b0; }
+.paidlist { list-style: none; margin: 10px 0 0; padding: 0; min-height: 24px; display: flex; flex-wrap: wrap; gap: 5px 16px; font-size: 15px; } .paidlist li { color: #f3cfcb; } .paidlist .win { color: #fff; font-weight: 700; }
+@media (max-width: 860px) { .paidlist { justify-content: center; font-size: 14px; } }
+@media (hover: none) { .spot:hover > rect:only-of-type { filter: none; } }
+@media (max-width: 860px) and (max-height: 760px) { .cover { grid-template-columns: repeat(3, auto); grid-auto-flow: column; grid-template-rows: auto auto; gap: 1px 12px; } .cover dt { font-size: 12px; grid-row: 1; } .cover dd { font-size: 17px; text-align: left; grid-row: 2; } .cover .note { display: none; } .rl-res:has(.cover) .nums { display: none; } }
+
+/* Dalijimas: korta atskrenda iš dėžutės užversta ir atsiverčia vietoje; suma pasirodo tik jai atsivertus */
+.shoe { position: absolute; right: clamp(10px, 4%, 60px); top: 44px; width: 58px; height: 78px; transform: rotate(14deg); }
+.shoe i { position: absolute; inset: 0; border-radius: 6px; background: repeating-linear-gradient(-45deg, #33060f 0 7px, #6d3a30 7px 8px); box-shadow: inset 0 0 0 3px #fdeee6, 0 2px 4px rgb(0 0 0 / 0.5); } .shoe i:nth-child(2) { transform: translate(-3px, -3px); } .shoe i:nth-child(3) { transform: translate(-6px, -6px); }
+.velvet .card { --fx: min(34vw, 420px); animation: var(--anim, ak-deal) 0.46s var(--d, 0ms) both cubic-bezier(0.25, 0.7, 0.3, 1); }
+.velvet .card.back { animation-name: var(--anim, ak-fly); }
+.velvet .card:not(.back)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(45deg, transparent 0 7px, rgb(240 211 176 / 0.28) 7px 8px), repeating-linear-gradient(-45deg, #33060f 0 7px, #6d3a30 7px 8px); box-shadow: inset 0 0 0 calc(var(--cw) * 0.055) #fdeee6; opacity: 0; animation: var(--cover, ak-back) 0.46s var(--d, 0ms) both linear; }
+@keyframes ak-deal { 0% { transform: translate(var(--fx), -70px) rotate(20deg); opacity: 0; } 12% { opacity: 1; } 58% { transform: none; } 78% { transform: rotateY(90deg); } 100% { transform: none; } }
+@keyframes ak-back { 0%, 77% { opacity: 1; } 78%, 100% { opacity: 0; } }
+@keyframes ak-fly { 0% { transform: translate(var(--fx), -70px) rotate(20deg); opacity: 0; } 12% { opacity: 1; } 58%, 100% { transform: none; } }
+@keyframes ak-flip { 0%, 100% { transform: none; } 50% { transform: rotateY(90deg); } }
+@keyframes ak-flip-back { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes ak-in { from { opacity: 0; } }
+.bj-side .sum > b, .bac-hand > b { animation: ak-in 0.15s var(--s, 0.36s) both; }
+.bjt .sum > b { animation: none; } .bjt .card { --anim: deal; --cover: none; }
+.quick .card, .quick .card::after { animation-duration: 0.12s !important; animation-delay: 0s !important; } .quick .sum > b, .quick .bac-hand > b { animation: none; }
+@media (prefers-reduced-motion: reduce) { .velvet .card, .velvet .card::after, .velvet .sum > b, .velvet .bac-hand > b { animation: none !important; } }
+.sum { align-items: center; } .sum .chip em { font-weight: 700; opacity: 1; font-size: 13px; }
+.bac-bet .chip em { top: 66%; } .velvet.stage { scroll-margin-top: 66px; }
+
+/* Patarėjas telefone: atsakymas tarp dalytojo ir tavo kortų, vertės ant mygtukų, viskas be slinkimo */
+.verdict.say { font-size: 22px; line-height: 1.1; } .verdict.say small { display: block; margin: 4px auto 0; max-width: 42ch; font: 500 14px/1.3 var(--body); color: #fdeee6; }
+.evnote { margin: 0; }
+@media (max-width: 860px) {
+  .shoe { width: 40px; height: 54px; top: 56px; right: 16px; } .bac .shoe { display: none; }
+  .table:not(.bjt) .first .acts { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 5px; } .table:not(.bjt) .first .acts .btn { grid-column: auto; min-height: 56px; padding: 0 2px; font-size: 14px; line-height: 1.15; white-space: normal; }
+}
+@media (max-width: 860px) { .bac .warn { padding-top: 10px; } }
+@media (max-width: 860px) and (max-height: 760px) { .stage:has(.bj) .last span:not(:last-child) { display: none; } }
+@media (max-width: 860px) and (max-height: 700px) { .table:not(.bjt) .bj .card { --cw: 55px !important; } .verdict.say small { line-height: 1.22; } }
+@media (max-width: 340px) { .bac-bets { gap: 5px; } .bac-bet strong { font-size: 15.5px; } .verdict.say small { font-size: 13px; } }
+/* Penki veiksmai siaurame telefone telpa vienoje eilėje; po kelių skaidymų rankos mažėja, kad mygtukai liktų matomi */
+@media (max-width: 380px) { .table:not(.bjt) .first .acts:has(.btn:nth-child(5)) { grid-template-columns: minmax(44px, 0.8fr) repeat(3, minmax(0, 1.2fr)) minmax(44px, 0.9fr); gap: 4px; } .table:not(.bjt) .first .acts:has(.btn:nth-child(5)) .btn { padding: 0; font-size: 12px; } .acts:has(.btn:nth-child(5)) .btn small { font-size: 12px; } }
+@media (max-width: 860px) and (max-height: 760px) { .table:not(.bjt) .bj:has(.hands > :nth-child(3)) .card { --cw: 38px !important; } .hands:has(> :nth-child(3)) { gap: 4px 14px; } .hands:has(> :nth-child(3)) .sum > b { font-size: 21px; } }
+@media (max-width: 860px) and (max-height: 760px) { .bj:has(.hands > :nth-child(3)) { gap: 3px; padding-block: 8px 6px; } .hands:has(> :nth-child(3)) .chip { --s: 24px !important; } .hands:has(> :nth-child(3)) .bj-side, .bj-side:has(~ .hands > :nth-child(3)) { gap: 2px; } }

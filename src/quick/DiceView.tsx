@@ -30,6 +30,12 @@ export function Dice() {
     }
     setP(q); setRes(null); wake.current?.();
   };
+  /** Žaidėjas gali rinktis ne tik ribą, bet ir tikimybę ar daugiklį; riba perskaičiuojama (0,01 % tikslumu). */
+  const setChance = (pc: number) => {
+    const w = clamp(Math.round(pc * 100), 1, 9800);
+    if (p.mode === 'under') set({ a: w }); else if (p.mode === 'over') set({ a: 10000 - w });
+    else { const inside = p.mode === 'inside' ? w : 10000 - w, a = Math.min(p.a, 10000 - inside); set({ a, b: a + inside - 1 }); }
+  };
   const setMode = (mode: DiceMode) => set(mode === 'inside' || mode === 'outside' ? { mode, a: 3000, b: 6999 } : { mode, a: 5000 });
 
   const roll = async (): Promise<number | null> => {
@@ -49,13 +55,13 @@ export function Dice() {
   const a = useAuto(async () => { const n = await roll(); await sleep(settings.value.fast ? 60 : 260); return n; });
   useKeys({ space: () => (auto ? (a.on ? a.stop() : void a.start()) : void roll()) });
 
-  const geo = (w: number, h: number) => ({ x0: w < 520 ? 22 : 60, x1: w - (w < 520 ? 22 : 60), y: h - (w < 520 ? 92 : 130) });
+  const geo = (w: number, h: number) => ({ x0: w < 520 ? 22 : 60, x1: w - (w < 520 ? 22 : 60), y: h - (w < 520 ? 106 : 130) });
   const draw = ({ c, w, h, t }: Frame) => {
     const { x0, x1, y } = geo(w, h), X = (v: number) => x0 + ((x1 - x0) * v) / 10000, small = w < 520;
     const q = anim.current, k = q.t0 < 0 ? 1 : clamp((performance.now() / 1000 - q.t0) / 0.11), v = q.from + (q.to - q.from) * easeOut(k);
     // Potvynio vanduo iki iškritusios ribos
     c.fillStyle = 'rgba(15,42,48,0.3)'; c.beginPath(); c.moveTo(x0, y + 26);
-    const tall = small ? 86 : 150;
+    const tall = small ? clamp(y - 136, 56, 86) : clamp(y - 300, 90, 150);
     if (res || busy) {
       const xv = X(v); c.lineTo(x0, y - tall);
       for (let x = x0; x <= xv; x += 6) c.lineTo(x, y - tall + Math.sin(x * 0.05 + (reduced() ? 0 : t * 3)) * 4);
@@ -103,24 +109,29 @@ export function Dice() {
           <div class="field"><span class="lab">{L('Laimi, kai skaičius', 'Win when the number is')}</span>
             <Seg value={p.mode} onChange={setMode} disabled={a.on} options={[['under', L('mažiau', 'under')], ['over', L('nuo', 'from')], ['inside', L('tarp', 'inside')], ['outside', L('už ribų', 'outside')]]} /></div>
           <div class={range ? 'two' : ''}>
-            <NumIn label={range ? L('Nuo', 'From') : L('Riba', 'Line')} value={p.a / 100} set={(v) => set({ a: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />
+            <NumIn label={range ? L('Nuo', 'From') : L('Riba', 'Threshold')} value={p.a / 100} set={(v) => set({ a: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />
             {range && <NumIn label={L('Iki', 'To')} value={p.b / 100} set={(v) => set({ b: Math.round(v * 100) })} min={0} max={99.99} disabled={a.on} />}
           </div>
-          <dl class="kv small"><dt>{L('Tikimybė', 'Chance')}</dt><dd>{num(chance, 2)} %</dd><dt>{L('Daugiklis', 'Multiplier')}</dt><dd>×{num(m, 4)}</dd><dt>{L('Laimėjus gausi', 'Win pays')}</dt><dd>{cr(pay(bet.value, m))}</dd></dl>
+          <div class="two">
+            <NumIn label={L('Tikimybė, %', 'Chance, %')} value={chance} set={setChance} min={0.01} max={98} disabled={a.on} />
+            <NumIn label={L('Daugiklis ×', 'Multiplier ×')} value={m} d={4} set={(v) => setChance(99 / v)} min={1.0102} max={9900} disabled={a.on} />
+          </div>
+          <dl class="kv small"><dt>{L('Laimėjus gausi', 'Win pays')}</dt><dd>{cr(pay(bet.value, m))}</dd></dl>
           {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
         <div class="stage" style="touch-action:pan-y">
           <Canvas draw={draw} wake={wake} onPointer={pointer} label={L('Liniuotė nuo 0 iki 100', 'A ruler from 0 to 100')} />
           <LastResults game="dice" fmt={(r) => num(+(/[\d.]+$/.exec(r.text[1])?.[0] ?? 0), 2)} />
+          <div class="facts" aria-hidden="true"><span>{num(chance, 2)} %</span><span>×{num(m, 4)}</span><span>{L('gausi ', 'pays ')}<b>{cr(pay(bet.value, m))}</b></span></div>
           <div class="readout" aria-live="polite">
             <div class="huge">{res ? num(res.x / 100, 2) : mul(m)}</div>
-            <p>{res ? (res.ok ? L('Pataikyta.', 'Hit.') : L('Pro šalį.', 'Missed.')) + ' ' + signed(res.net) : L('Temk geltoną rankenėlę ir pasirink savo tikimybę.', 'Drag the yellow handle to choose your odds.')}</p>
+            <p>{res ? (res.ok ? L('Pataikyta.', 'Hit.') : L('Pro šalį.', 'Missed.')) + ' ' + signed(res.net) : L('Temk geltoną rankenėlę ir pasirink savo tikimybę.', 'Drag the yellow handle to choose your chance.')}</p>
           </div>
         </div>
       </div>
       <RtpStrip def={dice} p={p} />
       <GameInfo def={dice} how={<>
-        <p>{L('Kiekvienas metimas – vienodai tikėtinas skaičius nuo 0,00 iki 99,99. Pasirink ribą arba intervalą; daugiklis visada lygus 99 / tikimybė.', 'Each roll is an equally likely number from 0.00 to 99.99. Choose a line or an interval; the multiplier is always 99 / chance.')}</p>
+        <p>{L('Kiekvienas metimas – vienodai tikėtinas skaičius nuo 0,00 iki 99,99. Pasirink ribą arba ruožą. Kuo mažesnė tikimybė, tuo didesnis daugiklis: 99 padalyta iš tikimybės procentais.', 'Each roll gives a number from 0.00 to 99.99, all equally likely. Choose a threshold or a range. The smaller the chance, the higher the multiplier: 99 divided by the chance in percent.')}</p>
         <p>{L('Taškai virš liniuotės – ankstesni metimai. Jie nieko nepasako apie kitą: kiekvienas metimas nepriklausomas.', 'The dots above the ruler are earlier rolls. They say nothing about the next one: every roll is independent.')}</p>
       </>} />
     </>

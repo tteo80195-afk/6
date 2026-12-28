@@ -4,16 +4,19 @@ import { sfx } from '../app/audio';
 import { settings } from '../app/bank';
 import { drawItem, type Chest } from '../core/games/chests';
 import { reduced } from '../ui/canvas';
+import { T, crs, signed } from '../app/i18n';
 import { Art } from './art';
 
 /** Juostos kaimynai – vien piešinys. Jie traukiami pagal tas pačias tikras tikimybes, todėl „beveik“ nepasitaiko dažniau, nei turėtų. */
 const filler = (c: Chest, n: number) => Array.from({ length: n }, () => drawItem(c, Math.random()));
 export interface Spin { id: number; item: number; ms: number; /** Kol pakyla dangtis. */ wait?: number }
 
-/** Juosta sustoja tiksliai ties radinio viduriu. `up` – vertikali (dvikovose). */
-export function Reel({ c, spin, done, up, lit, quiet }: { c: Chest; spin: Spin | null; done?: () => void; up?: boolean; lit?: boolean; quiet?: boolean }) {
+/** Juosta sustoja tiksliai ties radinio viduriu. `up` – vertikali (dvikovose), `plate` – radinio vardas ir vertė šalia jo.
+ * Spinduliai užsidega tik sustojus ir tik tada, kai radinys vertas daugiau nei skrynia. */
+export function Reel({ c, spin, done, up, lit, quiet, plate }: { plate?: boolean; c: Chest; spin: Spin | null; done?: () => void; up?: boolean; lit?: boolean; quiet?: boolean }) {
   const box = useRef<HTMLDivElement>(null), belt = useRef<HTMLDivElement>(null), cb = useRef(done); cb.current = done;
   const fast = settings.value.fast || reduced();
+  const found = lit && spin ? c.items[spin.item] : null, gain = !!found && found.value > c.price;
   const target = !spin ? 5 : fast ? 9 : Math.max(12, Math.round(spin.ms / 95));
   const tiles = useMemo(() => { const t = filler(c, target + 9); if (spin) t[target] = spin.item; return t; }, [spin?.id, c.id]);
   useEffect(() => {
@@ -33,9 +36,11 @@ export function Reel({ c, spin, done, up, lit, quiet }: { c: Chest; spin: Spin |
     return () => { over = true; cancelAnimationFrame(raf); clearTimeout(guard); removeEventListener('resize', f); };
   }, [spin?.id, c.id]);
   return (
-    <div class={'reel' + (up ? ' up' : '') + (lit ? ' lit' : '')} ref={box} aria-hidden="true">
+    <div class={'reel' + (up ? ' up' : '') + (lit ? ' lit' : '') + (gain ? ' gain t' + found.tier : '')} ref={box} aria-hidden="true">
       <div class="belt" ref={belt}>{tiles.map((i, k) => <div key={k} class={'tile t' + c.items[i].tier + (lit && spin && k === target ? ' hit' : '')}><Art g={c.items[i].g} p={c.items[i].p} /></div>)}</div>
       <i class="mark" />
+      {found && plate && <div class={'plate t' + found.tier}><b>{T(found.name)}</b><span>{crs(found.value)} <em class={gain ? 'good' : ''}>{signed(found.value - c.price)}</em></span></div>}
+      {found && up && <b class="plus">+{crs(found.value)}</b>}
     </div>
   );
 }

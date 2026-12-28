@@ -55,6 +55,10 @@ const newSession = (): Session => ({ by: {}, start: Date.now(), last: Date.now()
 export const session = persisted<Session>('session', newSession(), (s) => each((x) => x.n >= 0)(s.by));
 /** Tos pačios sąskaitos nuo pat pradžių. */
 export const ledger = persisted<Record<string, Tab>>('mat', {}, each((x) => x.n >= 0));
+/** Kiekvienos dienos sąskaita, paskutinės 14 dienų: iš jos „Šiandien“ ir „Ši savaitė“. */
+export const days = persisted<Record<string, Record<string, Tab>>>('dienos', {}, each((x) => Object.values(x).every((t: any) => t?.n >= 0 && t.ms >= 0)));
+export const dayKey = (d = new Date()) => d.toLocaleDateString('sv');
+const bumpDay = (y: string, d: Partial<Tab>) => { const k = dayKey(), all = days.value; days.value = { ...Object.fromEntries(Object.entries(all).sort().slice(-14)), [k]: bump(all[k] ?? {}, y, d) }; };
 const YARD_OF = (g: string) => g === 'pokeris' || g === 'turnyras' ? 'stalas' : g.startsWith('dv-') ? 'dvikova' : g.startsWith('skryni') ? 'skrynios' : g === 'automatas' ? 'bugnai' : g === 'rungtynes' ? 'lyga' : ['blackjack', 'rulete', 'bakara'].includes(g) ? 'aksomas' : 'blyksnis';
 const USUAL: Record<string, number> = { blackjack: 0.99594, rulete: 36 / 37, bakara: 0.989, skrynia: 0.96, 'skryniu-dvikova': 0.96, automatas: 0.96, rungtynes: 0.95 };
 const theory = (g: string) => (YARD_OF(g) === 'stalas' || YARD_OF(g) === 'dvikova' ? 1 : USUAL[g] ?? 0.99);
@@ -76,7 +80,7 @@ const nextId = () => (history.value[0]?.id ?? 0) + 1;
 /* ============ Limitai ir pertrauka ============ */
 export interface Limits { loss: number | null; minutes: number | null; maxBet: number | null; remind: number }
 interface LimitState { now: Limits; pending: { v: Limits; at: number } | null; breakUntil: number; day: string; dayLoss: number; dayMs: number }
-const today = () => new Date().toLocaleDateString('sv');
+const today = () => dayKey();
 export const limits = persisted<LimitState>('limits', {
   now: { loss: null, minutes: null, maxBet: null, remind: 30 }, pending: null, breakUntil: 0, day: today(), dayLoss: 0, dayMs: 0,
 });
@@ -108,6 +112,8 @@ export function setLimits(v: Limits): 'now' | 'later' {
   };
   return 'later';
 }
+/** Laukiantis švelnesnis limitas atšaukiamas iškart: griežtesnis lieka. */
+export const keepLimits = () => { limits.value = { ...limits.value, pending: null }; };
 export function takeBreak(ms: number) {
   limits.value = { ...limits.value, breakUntil: Math.max(limits.value.breakUntil, Date.now() + ms) };
 }
@@ -122,7 +128,7 @@ if (typeof window !== 'undefined') setInterval(() => {
     limits.value = { ...limits.value, dayMs: limits.value.dayMs + d };
     const y = document.documentElement.dataset.yard, play = !!y && y !== 'index' && t - lastRound < 60_000;
     session.value = { ...session.value, last: t, ...(play ? { by: bump(session.value.by, y, { ms: d }) } : {}) };
-    if (play) ledger.value = bump(ledger.value, y, { ms: d });
+    if (play) { ledger.value = bump(ledger.value, y, { ms: d }); bumpDay(y, { ms: d }); }
   }
 }, 1000);
 
@@ -196,7 +202,7 @@ export function settle({ th, ...r }: Omit<Rec, 'id' | 'at'>, count = true, credi
     const s = session.value;
     const net = s.returned + payout - s.wagered;
     const curve = s.curve.length >= 240 ? [...s.curve.filter((_, i) => i % 2 === 0), net] : [...s.curve, net];
-    ledger.value = bump(ledger.value, y, d);
+    ledger.value = bump(ledger.value, y, d); bumpDay(y, d);
     session.value = { ...s, by: bump(s.by, y, d), returned: s.returned + payout, n: s.n + 1, last: Date.now(), curve };
     limits.value = { ...limits.value, dayLoss: limits.value.dayLoss - payout };
     if (count) {
@@ -237,6 +243,9 @@ export const firstSeen = persisted<Record<string, 1>>('pirmas', {});
  */
 type Pend = Omit<Rec, 'id' | 'at'> & { due: number };
 const pending = persisted<Record<string, Pend>>('pending', {}, each((x) => x.game && x.text && x.bet >= 0 && x.payout >= 0 && x.due));
+/** Raundas dar rodomas: priminimas palaukia, kol jis baigsis. */
+export const midRound = computed(() => Object.keys(pending.value).length > 0 || !!active.value.crash || !!active.value.pokeris);
+export const reminding = signal(false);
 function claim(key: string) {
   if (document.hidden) { document.addEventListener('visibilitychange', () => claim(key), { once: true }); return; } // piniginę keičia tik matomas skirtukas
   syncAll();

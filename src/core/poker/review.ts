@@ -39,7 +39,7 @@ export function review(p: Played, r: Rng, fmt: (chips: number) => string, iters 
     if (i === h.sbSeat || i === h.bbSeat) behind = 0;
     const live = p.start.filter((x) => x > 0).length, wide = live === 2 ? 0.85 : [0.5, 0.36, 0.28, 0.22, 0.19, 0.17, 0.16][Math.min(6, behind)], weaker = q(1 - pc);
     if (h.street === 0 && !raised && i !== h.bbSeat) {
-      if (move[1] === 'fold') { if (pc < wide * 0.55) { level = 'note'; code = 'open'; text = [`${S[0]} numetei ranką, stipresnę už ${weaker} % kitų: iš šios vietos ją verta kelti.`, `${S[1]} you folded a hand stronger than ${weaker}% of the others: it is worth raising from this seat.`]; } else text = [`${S[0]} numetei: iš šios vietos teisingai.`, `${S[1]} you folded: right from this seat.`]; }
+      if (move[1] === 'fold') { if (pc < wide * 0.55) { level = 'note'; code = 'open'; text = [`${S[0]} numetei ranką, stipresnę už ${weaker} % kitų: iš šios vietos ją verta kelti.`, `${S[1]} you folded a hand stronger than ${weaker}% of the others: it is worth raising from this seat.`]; } else text = [`${S[0]} numetei: iš šios vietos teisingai.`, `${S[1]} you folded: correct from this seat.`]; }
       else if (pc > wide * 1.45) { level = 'bad'; code = 'entry'; loss = Math.min(h.bb, (pc - wide) * 1.2 * h.bb); text = [`${S[0]} įėjai į banką su ranka, kuri stipresnė tik už ${weaker} % kitų: iš šios vietos ją verta mesti.`, `${S[1]} you entered with a hand stronger than only ${weaker}% of the others: fold it from this seat.`]; }
       else if (move[1] === 'call') { level = 'note'; code = 'limp'; text = [`${S[0]} tik atsakei: jei ranka verta žaisti, geriau pačiam kelti.`, `${S[1]} you only called: if the hand is worth playing, raise it yourself.`]; }
       else text = [`${S[0]} kėlei iki ${fmt(move[2]!)}: gera ranka šiai vietai.`, `${S[1]} you raised to ${fmt(move[2]!)}: a good hand for this seat.`];
@@ -47,11 +47,11 @@ export function review(p: Played, r: Rng, fmt: (chips: number) => string, iters 
       const base: Text = [`${S[0]} mokėjai ${fmt(o.toCall)} į ${fmt(pot)} banką: ${nums[0]}.`, `${S[1]} you paid ${fmt(o.toCall)} into a pot of ${fmt(pot)}: ${nums[1]}.`];
       text = base; if (eq < need - 0.04) { level = 'bad'; code = h.street === 3 ? 'catch' : 'call'; loss = -call; }
     } else if (move[1] === 'fold') {
-      if (eq * real > need + 0.05 && call > 0) { level = 'bad'; code = 'fold'; loss = eq * real * (pot + o.toCall) - o.toCall; text = [`${S[0]} numetei prieš ${fmt(o.toCall)} į ${fmt(pot)} banką, nors ${nums[0]}.`, `${S[1]} you folded to ${fmt(o.toCall)} into ${fmt(pot)}, though ${nums[1]}.`]; }
+      if (eq * real > need + 0.05 && call > 0) { level = 'bad'; code = 'fold'; loss = eq * real * (pot + o.toCall) - o.toCall; text = [`${S[0]} numetei prieš ${fmt(o.toCall)} į ${fmt(pot)} banką, nors ${nums[0]}.`, `${S[1]} you folded to ${fmt(o.toCall)} into ${fmt(pot)}, although ${nums[1]}.`]; }
       else text = [`${S[0]} numetei: ${nums[0]}.`, `${S[1]} you folded: ${nums[1]}.`];
     } else if (move[1] === 'raiseTo') {
       const paid = move[2]! - h.bet[i], be = paid / (paid + pot), rel = eq * (opps.length + 1);
-      if (rel >= 1.1) text = [`${S[0]} statei ${fmt(paid)} į ${fmt(pot)} banką turėdamas apie ${q(eq)} %: statai dėl vertės.`, `${S[1]} you bet ${fmt(paid)} into ${fmt(pot)} with about ${q(eq)}%: a value bet.`];
+      if (rel >= 1.1) text = [`${S[0]} statei ${fmt(paid)} į ${fmt(pot)} banką turėdamas apie ${q(eq)} %: statai dėl vertės, kad mokėtų silpnesni.`, `${S[1]} you bet ${fmt(paid)} into ${fmt(pot)} with about ${q(eq)}%: a value bet, one that weaker hands will pay.`];
       else { text = [`${S[0]} statei ${fmt(paid)} į ${fmt(pot)} banką turėdamas apie ${q(eq)} %: blefas atsiperka, jei visi meta bent ${q(be)} % kartų.`, `${S[1]} you bet ${fmt(paid)} into ${fmt(pot)} with about ${q(eq)}%: the bluff pays if everyone folds at least ${q(be)}% of the time.`]; if (rel < 0.7 && be > 0.45) { level = 'note'; code = 'bluff'; } }
     } else {
       const rel = eq * (opps.length + 1);

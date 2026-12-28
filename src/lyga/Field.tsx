@@ -1,7 +1,7 @@
 import { kick, net } from '../app/moments';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { L } from '../app/i18n';
-import { Canvas, clamp, easeInOut, easeOut, lerp, reduced, rr, type Frame } from '../ui/canvas';
+import { Canvas, clamp, easeInOut, easeOut, lerp, reduced, type Frame } from '../ui/canvas';
 import { Court } from '../core/games/sportas';
 import { info, stepAt, type Match } from './state';
 import { inkOn, TEAMS } from './teams';
@@ -55,9 +55,8 @@ export function Field({ m }: { m: Match }) {
       if (dt > 2000 && k && live) banner(c, w, h, L('SETO PABAIGA', 'END OF SET'), '', '#0c2617', f);
     }
     if (st < 0) { c.fillStyle = 'rgb(6 26 15 / 0.62)'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${small ? 20 : 28}px ${HEAD}`; c.fillText(L('Pradžia po', 'Starts in'), w / 2, h / 2 - (small ? 44 : 74)); c.font = `900 ${small ? 88 : 150}px ${HEAD}`; const s = Math.ceil(-e / 1000); c.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, w / 2, h / 2 + 12); }
-    else if (!live && (m.s !== 'f' || e - x.times[k] > 2000)) { c.fillStyle = 'rgb(6 26 15 / 0.72)'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; const [a, b, z] = x.c.end; c.font = `700 ${small ? 20 : 28}px ${HEAD}`; c.fillText(L('Baigta', 'Full time') + (m.s === 'k' && a === b ? L(`, pratęsimą laimi ${TEAMS.k[z ? m.a : m.h].name}`, `, ${TEAMS.k[z ? m.a : m.h].name} win in overtime`) : ''), w / 2, h / 2 - (small ? 48 : 82)); c.font = `900 ${small ? 100 : 170}px ${HEAD}`; c.fillText(`${a}:${b}`, w / 2, h / 2 + 12); }
+    else if (!live && (m.s !== 'f' || e - x.times[k] > 2000)) { c.fillStyle = 'rgb(6 26 15 / 0.72)'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; const [a, b, z] = x.c.end; c.font = `700 ${small ? 20 : 28}px ${HEAD}`; c.fillText(L('Baigta', 'Finished') + (m.s === 'k' && a === b ? L(`, pratęsimą laimi ${TEAMS.k[z ? m.a : m.h].name}`, `, ${TEAMS.k[z ? m.a : m.h].name} win in overtime`) : ''), w / 2, h / 2 - (small ? 48 : 82)); c.font = `900 ${small ? 100 : 170}px ${HEAD}`; c.fillText(`${a}:${b}`, w / 2, h / 2 + 12); }
     return live && !calm;
   };
   return <Canvas draw={draw} wake={wake} label={L('Rungtynių vaizdas iš viršaus', 'Match seen from above')} />;
 }
-void rr;

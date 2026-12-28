@@ -11,12 +11,12 @@ const range = (a: number, b: number, f: (n: number) => boolean = () => true) => 
 export const SPOTS: Record<string, Spot> = {};
 const add = (id: string, nums: number[], lt: string, en: string) => { SPOTS[id] = { id, nums, name: [lt, en] }; };
 for (let n = 0; n <= 36; n++) add('n' + n, [n], `skaičius ${n}`, `number ${n}`);
-const two = (a: number, b: number) => add(`s${a}-${b}`, [a, b], `du: ${a} ir ${b}`, `split ${a}, ${b}`);
+const two = (a: number, b: number) => add(`s${a}-${b}`, [a, b], `du: ${a} ir ${b}`, `two: ${a}, ${b}`);
 for (let n = 1; n <= 36; n++) { if (n % 3) two(n, n + 1); if (n <= 33) two(n, n + 3); }
 two(0, 1); two(0, 2); two(0, 3);
-for (let r = 0; r < 12; r++) { const a = r * 3 + 1; add('t' + a, [a, a + 1, a + 2], `trys: ${a}–${a + 2}`, `street ${a}–${a + 2}`); if (r < 11) add('x' + a, range(a, a + 5), `šeši: ${a}–${a + 5}`, `six line ${a}–${a + 5}`); }
-add('t012', [0, 1, 2], 'trys: 0, 1, 2', 'trio 0, 1, 2'); add('t023', [0, 2, 3], 'trys: 0, 2, 3', 'trio 0, 2, 3'); add('q0', [0, 1, 2, 3], 'keturi: 0–3', 'first four 0–3');
-for (let n = 1; n <= 32; n++) if (n % 3) add('q' + n, [n, n + 1, n + 3, n + 4], `keturi: ${n}, ${n + 1}, ${n + 3}, ${n + 4}`, `corner ${n}, ${n + 1}, ${n + 3}, ${n + 4}`);
+for (let r = 0; r < 12; r++) { const a = r * 3 + 1; add('t' + a, [a, a + 1, a + 2], `trys: ${a}–${a + 2}`, `three: ${a}–${a + 2}`); if (r < 11) add('x' + a, range(a, a + 5), `šeši: ${a}–${a + 5}`, `six: ${a}–${a + 5}`); }
+add('t012', [0, 1, 2], 'trys: 0, 1, 2', 'three: 0, 1, 2'); add('t023', [0, 2, 3], 'trys: 0, 2, 3', 'three: 0, 2, 3'); add('q0', [0, 1, 2, 3], 'keturi: 0–3', 'four: 0–3');
+for (let n = 1; n <= 32; n++) if (n % 3) add('q' + n, [n, n + 1, n + 3, n + 4], `keturi: ${n}, ${n + 1}, ${n + 3}, ${n + 4}`, `four: ${n}, ${n + 1}, ${n + 3}, ${n + 4}`);
 for (let i = 0; i < 3; i++) { add('d' + (i + 1), range(i * 12 + 1, i * 12 + 12), `${i + 1}-as tuzinas`, `dozen ${i + 1}`); add('c' + (i + 1), range(1, 36, (n) => n % 3 === (i + 1) % 3), `${i + 1}-as stulpelis`, `column ${i + 1}`); }
 add('red', range(1, 36, isRed), 'raudona', 'red'); add('black', range(1, 36, (n) => !isRed(n)), 'juoda', 'black');
 add('even', range(1, 36, (n) => n % 2 === 0), 'lyginis', 'even'); add('odd', range(1, 36, (n) => n % 2 === 1), 'nelyginis', 'odd');
@@ -38,7 +38,7 @@ export const roulette = define<RouletteP, { number: number }>({
     { key: 'skaicius', label: ['vienas skaičius', 'single number'], p: { bets: { n17: 1 } } },
     { key: 'tuzinas', label: ['tuzinas', 'dozen'], p: { bets: { d2: 1 } } },
     { key: 'raudona', label: ['raudona', 'red'], p: { bets: { red: 1 } } },
-    { key: 'misinys', label: ['raudona, kampas ir du', 'red, corner and split'], p: { bets: { red: 4, q8: 2, 's17-20': 1 } } },
+    { key: 'misinys', label: ['raudona, kampas ir du', 'red, a corner and a pair'], p: { bets: { red: 4, q8: 2, 's17-20': 1 } } },
   ],
   show: (_p, o) => nameOf(o.number),
 });

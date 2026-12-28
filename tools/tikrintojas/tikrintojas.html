@@ -523,7 +523,7 @@ const DVIKOVA = {
 };
 for (const id of Object.keys(DVIKOVA)) ZAIDIMAI['dv-' + id] = async (s, p, st) => {
   const { o, win, tekstas } = await DVIKOVA[id](s, p);
-  return { o: { ...o, win }, moka: win < 0 ? st : win ? 0 : 2 * st, zingsniai: [[t('Eiga (tu : varžovas)', 'Play (you : opponent)'), tekstas], [win < 0 ? t('Lygiosios, bankas per pusę', 'A tie, the pot is split') : win ? t('Laimi varžovas', 'The opponent wins') : t('Laimi tu: abu įnašai', 'You win both stakes'), t('Namų dalies nėra', 'There is no house share')]] };
+  return { o: { ...o, win }, moka: win < 0 ? st : win ? 0 : 2 * st, zingsniai: [[t('Eiga (tu : varžovas)', 'Play (you : opponent)'), tekstas], [win < 0 ? t('Lygiosios, bankas per pusę', 'A tie, the pot is split') : win ? t('Laimi varžovas', 'The opponent wins') : t('Laimi tu: abu įnašai', 'You win both stakes'), t('Namų dalies nėra', 'There is no house edge')]] };
 };
 ZAIDIMAI['dv-katilas'] = async (s, p) => {
   const viso = suma(p.stakes), bilietas = await s.sveikas(viso); let win = 0, riba = p.stakes[0]; while (bilietas >= riba) riba += p.stakes[++win];

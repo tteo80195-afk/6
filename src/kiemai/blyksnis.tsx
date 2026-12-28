@@ -12,6 +12,7 @@ import { HiLo } from '../quick/HiLoView';
 import { Keno } from '../quick/KenoView';
 import { Wheel } from '../quick/WheelView';
 import '../quick/quick.css';
+import '../ui/gulscias.css';
 
 const LIST: { id: string; name: Text; kind: Text; C: ComponentType }[] = [
   { id: 'crash', name: ['Aitvaras', 'Kite'], kind: ['crash', 'crash'], C: Crash },

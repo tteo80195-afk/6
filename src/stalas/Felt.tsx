@@ -28,7 +28,7 @@ const CHIP: Record<string, [number, number]> = { '50,100': [73, 81], '8,88': [14
 export interface FeltProps {
   hand: Hand | null; me: number; bots: (string | null)[]; stacks: number[]; board: number[]; fmt: (x: number) => string;
   /** Matomos kortos: null – užverstos, undefined – jokių. */
-  cards: (i: number) => number[] | null | undefined; best?: number[]; win?: number[]; eq?: (number | null)[]; places?: (number | undefined)[]; up: boolean; children?: ComponentChildren; pot: number; small?: boolean;
+  cards: (i: number) => number[] | null | undefined; best?: number[]; win?: number[]; eq?: (number | null)[]; places?: (number | undefined)[]; up: boolean; children?: ComponentChildren; pot: number; small?: boolean; /** Paspaudus vietą arba banką (−1): kaip žaista ši ranka. */ peek?: (i: number) => void;
   /** Dalijamos rankos numeris (0 – kortos jau guli) ir kada kuri korta išskrenda, sekundėmis. */ deal?: number; at?: (i: number, round: number) => number; flip?: number;
 }
 export function Felt(p: FeltProps) {
@@ -39,7 +39,7 @@ export function Felt(p: FeltProps) {
       <div class="oval" />
       <div class="mid">
         <div class="board">{[0, 1, 2, 3, 4].map((k) => (p.board[k] === undefined ? <span key={k} class="slot" /> : <Card key={k + '-' + p.board[k]} c={p.board[k]} w={0} style={k < 3 ? `--at:${k * 0.11}s` : ''} dim={lit.size > 0 && !lit.has(p.board[k])} />))}</div>
-        <div class="pot">{p.pot > 0 && <>{L('Bankas', 'Pot')} <b>{p.fmt(p.pot)}</b></>}</div>
+        <div class="pot">{p.pot > 0 && (p.peek ? <button type="button" onClick={() => p.peek!(-1)}><u>{L('Bankas', 'Pot')}</u> <b>{p.fmt(p.pot)}</b><span class="sr">{L(', rankos eiga', ', hand so far')}</span></button> : <>{L('Bankas', 'Pot')} <b>{p.fmt(p.pot)}</b></>)}</div>
         {p.children}
       </div>
       {p.bots.map((b, i) => {
@@ -57,6 +57,7 @@ export function Felt(p: FeltProps) {
                 {did && <span class="did">{did}</span>}
               </div>
               {h && h.button === i && <i class="dealer" title={L('mygtukas', 'button')}>D</i>}
+              {p.peek && <button type="button" class="tapseat" aria-label={botName(p.bots, i) + L(': kaip žaidžia', ': how they play')} onClick={() => p.peek!(i)} />}
             </div>
             {won > 0 && !!p.deal && <div class="sweep" aria-hidden="true" style={`left:${x}%;top:${y}%;${off(x, y)}`}><i /><i /><i /><i /></div>}
             {bet > 0 && <div class="stake" style={p.up && four && i === p.me ? 'left:17%;top:calc(100% + 38px)' /* prie lentelės: šalia keturių kortų vietos nebėra */ : `left:${bx}%;top:${by}%`}><i />{p.fmt(bet)}</div>}

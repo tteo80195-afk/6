@@ -20,7 +20,7 @@ export function Crash() {
   const [fl, setFl] = useState<Flight | null>(() => active.value.crash ?? null);
   const [end, setEnd] = useState<{ point: number; out: number; net: number } | null>(null);
   const wake = useRef<(() => void) | null>(null);
-  const big = useRef<HTMLDivElement>(null);
+  const big = useRef<HTMLDivElement>(null), sum = useRef<HTMLSpanElement>(null);
   const done = useRef<((net: number) => void) | null>(null);
   const live = useRef(fl); live.current = fl;
   const point = useRef(0);
@@ -30,12 +30,14 @@ export function Crash() {
   const fresh = useRound<Flight>('crash', live, (x) => { const s = x && streamOf(x.ref); point.current = s ? crashFrom(s.next()) : 0; setFl(x); setEnd(null); if (!x) { done.current?.(0); done.current = null; } });
 
   if (fl && !point.current) { const s = streamOf(fl.ref); point.current = s ? crashFrom(s.next()) : 1; }
+  /** Kiek kreditų grįžtų sustojus ties m (įskaitant jau sustabdytą pusę) – tas pats skaičiavimas kaip atsiskaitant. */
+  const worth = (f: Flight, m: number) => { const h = f.half ? Math.floor(f.bet / 2) : 0; return (h ? pay(h, f.half) : 0) + (m ? pay(f.bet - h, m) : 0); };
   const mNow = (f: Flight) => Math.floor(100 * Math.exp((K * (Date.now() - f.t0)) / 1000)) / 100;
 
   const finish = (f: Flight, out: number) => {
     if (live.current !== f) return;
     live.current = null;
-    const p = point.current, h = f.half ? Math.floor(f.bet / 2) : 0, payout = (h ? pay(h, f.half) : 0) + (out ? pay(f.bet - h, out) : 0);
+    const p = point.current, payout = worth(f, out);
     trail.current = out || p;
     snapAt.current = performance.now();
     const seen = p.toFixed(2);
@@ -140,7 +142,7 @@ export function Crash() {
     const tri = (col: string, p: number[]) => { c.fillStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.fill(); };
     tri('#0f2a30', [0, -34, 24, -6, 0, -6]); tri('#fff', [0, -34, -24, -6, 0, -6]); tri('#fff', [24, -6, 0, 34, 0, -6]); tri('#e8a11d', [-24, -6, 0, 34, 0, -6]);
     c.restore();
-    if (big.current?.firstChild && f) big.current.firstChild.nodeValue = mul(Math.floor(m * 100) / 100);
+    if (f) { const q = Math.floor(m * 100) / 100; if (big.current?.firstChild) big.current.firstChild.nodeValue = mul(q); if (sum.current?.firstChild) sum.current.firstChild.nodeValue = cr(worth(f, q)); }
     return !!f || (!!gone && gone < 1.8) || !calm;
   };
 
@@ -153,8 +155,8 @@ export function Crash() {
           <div class="first">
             {fl && !a.on ? (
               <div class="stack" style="gap:8px">
-                <button class="btn cash wide" onClick={cash}>{L('Sustoti', 'Stop')}</button>
-                <button class="btn wide" onClick={half} disabled={!!fl.half}>{fl.half ? L(`Pusė sustabdyta ties ${mul(fl.half)}`, `Half stopped at ${mul(fl.half)}`) : L(`Sustabdyti pusę (${cr(fl.bet / 2)} statymo)`, `Stop half (${cr(fl.bet / 2)} of bet)`)}</button>
+                <button class="btn cash wide" onClick={cash}>{L('Sustoti', 'Stop')} <span class="sum" aria-hidden="true" ref={sum}>{cr(worth(fl, mNow(fl)))}</span></button>
+                <button class="btn wide" onClick={half} disabled={!!fl.half}>{fl.half ? L(`Pusė sustabdyta ties ${mul(fl.half)}`, `Half stopped at ${mul(fl.half)}`) : L(`Sustabdyti pusę (${cr(fl.bet / 2)} statymo)`, `Stop half (${cr(fl.bet / 2)} of the bet)`)}</button>
               </div>
             ) : auto
               ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
@@ -178,8 +180,8 @@ export function Crash() {
       </div>
       <RtpStrip def={crash} p={{ target }} cfg={'' + target} />
       <GameInfo def={crash} how={<>
-        <p>{L('Daugiklis auga, kol laikosi siūlas. Sustok laiku ir gausi statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas.', 'The multiplier grows while the string holds. Stop in time and you get your bet times the multiplier shown. If the string snaps first, the bet is lost.')}</p>
-        <p>{L('Tikimybė pasiekti daugiklį m yra lygiai 0,99 / m, todėl grąža vienoda, kad ir kada sustotum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching multiplier m is exactly 0.99 / m, so the return is the same whenever you stop. The snap point is fixed before launch and does not depend on what you do.')}</p>
+        <p>{L('Sustok, kol siūlas nenutrūko, ir gausi statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas. Gali sustabdyti ir pusę statymo, o kita pusė skris toliau.', 'Stop before the string snaps and you get your bet times the multiplier shown. If it snaps first, the bet is lost. You can also stop half the bet and let the other half fly on.')}</p>
+        <p>{L('Tikimybė pasiekti ×2 yra 49,5 %, ×10 – 9,9 %: visada 0,99 padalyta iš daugiklio, todėl vidutiniškai grįžta tiek pat, kad ir kada sustotum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching ×2 is 49.5% and ×10 is 9.9%: always 0.99 divided by the multiplier, so the average return is the same wherever you stop. The snap point is fixed before launch and does not depend on what you do.')}</p>
         <p class="soft small">{L('Klavišai: tarpas – paleisti arba sustoti, H – sustabdyti pusę.', 'Keys: Space launches or stops, H stops half.')}</p>
       </>} />
     </>

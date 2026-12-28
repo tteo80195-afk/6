@@ -38,7 +38,7 @@ export function Replay({ r, up }: { r: HandRec; up: boolean }) {
         </div>
         <p class="soft small">{L('Procentai – tikra tikimybė laimėti, matant visų kortas.', 'Percentages show the true chance to win with all cards visible.')}</p>
         <ol class="decs">{dec.map((x) => <li key={x.index}><button class={'dec ' + x.level} aria-current={x.index === i || undefined} onClick={() => { setOn(false); setK(x.index); }}>{T(x.text)}{x.loss > 0 && <b>−{num(x.loss / r.bb, 1)} bb</b>}</button></li>)}</ol>
-        {r.variant === 'omaha' ? <p class="soft small">{L('Omahos sprendimai vertinami tik apytiksliai: keturių kortų rankos stiprumas ir varžovų diapazonai yra įverčiai.', 'Omaha decisions are assessed only approximately: four-card hand strength and opponents’ ranges are estimates.')}</p> : r.moves[i]?.[0] === r.me ? <Retry key={r.at + '-' + i} r={r} k={i} /> : dec.length > 0 && <p class="soft small">{L('Paspausk sprendimą – galėsi jį pakartoti kitaip ir palyginti.', 'Tap a decision to replay it differently and compare.')}</p>}
+        {r.variant === 'omaha' ? <p class="soft small">{L('Omahos sprendimai vertinami tik apytiksliai: keturių kortų rankos stiprumas ir galimos varžovų kortos yra spėjami.', 'Omaha decisions are assessed only approximately: four-card hand strength and the cards opponents may hold are estimates.')}</p> : r.moves[i]?.[0] === r.me ? <Retry key={r.at + '-' + i} r={r} k={i} /> : dec.length > 0 && <p class="soft small">{L('Paspausk sprendimą – galėsi jį pakartoti kitaip ir palyginti.', 'Tap a decision to replay it differently and compare.')}</p>}
       </div>
     </div>
   );

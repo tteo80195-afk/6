@@ -1,3 +1,4 @@
+import { MATHS } from '../app/shell';
 import { useState } from 'preact/hooks';
 import { L, T, cr, lang, mul, num, pct, signed } from '../app/i18n';
 import { history, profile, session, settings, stats } from '../app/bank';
@@ -23,7 +24,7 @@ export default function Profile() {
         <section class="panel stack">
           <h2>{L('Suvestinė', 'Summary')}</h2>
           <dl class="kv"><dt>{L('Raundų', 'Rounds')}</dt><dd>{num(N)}</dd><dt>{L('Pastatyta', 'Staked')}</dt><dd>{cr(W)}</dd><dt>{L('Rezultatas', 'Net')}</dt><dd>{signed(R - W)}</dd><dt>{L('Faktinė grąža', 'Actual return')}</dt><dd>{W ? pct(R / W, 1) : '–'}</dd></dl>
-          <a class="btn" href="#/matematika">{L('Kiek čia sėkmės, o kiek matematikos?', 'How much is luck, how much is maths?')}</a>
+          <a class="btn" href={MATHS}>{L('Kiek čia sėkmės, o kiek matematikos?', 'How much is luck, how much is maths?')}</a>
           <span class="lab">{L('Šios sesijos rezultato kreivė', 'This session’s net result')}</span>
           <div style="height:120px"><Canvas draw={draw} label={L('Sesijos rezultato kreivė', 'Session result curve')} /></div>
         </section>

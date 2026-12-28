@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, clock, cr, num, plural, signed } from '../app/i18n';
-import { endSession, ledger, session, toast, type Tab } from '../app/bank';
+import { dayKey, days, endSession, ledger, session, toast, type Tab } from '../app/bank';
 import { NAMES } from '../app/names';
-import { YARDS, url } from '../app/yards';
+import { YARDS, home, url } from '../app/yards';
 import { RTP_GAMES, gameById } from '../core/registry';
 import { Crowd, PEOPLE } from '../core/tukstantis';
 import { UNIT } from '../core/units';
@@ -13,15 +13,16 @@ const PER: Record<string, number> = { automatas: 600, skrynia: 300, 'skryniu-dvi
 const DAYS = 30, UP = '#0b7a4b', DOWN = '#c8472f';
 
 export default function Mine() {
-  const [all, setAll] = useState(false), book = all ? ledger.value : session.value.by, rows = YARDS.filter((y) => book[y.id]?.n).map((y) => ({ y, t: book[y.id] }));
+  const [r, setR] = useState<Range>('sesija'), all = r !== 'sesija', week = weekDays(), pick = r === 'diena' ? [days.value[dayKey()] ?? {}] : week.map((d) => days.value[d.k] ?? {}), book = r === 'sesija' ? session.value.by : r === 'viskas' ? ledger.value : merge(pick), rows = YARDS.filter((y) => book[y.id]?.n).map((y) => ({ y, t: book[y.id] }));
   const sum = rows.filter((r) => r.y.id !== 'stalas').reduce((a, { t }) => ({ n: a.n + t.n, w: a.w + t.w, net: a.net + t.net, exp: a.exp + t.exp, ms: a.ms + t.ms }), { n: 0, w: 0, net: 0, exp: 0, ms: 0 }), luck = sum.net + sum.exp;
   const hour = (t: Tab) => (t.ms >= 60_000 ? (t.exp / t.ms) * 3600_000 : null), big = Math.max(1, ...rows.flatMap(({ t }) => [Math.abs(t.net), t.exp]));
   return (
     <div class="stack">
       <header class="pav-head"><h1>{L('Tavo matematika', 'Your maths')}</h1><p>{L('Kiek žaidimas paima vidutiniškai ir kiek tavo rezultate buvo sėkmės.', 'How much the games take on average, and how much of your result was luck.')}</p></header>
       <section class="panel stack">
-        <div class="row between"><h2>{all ? L('Nuo pradžių', 'Since the start') : L('Ši sesija', 'This session')}</h2><Seg value={all ? 1 : 0} onChange={(v) => setAll(!!v)} options={[[0, L('Sesija', 'Session')], [1, L('Viskas', 'All time')]]} /></div>
-        {!rows.length ? <p class="soft">{L('Dar nėra nė vieno raundo. Sužaisk kelis, ir čia matysi, kiek nulėmė matematika, o kiek sėkmė.', 'No rounds yet. Play a few and you will see what the maths did and what luck did.')}</p> : <>
+        <div class="row between"><h2>{r === 'sesija' ? L('Ši sesija', 'This session') : r === 'diena' ? L('Šiandien', 'Today') : r === 'savaite' ? L('Ši savaitė', 'This week') : L('Nuo pradžių', 'Since the start')}</h2><Seg value={r} onChange={setR} options={[['sesija', L('Sesija', 'Session')], ['diena', L('Šiandien', 'Today')], ['savaite', L('Savaitė', 'Week')], ['viskas', L('Viskas', 'All time')]]} /></div>
+        {r === 'savaite' && <Week />}
+        {!rows.length ? <p class="soft">{L('Per šį laiką raundų nebuvo. Kai jų bus, čia matysi, kiek nulėmė matematika, o kiek sėkmė.', 'No rounds in this period. When there are some, you will see what the maths did and what luck did.')}</p> : <>
           {sum.n > 0 && <><div class="mm">
             <div><span>{L('Vidutiniškai būtum', 'On average you would be at')}</span><b class="num">{signed(-sum.exp)}</b></div>
             <div><span>{luck >= 0 ? L('Sėkmė pridėjo', 'Luck added') : L('Nesėkmė atėmė', 'Bad luck took')}</span><b class="num">{signed(luck)}</b></div>
@@ -33,12 +34,22 @@ export default function Mine() {
               <div class="yb"><i style={`--w:${((100 * t.exp) / big).toFixed(1)}%;--c:var(--soft)`} /><span>{poker ? L('mokesčio nėra', 'no fee') : L('vidurkis ', 'average ') + signed(-t.exp)}</span><i style={`--w:${((100 * Math.abs(t.net)) / big).toFixed(1)}%;--c:${t.net >= 0 ? UP : DOWN}`} /><span>{L('tavo ', 'yours ')}<b>{signed(t.net)}</b></span></div>
               <p>{poker ? L('Pokeryje lemia tavo ir botų sprendimai, todėl vidutinio nuostolio iš anksto nėra.', 'In poker your decisions and the bots’ decide, so there is no fixed average loss.') : t.exp < 1 ? L('Čia vidurkis lygus nuliui: namų dalies nėra.', 'The average here is zero: there is no house share.') : h === null ? L('Kiek tai per valandą, matysi po minutės žaidimo.', 'You will see the hourly figure after a minute of play.') : <>{L('Tavo tempu tai ', 'At your pace that is ')}<b>{cr(h)}</b>{L(' per valandą.', ' per hour.')}</>}</p></li>); })}</ul>
           <p class="soft small">{L('Vidurkis – statymai, padauginti iš teorinio nuostolio. Laikas skaičiuojamas tik žaidžiant.', 'Average means stakes multiplied by the theoretical loss. Only time spent playing is counted.')}</p>
-          {!all && <div class="row"><button type="button" class="btn" onClick={() => { endSession(); toast(L('Sesija baigta.', 'Session ended.')); }}>{L('Baigti sesiją', 'End session')}</button><a class="btn" href="#/limitai">{L('Pertrauka ir limitai', 'Breaks and limits')}</a></div>}
+          {!all && <div class="row"><button type="button" class="btn" onClick={() => { endSession(); toast(L('Sesija baigta.', 'Session ended.')); }}>{L('Baigti sesiją', 'End session')}</button><a class="btn" href={home('limitai')}>{L('Pertrauka ir limitai', 'Breaks and limits')}</a></div>}
         </>}
       </section>
       <Thousand />
     </div>
   );
+}
+
+type Range = 'sesija' | 'diena' | 'savaite' | 'viskas';
+/** Šios savaitės dienos nuo pirmadienio. */
+const weekDays = () => { const now = new Date(), mon = (now.getDay() + 6) % 7; return Array.from({ length: 7 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mon + i); return { k: dayKey(d), d, off: i > mon }; }); };
+const merge = (a: Record<string, Tab>[]) => { const o: Record<string, Tab> = {}; for (const x of a) for (const [k, t] of Object.entries(x)) { const s = o[k] ?? { n: 0, w: 0, net: 0, exp: 0, ms: 0 }; o[k] = { n: s.n + t.n, w: s.w + t.w, net: s.net + t.net, exp: s.exp + t.exp, ms: s.ms + t.ms }; } return o; };
+function Week() {
+  const rows = weekDays().map((x) => { const t = Object.values(days.value[x.k] ?? {}); return { ...x, ms: t.reduce((a, b) => a + b.ms, 0), n: t.reduce((a, b) => a + b.n, 0), net: t.reduce((a, b) => a + b.net, 0) }; }), top = Math.max(60_000, ...rows.map((r) => r.ms)), min = (ms: number) => Math.round(ms / 60_000);
+  return <table class="wk"><caption class="sr">{L('Laikas ir rezultatas kiekvieną šios savaitės dieną', 'Time and result for each day of this week')}</caption><thead><tr><th>{L('Diena', 'Day')}</th><th>{L('Žaista', 'Played')}</th><th class="r">{L('Raundai', 'Rounds')}</th><th class="r">{L('Rezultatas', 'Result')}</th></tr></thead>
+    <tbody>{rows.map((r) => <tr key={r.k} class={r.off ? 'off' : r.k === dayKey() ? 'on' : ''}><th scope="row">{r.d.toLocaleDateString(L('lt', 'en-GB'), { weekday: 'short' })}</th><td><i style={`--w:${((100 * r.ms) / top).toFixed(1)}%`} />{r.off ? '' : r.n && !min(r.ms) ? L('iki 1 min.', 'under 1 min') : L(`${min(r.ms)} min.`, `${min(r.ms)} min`)}</td><td class="r">{r.off ? '' : num(r.n)}</td><td class="r">{r.off ? '' : r.n ? signed(r.net) : '–'}</td></tr>)}</tbody></table>;
 }
 
 const OPTS = RTP_GAMES.filter((g) => !['dv-turnyras', 'dv-katilas', 'dv-lenktynes'].includes(g.id)).flatMap((g) => (g.id === 'automatas' ? g.configs.map((c) => ({ id: g.id, key: c.key, name: [`${NAMES[g.id][0]}: ${c.label[0]}`, `${NAMES[g.id][1]}: ${c.label[1]}`] as const })) : [{ id: g.id, key: g.configs[0].key, name: [`${NAMES[g.id]?.[0] ?? g.name[0]}: ${g.configs[0].label[0]}`, `${NAMES[g.id]?.[1] ?? g.name[1]}: ${g.configs[0].label[1]}`] as const }]));

@@ -31,4 +31,9 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] Savarankiškas tikrintojas viename faile
 - [x] Veikia be interneto, puslapio kodas iki 60 KB
 - [x] Pirmos 10 sekundžių: viena eilutė kiekviename žaidime
-- [ ] Pojūtis: po vieną svarbiausią momentą kiekviename kieme, 60 kadrų/s
+- [x] Pojūtis: po vieną svarbiausią momentą kiekviename kieme
+- [x] Strategijų laboratorija, Omaha, blackjack treniruoklis, automatų premijos, turnyrai keliais stalais
+- [x] Sveikata: priminimas ilsėtis, šiandien ir savaitė, limitas nepadidinamas 24 val.
+- [ ] Pokerio mokykla: 10 pamokų ir išmatuota nauda
+- [ ] Gulsčias telefonas ir planšetė
+- [ ] Nepriklausoma kritika kiekvienam kiemui, po 3 silpniausias vietas

@@ -1,14 +1,15 @@
+import { persisted } from './store';
 import { offline } from './offline';
 import '@fontsource-variable/big-shoulders/wght.css';
 import '@fontsource-variable/big-shoulders-stencil/wght.css';
 import '@fontsource-variable/hanken-grotesk/wght.css';
 import '../ui/style.css';
-import { signal, effect, computed } from '@preact/signals';
+import { signal, effect } from '@preact/signals';
 import { Component, render, type ComponentChildren, type ComponentType } from 'preact';
 import { storageFull } from './store';
 import { useState } from 'preact/hooks';
 import { L, T, clock, cr, lang, num, signed } from './i18n';
-import { REFILL_BELOW, balance, limits, now, onBreak, profile, refill, session, sessionNet, settings, toast, toasts } from './bank';
+import { REFILL_BELOW, balance, limits, now, onBreak, profile, refill, session, sessionNet, settings, toast, toasts, midRound, reminding, takeBreak } from './bank';
 import { Dialog, Icon } from '../ui/bits';
 import { YARDS, home, url, yard } from './yards';
 
@@ -38,7 +39,7 @@ function WalletDialog() {
       </dl>
       <button class="btn dark" disabled={!low} onClick={() => { refill(); toast(L('Balansas vėl 10 000.', 'Your balance is 10,000 again.')); close(); }}>{L('Nemokamai papildyti iki 10 000', 'Free top-up to 10,000')}</button>
       {!low && <p class="soft small">{L('Papildyti galima, kai lieka mažiau nei 1 000 kreditų. Laukti nereikia.', 'Top-up opens when you have less than 1,000 credits. There is no waiting.')}</p>}
-      <div class="row"><a class="btn" href={home('matematika')} onClick={close}>{L('Tavo matematika', 'Your maths')}</a><a class="btn" href={home('kaina')} onClick={close}>{L('Kiek tai kainuotų?', 'What would it cost?')}</a><button class="btn" onClick={close}>{L('Uždaryti', 'Close')}</button></div>
+      <div class="row"><a class="btn" href={MATHS} onClick={close}>{L('Tavo matematika', 'Your maths')}</a><a class="btn" href={home('kaina')} onClick={close}>{L('Kiek tai kainuotų?', 'What would it cost?')}</a><button class="btn" onClick={close}>{L('Uždaryti', 'Close')}</button></div>
     </Dialog>
   );
 }
@@ -99,20 +100,26 @@ function AgeGate() {
 const LangLink = () => <button class="linkbtn" onClick={() => (lang.value = lang.value === 'lt' ? 'en' : 'lt')}>{lang.value === 'lt' ? 'English' : 'Lietuviškai'}</button>;
 
 /** Priminimas kas N minučių: kiek žaista ir koks rezultatas. Nieko nesiūlo ir neskatina. */
-const reminded = signal(Math.floor((Date.now() - session.value.start) / Math.max(1, limits.value.now.remind * 60_000)));
-const due = computed(() => {
+/** „Tavo matematika“ gyvena prie laboratorijos: pradžios puslapis lieka lengvas. */
+export const MATHS = './laboratorija.html#/matematika';
+/** Kelintas priminimas jau matytas: išlieka pereinant tarp puslapių, nauja sesija pradeda iš naujo. */
+const seen = persisted('priminta', { s: 0, k: 0 }), nth = () => Math.floor((Date.now() - session.value.start) / Math.max(1, limits.value.now.remind * 60_000));
+effect(() => {
   const every = limits.value.now.remind * 60_000;
-  return every > 0 && !onBreak.value && Math.floor((now.value - session.value.start) / every) > reminded.value;
+  if (every > 0 && !onBreak.value && !midRound.value && Math.floor((now.value - session.value.start) / every) > (seen.value.s === session.value.start ? seen.value.k : 0)) reminding.value = true;
 });
 function Reminder() {
-  const ok = () => (reminded.value = Math.floor((Date.now() - session.value.start) / (limits.value.now.remind * 60_000)));
+  const ok = () => { seen.value = { s: session.value.start, k: nth() }; reminding.value = false; }, s = session.value, exp = Object.entries(s.by).reduce((a, [k, t]) => a + (k === 'stalas' ? 0 : t.exp), 0);
   return (
     <Dialog title={L('Sustok minutei', 'Pause for a minute')}>
-      <p>{L('Žaidi jau', 'You have been playing for')} <b>{clock(now.value - session.value.start)}</b>. {L('Rezultatas', 'Net result')}: <b>{signed(sessionNet.value)}</b>, {L('raundų', 'rounds')}: <b>{num(session.value.n)}</b>.</p>
+      <p>{L('Gal metas atsistoti, atsigerti vandens, pažiūrėti pro langą?', 'Perhaps time to stand up, drink some water or look out of the window?')}</p>
+      <dl class="kv"><dt>{L('Sesija trunka', 'Session length')}</dt><dd>{clock(now.value - s.start)}</dd><dt>{L('Raundų', 'Rounds')}</dt><dd>{num(s.n)}</dd><dt>{L('Rezultatas', 'Net result')}</dt><dd>{signed(sessionNet.value)}</dd><dt>{L('Vidutiniškai būtum', 'On average you would be at')}</dt><dd>{signed(-exp)}</dd></dl>
       <div class="row">
-        <button class="btn dark" onClick={() => { reminded.value = 0; location.href = home('matematika'); }}>{L('Baigti', 'Stop here')}</button>
+        <button class="btn dark" onClick={() => { ok(); takeBreak(15 * 60_000); }}>{L('Pailsėti 15 min.', 'Rest for 15 min')}</button>
+        <button class="btn" onClick={() => { ok(); location.href = MATHS; }}>{L('Baigti', 'Stop here')}</button>
         <button class="btn" onClick={ok}>{L('Tęsti', 'Continue')}</button>
       </div>
+      <p class="soft small">{L('Poilsio metu statymai išjungti, sutrumpinti jo negalima.', 'Betting is off during a rest, and it cannot be shortened.')}</p>
     </Dialog>
   );
 }
@@ -122,7 +129,7 @@ function Foot() {
     <footer class="foot">
       <nav aria-label={L('Apie', 'About')}>
         <a href={home('tikrinti')}>{L('Tikrinti raundus', 'Verify rounds')}</a><a href={home('kaina')}>{L('Kiek tai kainuotų tikrais pinigais', 'What this would cost in real money')}</a>
-        <a href={home('matematika')}>{L('Tavo matematika', 'Your maths')}</a><a href="./laboratorija.html">{L('Strategijų laboratorija', 'Strategy lab')}</a><a href="./mokykla.html">{L('Pokerio mokykla', 'Poker school')}</a><a href={home('limitai')}>{L('Limitai ir pertrauka', 'Limits and breaks')}</a><a href={home('profilis')}>{L('Profilis ir istorija', 'Profile and history')}</a>
+        <a href={MATHS}>{L('Tavo matematika', 'Your maths')}</a><a href="./laboratorija.html">{L('Strategijų laboratorija', 'Strategy lab')}</a><a href="./mokykla.html">{L('Pokerio mokykla', 'Poker school')}</a><a href={home('limitai')}>{L('Limitai ir pertrauka', 'Limits and breaks')}</a><a href={home('profilis')}>{L('Profilis ir istorija', 'Profile and history')}</a>
         <a href="./licencijos.txt">{L('Licencijos', 'Licences')}</a><LangLink />
       </nav>
       <p>{GAP_TEXT()}. {TRUTH()} {HELP()}</p>
@@ -160,7 +167,7 @@ export function mount(id: string, View: Page) {
       </main>
       <Foot />
       {showWallet.value && <WalletDialog />}
-      {due.value && <Reminder />}
+      {reminding.value && <Reminder />}
       <div class="toasts" role="status">{toasts.value.map((t) => <div key={t.id} class={'toast ' + t.kind}>{t.text}</div>)}</div>
     </>
   );

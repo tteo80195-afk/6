@@ -124,7 +124,7 @@ const hcap = (v: number): Market => ({ id: 'h' + v, name: [`Handikapas ${lt(v, t
 export function markets(p: Params): Market[] {
   if (p.s === 'f') return [
     { id: 'm', name: ['Rungtynių baigtis', 'Match result'], picks: [['1', ['1', '1']], ['X', ['Lygiosios', 'Draw']], ['2', ['2', '2']]] }, total(1.5, ['Įvarčių', 'Goals']), total(2.5, ['Įvarčių', 'Goals']), total(3.5, ['Įvarčių', 'Goals']),
-    { id: 'b', name: ['Įmuš abi komandos', 'Both teams score'], picks: [['by', ['Taip', 'Yes']], ['bn', ['Ne', 'No']]] }, hcap(-1.5), hcap(1.5)];
+    { id: 'b', name: ['Įmuš abi komandos', 'Both teams to score'], picks: [['by', ['Taip', 'Yes']], ['bn', ['Ne', 'No']]] }, hcap(-1.5), hcap(1.5)];
   if (p.s === 't') return [
     { id: 'm', name: ['Mačo nugalėtojas', 'Match winner'], picks: [['w1', ['1', '1']], ['w2', ['2', '2']]] }, { id: 's', name: ['Pirmas setas', 'First set'], picks: [['s1', ['1', '1']], ['s2', ['2', '2']]] }, total(2.5, ['Setų', 'Sets']),
     { id: 'c', name: ['Tikslus rezultatas setais', 'Exact score in sets'], picks: ['2:0', '2:1', '1:2', '0:2'].map((x) => ['c' + x, [x, x]]) }];
@@ -139,7 +139,7 @@ const F: Params = { s: 'f', h: 1.55, a: 1.1 }, K: Params = basketball(1.04, 0.98
 const K2 = markets(K);
 export const rungtynes = define<SportP, Course>({
   id: 'rungtynes', name: ['Rungtynės', 'Match'], play: (r, p) => run(r, p.m), mult: (p, o) => (p.picks?.length && p.picks.every((k) => test(p.m.s, k)(...o.end)) ? p.odds! : 0), rtp: (p) => (p.picks?.length ? prob(p.m.s, distAt(p.m, null, 0), p.picks) * p.odds! : 0),
-  configs: [cfg('f-1', ['Futbolas: 1', 'Football: 1'], F, ['1']), cfg('f-abi', ['Futbolas: daugiau 2,5 ir abi įmuš', 'Football: over 2.5 and both score'], F, ['o2.5', 'by']), cfg('k-1', ['Krepšinis: nugalėtojas 1', 'Basketball: winner 1'], K, ['w1']), cfg('k-h', ['Krepšinis: handikapas ir suma', 'Basketball: handicap and total'], K, [K2[5].picks[0][0], K2[2].picks[0][0]]), cfg('t-2', ['Tenisas: nugalėtojas 2', 'Tennis: winner 2'], T, ['w2']), cfg('t-21', ['Tenisas: 2:1', 'Tennis: 2:1'], T, ['c2:1'])],
-  note: ['Vienas spėjimas. Marža 5 % ta pati visoms rinkoms ir kombinacijoms, koeficientas apvalinamas žemyn iki šimtųjų.', 'One bet. The 5% margin is the same for every market and combination; odds are rounded down to hundredths.'],
+  configs: [cfg('f-1', ['Futbolas: 1', 'Football: 1'], F, ['1']), cfg('f-abi', ['Futbolas: daugiau 2,5 ir abi įmuš', 'Football: over 2.5 and both to score'], F, ['o2.5', 'by']), cfg('k-1', ['Krepšinis: nugalėtojas 1', 'Basketball: winner 1'], K, ['w1']), cfg('k-h', ['Krepšinis: handikapas ir suma', 'Basketball: handicap and total'], K, [K2[5].picks[0][0], K2[2].picks[0][0]]), cfg('t-2', ['Tenisas: nugalėtojas 2', 'Tennis: winner 2'], T, ['w2']), cfg('t-21', ['Tenisas: 2:1', 'Tennis: 2:1'], T, ['c2:1'])],
+  note: ['Vienas spėjimas. Marža 5 % ta pati visiems spėjimams ir kuponams, koeficientas apvalinamas žemyn iki šimtųjų.', 'One bet. The 5% margin is the same for every bet and slip; odds are rounded down to hundredths.'],
   show: (p, o) => { const [x, y, w] = o.end, n = { f: ['Futbolas', 'Football'], k: ['Krepšinis', 'Basketball'], t: ['Tenisas', 'Tennis'] }[p.m.s], e = p.m.s === 'k' && x === y ? [` (po pratęsimo laimi ${w + 1})`, ` (${w + 1} wins in overtime)`] : ['', '']; return [`${n[0]} ${x}:${y}${e[0]}`, `${n[1]} ${x}:${y}${e[1]}`]; },
 });
