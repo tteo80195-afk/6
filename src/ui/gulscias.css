@@ -1,6 +1,6 @@
 /* Gulsčias telefonas (iki 480 px aukščio): kiemai – juosta kairėje, viršus – viena 40 px eilutė, laukas kairėje, valdikliai dešinėje.
    Failas įkeliamas po kiemų stilių, todėl čia sutvarkomi ir siauro (iki 860 px), ir plataus ekrano atvejai. */
-@media (orientation: landscape) and (max-height: 480px) {
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
   :root { --nav: 0px; --virs: 40px; --juosta: calc(54px + env(safe-area-inset-left)); --des: calc(6px + env(safe-area-inset-right)); --auk: calc(100svh - var(--virs) - 12px); --kol: clamp(230px, 31vw, 290px); --nh: 48px; --eil: 0px; }
   html, html:has(.dock) { scroll-padding: calc(var(--virs) + 8px) 0 12px; }
   body { padding: 0 0 0 var(--juosta); }
@@ -25,14 +25,14 @@
   .veil { padding: 8px; } .dialog { padding: 16px 20px; gap: 10px; }
 
   /* Tinklelis: laukas (f), eilutė po juo (s), žaidimų sąrašas (n), valdikliai (c); visa kita – žemiau, slenkant */
-  main:has(> .table, > .slot, > .stage, > .ring, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league) { display: grid; column-gap: 8px; grid-template: 'br br' auto 'q n' var(--qh, 0px) 'f n' calc(var(--nh) - var(--qh, 0px)) 'f c' calc(var(--auk) - var(--nh) - var(--eil)) 's c' var(--eil) / minmax(0, 1fr) var(--kol); }
+  main:has(> .table, > .slot, > .stage, > .ring, > .bracket, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league) { display: grid; column-gap: 8px; grid-template: 'br br' auto 'q n' var(--qh, 0px) 'f n' calc(var(--nh) - var(--qh, 0px)) 'f c' calc(var(--auk) - var(--nh) - var(--eil)) 's c' var(--eil) / minmax(0, 1fr) var(--kol); }
   main > *, main > :is(.slot, .play) > * { grid-column: 1 / -1; min-width: 0; }
-  main:has(> .table, > .slot, > .stage, > .ring, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league)::before { content: ''; grid-area: 1 / 1 / 6 / -1; pointer-events: none; } /* kiti blokai eina tik po žaidimo lauku */
+  main:has(> .table, > .slot, > .stage, > .ring, > .bracket, > .pot-stage, > .race, > .cup-start:not(.room-door), > .opening, > .arena, > .play, > .league)::before { content: ''; grid-area: 1 / 1 / 6 / -1; pointer-events: none; } /* kiti blokai eina tik po žaidimo lauku */
   main > .onbreak { grid-area: br; margin-bottom: 6px; }
   main > :is(.table, .slot, .play, .opening, .league), main > .league > .centre { display: contents; }
-  main:has(> .table, > .slot, > .stage, > .ring, > .pot-stage, > .race, > .cup-start:not(.room-door)) > .games { grid-area: n; }
+  main:has(> .table, > .slot, > .stage, > .ring, > .bracket, > .pot-stage, > .race, > .cup-start:not(.room-door)) > .games { grid-area: n; }
   .games { position: relative; /* kad aktyvus žaidimas būtų nuslenkamas į juostos vidurį */ margin: 0 0 4px !important; padding: 0 !important; gap: 4px; justify-content: flex-start !important; align-items: start; } .games a { min-height: 44px !important; padding: 0 11px; font-size: 14px; display: flex; align-items: center; } .games a small { display: none; }
-  main .stage:not(.oak), main > :is(.ring, .pot-stage, .race, .cup-start:not(.room-door)), .stage.oak { grid-area: f; margin: 0; min-height: 0 !important; height: 100%; order: 0; }
+  main .stage:not(.oak), main > :is(.ring, .bracket, .pot-stage, .race, .cup-start:not(.room-door)), .stage.oak { grid-area: f; margin: 0; min-height: 0 !important; height: 100%; order: 0; }
   main > .table > .controls, main > .dock:not(.room-set), main > .slot > .dock, .play > .acts-bar { grid-area: c; position: static; margin: 0; padding: 8px 10px !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0 !important; display: flex !important; flex-flow: column nowrap !important; align-items: stretch !important; justify-content: flex-start; gap: 9px !important; }
   main > .table > .controls > *, main > .dock > *, main > .slot > .dock > * { flex: none !important; width: auto; min-width: 0 !important; margin: 0; }
   main > .table > .controls > .first { order: -1; padding: 0; } main > .dock > .first-tip, main > .slot > .dock > .first-tip { order: -2; } main > .dock > .btn.main, main > .slot > .dock > .btn:is(.main, .stop) { order: -1; min-height: 50px; }
@@ -105,7 +105,7 @@
   main > .room-bar { grid-area: br; }
 }
 /* Mažesnis gulsčias telefonas (667×375): 18+ eilutė per dvi eilutes, kad tilptų viskas */
-@media (orientation: landscape) and (max-height: 480px) and (max-width: 780px) {
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) and (max-width: 780px) {
   header .strip .tag { flex: 0 1 128px; white-space: normal !important; } header .strip a { max-width: 74px; } header:has(> .top) { gap: 8px; font-size: 11.5px; } header .bal { padding: 3px 8px; }
   .g-minos.ring { grid-template-columns: 246px minmax(0, 1fr) !important; } .g-minos.ring::before { clip-path: polygon(0 0, 246px 0, 236px 100%, 0 100%) !important; } .g-minos.ring .half { padding: 6px !important; } .g-minos .half.b h2 { font-size: 11px !important; } .g-minos .sign { width: 26px; height: 26px; }
   .pot-stage { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 4px 6px; } .hub b { font-size: 13px; } .hub span { font-size: 10px; } .shares { gap: 2px; } .shares li { font-size: 12.5px; line-height: 1.1; padding: 1px 6px 1px 4px; }
@@ -116,7 +116,7 @@
   .play > .stage.oak { padding-inline: 48px !important; } .play .felt, .play .felt:not(.small) { --bw: 32px !important; } .play .seat, .play .felt.full .seat:not(.me) { width: 84px; }
 }
 /* Dar žemiau, kai naršyklė rodo savo juostas (apie 320–350 px): langeliai mažesni, bet matomi visi */
-@media (orientation: landscape) and (max-height: 350px) {
+@media (orientation: landscape) and (max-height: 350px) and (min-width: 560px) {
   .sea { padding-top: 28px; gap: 3px; grid-template-columns: repeat(5, minmax(34px, min(var(--t), 58px))); } .sea button { height: clamp(34px, var(--t), 58px); } .stage > .board { padding-top: 28px; } .stage > .board button { height: clamp(30px, calc((var(--auk) - 126px) / 5), 46px); }
   .bj .card { --cw: 50px !important; } .bj .verdict { font-size: 17px; min-height: 20px; } .pier a > span:is(.only-m, :not(.hide-m)) { font-size: 10px !important; } .bac-hand .card { --cw: 40px !important; } .bac-bet { min-height: 72px; } .ring .sign { width: 26px; height: 26px; }
 }

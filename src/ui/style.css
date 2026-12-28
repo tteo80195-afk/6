@@ -299,3 +299,6 @@ html { scroll-padding: 84px 0 24px; }
   .dock .field > span em { display: none; }
 }
 @media (max-width: 345px) { .strip-in { flex-wrap: nowrap; font-size: 12px; gap: 0 8px; } .strip-in > * { white-space: nowrap; } }
+
+/* 320 px: ilgas kiemo vardas netelpa šalia garso ir balanso */
+@media (max-width: 350px) { .brand { gap: 7px; } .brand > span { min-width: 0; overflow: hidden; } .brand strong { font-size: calc(18px * var(--headk)); } :root[data-yard='lyga'] .brand strong { font-size: 16.5px; letter-spacing: -0.01em; } }

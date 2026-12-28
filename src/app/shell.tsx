@@ -33,7 +33,7 @@ function WalletDialog() {
       <p>{L('Kreditai neturi piniginės vertės. Jų negalima nusipirkti, parduoti, išsiimti ar perduoti kitam.', 'Credits have no monetary value. They cannot be bought, sold, withdrawn or passed on.')}</p>
       <dl class="kv">
         <dt>{L('Balansas', 'Balance')}</dt><dd>{cr(balance.value)}</dd>
-        <dt>{L('Šios sesijos rezultatas', 'This session')}</dt><dd>{signed(sessionNet.value)}</dd>
+        <dt>{L('Šios sesijos rezultatas', 'Net this session')}</dt><dd>{signed(sessionNet.value)}</dd>
         <dt>{L('Sesijoje pastatyta', 'Staked this session')}</dt><dd>{cr(s.wagered)}</dd>
         <dt>{L('Raundų', 'Rounds')}</dt><dd>{num(s.n)}</dd>
       </dl>

@@ -22,9 +22,10 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 | 19. Blackjack treniruoklis | padaryta |
 | 20. Automatų premijos | padaryta |
 | 21. Turnyrai keliais stalais | padaryta |
-| 22. Gulsčias telefonas ir planšetė | daroma |
+| 22. Gulsčias telefonas ir planšetė | padaryta |
 | 23. `npm run patikra` | padaryta |
-| Užsakovo 16:55: sveikata, 320 px, pokerio mokykla, taisyklės, anglų kalba | daroma |
+| Užsakovo 16:55: sveikata, 320 px, pokerio mokykla, taisyklės, anglų kalba | padaryta |
+| Užsakovo 17:00: išmatuota mokyklos nauda, 7 nepriklausomi kritikai | padaryta |
 
 ## Pataisos po patikrų (K1–K9 ir užsakovo pastabos)
 - K1: crash ir limbo didysis skaičius raundo pabaigoje lygus istorijai; e2e tikrina 14 raundų iš eilės.
@@ -137,6 +138,46 @@ Kadrų dažnis lėtame telefone dar matuojamas.
 - **Turnyrai 18 ir 27 vietų** keliais stalais. 500 turnyrų iš eilės: žetonų suma nekinta, stalai skiriasi ne daugiau kaip vienu žaidėju.
 - **Maži telefonai (K22–K31)**: bakaros laukai, ruletės 0–12 ir raudona/juoda, minų laukas, skrynių dvikova matomi be slinkimo 390×664 ir 360×640. Meniu vardai matomi nuo 1100 px. Lietuviškoje istorijoje – kablelis. `dist/licencijos.txt` su šriftų ir bibliotekų licencijomis.
 - **320 px**: nauja patikra eina per visus ekranus, visas 12 skrynių ir kiekvieno žaidimo simuliaciją abiem kalbomis. Rado 6 per plačius puslapius, visi pataisyti.
+
+### Pokerio mokykla
+10 interaktyvių pamokų (`mokykla.html`), kiekviena baigiasi 5 rankomis prieš botą mokyklos žetonais. Nauda išmatuota `node tools/mokykla.mjs`: 120 240 rankų kiekvienam lygiui, 6 vietų stalas, tie patys botai, tos pačios kortos.
+
+| Po pamokos | Didž. blindų per 100 rankų | Pokytis |
+|---|---|---|
+| 0, naujokas | −123,4 ± 8,1 | |
+| 1. Kortos ir kombinacijos | −110,8 | +12,6 ± 1,5 |
+| 2. Kaip vyksta ranka | −109,7 | +1,1 ± 0,2 |
+| 3. Ką gali daryti | −90,3 | +19,4 ± 6,2 |
+| 4. Kurias rankas žaisti | −30,8 | **+59,6 ± 6,0** |
+| 5. Vieta prie stalo | −22,4 | +8,3 ± 3,4 |
+| 6. Penkios iš septynių | −19,0 | +3,4 ± 1,8, neįrodyta |
+| 7. Šansas pagerėti | −12,8 | +6,2 ± 1,4 |
+| 8. Banko šansai | −13,7 | −0,9 ± 0,9, naudos nėra |
+| 9. Kada mesti | −2,6 | +11,1 ± 2,5 |
+| 10. Kiek statyti | +10,3 ± 3,3 | +12,9 ± 1,9 |
+
+Iš viso **+133,7 ± 7,9**. Ankstesnis nepriklausomas paleidimas (kita sėkla, 150 120 rankų) davė +142,8 ± 7,0.
+
+Ko tai neįrodo:
+- Mokinys – programa, ne žmogus: taisykles ji taiko be klaidų. Su tikrais naujokais nebandyta.
+- Dydis priklauso nuo to, kokį naujoką įsivaizduojame. Mūsiškis žaidžia 62 % rankų ir dažniausiai tik atsako.
+- 2 pamokos nauda (nemesti, kai mokėti nereikia) programoje nepasireikštų: tokio mygtuko ten nėra.
+- 8 pamokos taisyklė pirmame variante net kenkė (−2,4 ± 0,9), todėl pataisyta: kai abu dar turi žetonų, užtenka dviejų trečdalių kainos.
+
+### Nepriklausoma kritika: 3 silpniausios vietos kiekviename kieme
+Septyni atskiri kritikai palygino kiekvieną kiemą su geriausiomis pasaulio svetainėmis, tada savo radinius sutaisė. Šansai, išmokos ir tempo ribos nekeisti. Kiekvienas kiemas gavo savo testą (`tools/e2e/31`–`37`).
+
+| Kiemas | Buvo silpna | Dabar |
+|---|---|---|
+| Blyksnis | 320 px ekrane lauko turinys nukirptas; sprendimo skaičiai ne ten, kur žiūri; raundas nepalieka pėdsako | telpa viskas; „Sustoti“ rodo gyvą sumą, matuoklėje galima įrašyti tikimybę; kritulys rodo kritimo vietas šalia tikimybės |
+| Ąžuolo stalas | tuščias laukimas iki 7 s; grubus statymo dydis; nesimato, kaip žaista | ėjimas iš anksto; − / + ir tiksli suma; rankos eiga ir varžovo įpročiai iš viešų veiksmų |
+| Skrynios | blanki radinio akimirka; dvikova be įtampos; šansai tik skaičiais | juostos atsiskleidžia po vieną; gyva galimybė laimėti; šansų juosta ir „vidutiniškai kartą per N“ |
+| Būgnai | premija be akimirkos; plokšti simboliai; sunku perskaityti laimėjimą | premija turi savo sceną; iškilūs simboliai; suma ant laimėjusių simbolių |
+| Aksomas | ruletė nerodo, ką dengia statymai; kortos tiesiog atsiranda; patarėjas už ekrano | „Dengia 20 iš 37“ ir kiekvieno statymo rezultatas; kortos iš dėžutės; patarimas tarp kortų |
+| Išgalvota lyga | lėtas kuponas; rungtynės be pasakojimo; kaina keičiasi tyliai | greitas sąrašas; „Eiga“ ir „Statistika“; ▲/▼ ir perspėjimas, jei koeficientas krito |
+| Dvikova | dvikova be įtampos; turnyro tinklelis nematomas telefone; sąžiningumas neskaitomas | gyva galimybės juosta; tinklelis – scena; trys žingsniai ir „O jei kas pakeistų skaičių?“ |
+
+Liko: keno langeliai 320×640 ekrane apie 38×36 px (ne 44); telefone iki 700 px aukščio pokeryje nėra tikslios sumos lauko; skrynių lentynoje dar nematyti, kas viduje.
 
 ### Tempas ir sveikata
 - Po 30 min. (galima keisti) rodoma sesijos santrauka: laikas, raundai, rezultatas ir kiek būtų vidutiniškai. Mygtukai „Pailsėti 15 min.“, „Baigti“, „Tęsti“. Pasirodo tik raundui pasibaigus ir sustabdo automatinį žaidimą.

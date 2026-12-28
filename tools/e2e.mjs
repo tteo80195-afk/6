@@ -94,6 +94,7 @@ for (const f of (await import('node:fs')).readdirSync(new URL('./e2e', import.me
 // Po 4 lygiagrečiai
 // DALIS=1/2 – tik pirma pusė testų: dvi dalis galima leisti lygiagrečiai
 const [part, parts] = (process.env.DALIS ?? '1/1').split('/').map(Number);
-const q = T.filter((_, i) => i % parts === part - 1); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) { const [n, f] = q.shift(); await test(n, f); } }));
+// Garso ir vaizdo sutapimas (50 ms) matuojamas po visų kitų, po vieną: kitaip matuotų ne programą, o mašinos apkrovą
+const mine = T.filter((_, i) => i % parts === part - 1), alone = mine.filter(([n]) => n.startsWith('jutimas')), q = mine.filter((x) => !alone.includes(x)); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) { const [n, f] = q.shift(); await test(n, f); } })); for (const [n, f] of alone) await test(n, f);
 await b.close(); await server?.close();
 process.exit(fail ? 1 : 0);

@@ -98,3 +98,8 @@
 - Blackjack patarėjas skaidymo vertę kai kur nuvertina iki 1 % statymo; treniruoklis naudoja tikslesnę lentelę. Patarėjo neperrašiau: palyginus 540 rankų, jo siūlomas veiksmas sutampa 539. Skiriasi tik 10 ir 2 prieš 4: patarėjas mato tikslias kortas ir siūlo imti, skirtumas – 0,07 % statymo.
 - **Priminimas ilsėtis** pasirodo tik tarp raundų. Nutraukti raundą per vidurį būtų ir nemalonu, ir nesąžininga.
 - Priminimo dažnį galima keisti iškart: tai pagalba, ne limitas. 24 val. taisyklė galioja pralaimėjimo, laiko ir statymo limitams.
+- **Pokerio mokykla**: naudą matuojame kompiuteriniu naujoku, nes tikrų naujokų neturime. Puslapyje parašyta, kad tai imitacija ir žmogaus rezultatas skirsis. Mokyklos rankos žaidžiamos žetonais, ne kreditais, todėl mokytis nieko nekainuoja.
+- **8 pamoka**: griežta banko šansų taisyklė imitacijoje kenkė, tad mokome švelnesnės. Išmatuotos naudos ji nedavė ir tai rodoma atvirai.
+- **Treniruoklis** sėdint prie stalo paslėptas: du mygtukai „Atsakyti“ viename ekrane klaidino.
+- **Gulsčias išdėstymas** įsijungia tik nuo 560 px pločio, kad stačiame telefone jo neįjungtų iškilusi klaviatūra.
+- **Garso ir vaizdo sutapimo** testai leidžiami po visų kitų: 50 ms riba lygiagrečiai matuotų mašinos apkrovą.
