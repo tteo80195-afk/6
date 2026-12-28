@@ -10,7 +10,9 @@ import { run, type Params } from './games/sportas';
 import { ONE, SLOTS } from './games/slots';
 import { baccarat } from './games/baccarat';
 import { CHESTS, battleResult, chestById, skrynia, skryniuDvikova } from './games/chests';
+import { DV_GAMES, jointSeed } from './games/dvikovos';
 
+import type { GameDef } from './game';
 type In = Record<string, any>;
 type Fn = (r: FairStream, i: In) => Record<string, unknown>;
 const need = (c: unknown, m: string) => { if (!c) throw new Error(m); };
@@ -41,13 +43,16 @@ export const TOOLS: Record<string, { help: string; run: Fn }> = {
   automatas: { help: 'slot: ' + SLOTS.map((s) => s.id).join(' | ') + '; steps[].grid – langeliai stulpeliais iš viršaus žemyn (simbolių numeriai kaip matematika.json)', run: (r, i) => { const s = SLOTS.find((x) => x.id === i.slot); need(s, 'nežinomas automatas'); const o = s!.spin(r); return { steps: o.steps.map((x) => ({ kind: x.kind, grid: x.grid, gain: x.gain / ONE, ...(x.values ? { values: x.values.map((v) => v / ONE) } : {}) })), ...(o.star === undefined ? {} : { star: o.star }), capped: o.capped, multiplier: o.total / ONE }; } },
   bakara: { help: 'bets { player, banker, tie: suma }', run: (r, i) => { const o = baccarat.play(r, i as any); return { player: o.player, banker: o.banker, playerTotal: o.pt, bankerTotal: o.bt, winner: o.winner, multiplier: i.bets ? baccarat.mult(i as any, o) : 0 }; } },
 };
+for (const g of DV_GAMES) TOOLS[g.id] = { help: ({ 'dv-katilas': 'stakes[] – visų įnašai, pirmas – žaidėjo', 'dv-lenktynes': 'n 2–6', 'dv-turnyras': 'n 4|8|16, game moneta|kauliukai|kortos, fee – įnašas vienetais', 'dv-minos': 'routes[2][10] – maršrutai (nebūtina)' } as Record<string, string>)[g.id] ?? 'be parametrų', run: (r, i) => { const d = g as GameDef, p = { ...d.configs[0].p, ...i }, o = d.play(r, p); return { ...o, multiplier: d.mult(p, o) }; } };
+/** Dvikovose vietoj serverSeed galima duoti secrets[] – dalyvių slaptus skaičius. */
+const joint = (i: In): In => (i.secrets ? { ...i, serverSeed: jointSeed(i.secrets) } : i);
 
 export function round(game: string, input: In) {
   const t = TOOLS[game]; need(t, 'nežinomas žaidimas: ' + game);
-  return t.run(new FairStream(input.serverSeed, input.clientSeed, input.nonce ?? 0), input);
+  input = joint(input); return t.run(new FairStream(input.serverSeed, input.clientSeed, input.nonce ?? 0), input);
 }
 export function batch(game: string, input: In, from: number, count: number, out: (line: string) => void) {
   const t = TOOLS[game]; need(t, 'nežinomas žaidimas: ' + game);
-  const s = new FairStream(new Hmac(input.serverSeed), input.clientSeed, from);
+  input = joint(input); const s = new FairStream(new Hmac(input.serverSeed), input.clientSeed, from);
   for (let n = from; n < from + count; n++) { s.reset(input.clientSeed, n); out(JSON.stringify({ nonce: n, ...t.run(s, input) })); }
 }

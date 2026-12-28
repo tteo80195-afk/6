@@ -12,7 +12,9 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 | 6. „Skrynios“ | padaryta |
 | 7. „Būgnai“ | padaryta |
 | 8. „Išgalvota lyga“ | padaryta |
-| 9. „Dvikova“ | daroma |
+| 9. „Dvikova“ | padaryta |
+| 10. Vanduo ir šlifas | daroma |
+| 11. Prieinamumas | neatlikta |
 
 ## Pataisos po patikrų (K1–K9 ir užsakovo pastabos)
 - K1: crash ir limbo didysis skaičius raundo pabaigoje lygus istorijai; e2e tikrina 14 raundų iš eilės.
@@ -21,7 +23,7 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - K4: „Laisvas stalas“ / „Open table“. K6: „Atsiimti“, o crash žaidime – „Sustoti“ (užsakovo prašymas).
 - K5: po rankos rezultatas keitėsi ir anksčiau, bet per ranką likdavo senas. Dabar statymas matomas juostoje iškart, kaip kituose žaidimuose. Dienos pralaimėjimas keičiasi po rankos, o sėdant tikrinama visa prie stalo nešama suma.
 - K7: `npm run e2e` pats paleidžia ir sustabdo serverį. K8 ir K9 padaryta.
-- Kol kiemo puslapio nėra, jo nuoroda pažymėta „netrukus“ ir niekur neveda.
+- Visi 7 kiemai jau yra, todėl laikinos žymos „netrukus“ nebeliko.
 - Kreditų tvermė: `node tools/pokeris.mjs --tverme 1000000` – 1 mln. rankų ilgomis sesijomis, 141 491 su šoniniais bankais, suma nepakito nė karto.
 
 ## Kaip patikrinta
@@ -35,10 +37,11 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - Automatai: 4 iš 6 RTP suskaičiuotas tiksliai, 2 krentančių – iš simuliacijos. Nepriklausoma C programa (`tools/automatai.mjs`) kiekvienam sužaidė po 1 mlrd. sukimų. Ji rado tikrą mano klaidą: „Observatorijoje“ teleskopais prasidedanti linija mokėjo per mažai. Ištaisyta, dabar visi skirtumai iki 1,6 paklaidos.
 - Išgalvota lyga: visi vadovo futbolo ir teniso vektoriai sutampa iki 0,00005. `node tools/lyga.mjs`: po 200 000 rungtynių, didžiausias rodytos ir tikros tikimybės skirtumas prieš rungtynes 0,46 proc. punkto, gyvos kainos taip pat telpa į paklaidas (|z| ≤ 2,2).
 - `npm run e2e`: vartai visuose puslapiuose, balansas = pradžia − statymai + išmokos, dvigubas paspaudimas, raundas po perkrovimo, du skirtukai, tempas, limitai ir pertrauka.
-- Lygos raundų simuliacijose po 10 mln. vienas iš baigtų variantų (futbolas „1“) nukrypo z = −2,51; tarp kelių dešimčių bandymų tai tikėtina, bet stebima. Dalis variantų dar skaičiuojama.
+- Lygos raundų simuliacijose po 10 mln. vienas iš baigtų variantų (futbolas „1“) nukrypo z = −2,51; tarp kelių dešimčių bandymų tai tikėtina, bet stebima. Visi 7 variantai suskaičiuoti.
+- Dvikova: `node tools/dvikovos.mjs` – po 1 mln. dvikovų, abi vietos laimi po 50 % (|z| ≤ 1,5); 10 mln. simuliacijos kiekvienam iš 7 žaidimų, |z| ≤ 1,9. Turnyrų prizų suma lygi įnašams bet kokiam įnašui.
+- Kambariai: `npm run kambariai`. Du tikri naršyklės langai žaidžia per serverį; patikrinta: dingęs langas (raundas baigiasi po 10 s), abu dingę, tas pats vardas, trečias žaidėjas, pakeistas slaptas skaičius, statymas daugiau nei turima, serverio perkrovimas.
 
 ## Neveikia arba nebaigta
-- 7 kiemo puslapio dar nėra.
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - „p95 kadro trukmė su 30 lašų ir 4× lėtinimu“ dar neišmatuota.
 - Pokerio rankų analizė apytikslė: varžovų diapazonai spėjami iš jų veiksmų. Mano paties 1 mln. naujų rankų porų nelyginta su nepriklausomu vertintoju.

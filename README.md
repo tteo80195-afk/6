@@ -7,6 +7,8 @@ npm install
 npm run dev        # kūrimui
 npm run build      # statiniai failai aplanke dist/
 npm test           # vienetų testai
+npm run e2e        # žaidimų eiga tikroje naršyklėje (serverį paleidžia pats)
+npm run kambariai  # „Dvikovos“ kambariai dviem: http://localhost:8787
 npm run sim        # 10 mln. raundų simuliacijos kiekvienam nustatymui → src/data/rtp.json
 ```
 

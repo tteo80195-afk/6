@@ -1,0 +1,6 @@
+// node tools/dvikovos.mjs [dvikovų=1000000] – kiek kartų laimi kiekviena vieta, kai kiekvienas raundas turi savo sėklą iš dviejų slaptų skaičių
+import { load } from './bundle.mjs';
+import { execFile } from 'node:child_process';
+const n = +(process.argv[2] ?? 1e6), part = process.argv[3], G = ['moneta', 'kauliukai', 'kortos', 'minos'];
+if (part) { const { DUELS, jointSeed } = await load('src/core/games/dvikovos.ts'), { FairStream } = await load('src/core/sg1.ts'), { createHash } = await import('node:crypto'), h = (x) => createHash('sha256').update(x).digest('hex'), w = [0, 0, 0]; for (let k = 0; k < n; k++) { const o = DUELS[part](new FairStream(jointSeed([h(part + 'a' + k), h(part + 'b' + k)]), 'KODAS', k), {}); w[o.win < 0 ? 2 : o.win]++; } console.log(JSON.stringify(w)); }
+else { const r = await Promise.all(G.map((g) => new Promise((ok, no) => execFile(process.execPath, [process.argv[1], String(n), g], (e, o) => (e ? no(e) : ok(JSON.parse(o))))))); let bad = 0; r.forEach((w, i) => { const m = w[0] + w[1], z = (w[0] - m / 2) / Math.sqrt(m / 4); if (Math.abs(z) > 3) bad++; console.log(G[i].padEnd(10), `${n} dvikovų, tu ${((100 * w[0]) / m).toFixed(3)} %, varžovas ${((100 * w[1]) / m).toFixed(3)} %, lygiųjų ${((100 * w[2]) / n).toFixed(2)} %, z = ${z.toFixed(2)}`); }); process.exit(bad ? 1 : 0); }

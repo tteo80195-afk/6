@@ -7,9 +7,14 @@ import { Hmac } from '../core/sha256';
 import { GAMES, RTP_GAMES, gameById } from '../core/registry';
 import { Canvas, type Frame } from '../ui/canvas';
 import { SIM, Seg } from '../ui/bits';
+import { jointSeed } from '../core/games/dvikovos';
 import SimWorker from '../app/simworker?worker&inline';
 /** „Išgalvotos lygos“ rungtynės turi atskiras sėklas; jos atskleidžiamos rungtynėms pasibaigus. */
 const leagueSeed = (hash: string): string | undefined => { try { return (JSON.parse(localStorage.getItem('sk:lyga') ?? '{}').past ?? []).find((m: { hash: string }) => m.hash === hash)?.server; } catch { return undefined; } };
+
+/** Dvikovų serverio sėkla sudaryta iš visų dalyvių slaptų skaičių; po raundo jie saugomi patikrai. */
+const secretsOf = (hash: string): string[] | undefined => { try { return JSON.parse(localStorage.getItem('sk:dvslapti') ?? '[]').find((m: { hash: string }) => m.hash === hash)?.s; } catch { return undefined; } };
+const duelSeed = (hash: string) => { const s = secretsOf(hash); return s && jointSeed(s); };
 
 export default function Fair({ sub }: { sub: string[] }) {
   const rec = sub[0] && sub[0] !== 'sim' ? history.value.find((r) => r.id === +sub[0]) : undefined;
@@ -57,7 +62,7 @@ function Seeds() {
 
 function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
   const s = seeds.value;
-  const known = rec?.seed && (s.revealed.find((r) => r.hash === rec.seed!.hash)?.server ?? leagueSeed(rec.seed.hash) ?? '');
+  const known = rec?.seed && (s.revealed.find((r) => r.hash === rec.seed!.hash)?.server ?? leagueSeed(rec.seed.hash) ?? duelSeed(rec.seed.hash) ?? '');
   const [server, setServer] = useState(known || s.revealed[0]?.server || '');
   const [client, setClient] = useState(rec?.seed?.client ?? s.revealed[0]?.client ?? s.client);
   const [nonce, setNonce] = useState('' + (rec?.seed?.nonce ?? 0));
@@ -67,7 +72,7 @@ function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
   const p = rec && rec.game === game && rec.p ? rec.p : def.configs[Math.min(cfg, def.configs.length - 1)].p;
   let out: string | null = null;
   if (server) { try { out = T(def.show(p, def.play(new FairStream(server, client, +nonce || 0), p))); } catch { out = null; } }
-  const pending = rec?.seed && !known;
+  const pending = rec?.seed && !known, sec = rec?.seed && secretsOf(rec.seed.hash);
   return (
     <section class="panel stack">
       <h2>{L('Atkurti raundą', 'Rebuild a round')}</h2>
@@ -86,7 +91,8 @@ function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
         <div class="field"><span class="lab">SHA-256({L('serverio sėkla', 'server seed')})</span><span class="mono">{commit(server)}</span></div>
         <div class="field"><span class="lab">{L('Pirmas HMAC blokas', 'First HMAC block')}</span><span class="mono">{new Hmac(server).hex(`${client}:${+nonce || 0}:0`)}</span></div>
         <p>{L('Baigtis:', 'Outcome:')} <b>{out ?? '–'}</b></p>
-        {rec?.seed && known && <p class={commit(server) === rec.seed.hash ? 'good' : 'bad'}><b>{commit(server) === rec.seed.hash ? L('Sutampa. Sėklos maiša yra ta pati, kuri buvo parodyta prieš tavo statymą, ir iš jos gaunamas tas pats rezultatas.', 'It matches. The seed’s hash is the one shown before your bet, and it gives the same result.') : L('Nesutampa: ši sėkla ne ta, kuri buvo pažadėta prieš statymą.', 'It does not match: this is not the seed promised before the bet.')}</b></p>}
+        {sec && <div class="field"><span class="lab">{L('Slapti dalyvių skaičiai (jų maišos parodytos prieš raundą)', 'Players’ secret numbers (their hashes were shown before the round)')}</span>{sec.map((x, i) => <span key={i} class="mono">{i + 1}. {x}<br />SHA-256: {commit(x)}</span>)}<span class="small soft">{L('Serverio sėkla = SHA-256 iš visų skaičių, surašytų per „|“.', 'Server seed = SHA-256 of all numbers joined with “|”.')}</span></div>}
+        {rec?.seed && known && !sec && <p class={commit(server) === rec.seed.hash ? 'good' : 'bad'}><b>{commit(server) === rec.seed.hash ? L('Sutampa. Sėklos maiša yra ta pati, kuri buvo parodyta prieš tavo statymą, ir iš jos gaunamas tas pats rezultatas.', 'It matches. The seed’s hash is the one shown before your bet, and it gives the same result.') : L('Nesutampa: ši sėkla ne ta, kuri buvo pažadėta prieš statymą.', 'It does not match: this is not the seed promised before the bet.')}</b></p>}
       </> : <p class="soft">{L('Įvesk atskleistą serverio sėklą, ir raundas bus perskaičiuotas čia pat.', 'Enter a revealed server seed and the round is recalculated right here.')}</p>}
     </section>
   );

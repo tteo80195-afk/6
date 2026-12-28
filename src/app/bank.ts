@@ -232,13 +232,13 @@ for (const [k, r] of Object.entries(pending.value)) setTimeout(() => claim(k), M
 
 export interface Played<O> { o: O; mult: number; payout: number; net: number; finish(): void }
 /** Momentinis raundas: baigtis nulemta iškart, kreditai įskaitomi pasibaigus animacijai (`show` ms atsarga). */
-export function play<P, O>(def: GameDef<P, O>, p: P, bet: number, gap = 1000, show = 8000): Played<O> | null {
+export function play<P, O>(def: GameDef<P, O>, p: P, bet: number, gap = 1000, show = 8000, draw = drawStream): Played<O> | null {
   if (!begin(bet, gap)) return null;
-  return resolve(def, p, bet, show);
+  return resolve(def, p, bet, show, draw);
 }
 /** Raundas jau nuskaičius statymą (kelių lašų serijai). */
-export function resolve<P, O>(def: GameDef<P, O>, p: P, bet: number, show = 8000): Played<O> {
-  const { ref, stream } = drawStream();
+export function resolve<P, O>(def: GameDef<P, O>, p: P, bet: number, show = 8000, draw = drawStream): Played<O> {
+  const { ref, stream } = draw();
   const o = def.play(stream, p), mult = def.mult(p, o), payout = def.pay ? def.pay(p, o) : pay(bet, mult);
   const key = ref.hash.slice(0, 8) + ref.nonce;
   pending.value = { ...pending.value, [key]: { game: def.id, bet, payout, text: def.show(p, o), seed: ref, p, due: Date.now() + show } };

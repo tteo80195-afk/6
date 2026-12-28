@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "sim": "node sim/run.mjs",
     "shots": "node tools/shots.mjs",
-    "e2e": "node tools/e2e.mjs"
+    "e2e": "node tools/e2e.mjs",
+    "kambariai": "node serveris/kambariai.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
@@ -24,11 +25,13 @@
     "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.0",
     "@fontsource/shrikhand": "^6.0.0",
     "@preact/signals": "^2.12.0",
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

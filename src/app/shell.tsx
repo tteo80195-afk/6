@@ -45,7 +45,7 @@ function Top({ id }: { id: string }) {
       <div class="top"><div class="top-in">
         <a class="brand" href={home()} aria-label={L('Septyni kiemai – pradžia', 'Septyni kiemai – home')}><b>7</b><span>{y ? <><strong>{T(y.name)}</strong><small>Septyni kiemai</small></> : <strong>Septyni kiemai</strong>}</span></a>
         <nav class="pier" aria-label={L('Kiemai', 'Yards')}>
-          {YARDS.map((p) => p.soon ? <a key={p.n} role="link" aria-disabled="true" class="soon" data-c={p.n} aria-label={T(p.name) + L(', netrukus', ', coming soon')}><i>{p.n}</i><span>{L('netrukus', 'soon')}</span></a> : <a key={p.n} href={url(p.id)} data-c={p.n} aria-current={id === p.id ? 'page' : undefined} title={T(p.name)} aria-label={T(p.name)}><i>{p.n}</i><span class={p.short && 'hide-m'}>{T(p.name)}</span>{p.short && <span class="only-m">{T(p.short)}</span>}</a>)}
+          {YARDS.map((p) => <a key={p.n} href={url(p.id)} data-c={p.n} aria-current={id === p.id ? 'page' : undefined} title={T(p.name)} aria-label={T(p.name)}><i>{p.n}</i><span class={p.short && 'hide-m'}>{T(p.name)}</span>{p.short && <span class="only-m">{T(p.short)}</span>}</a>)}
         </nav>
         <div class="wallet">
           {theme && <button class="iconbtn hide-m" aria-label={settings.value.theme === 'day' ? L('Naktinė tema', 'Night theme') : L('Dieninė tema', 'Day theme')} onClick={() => (settings.value = { ...settings.value, theme: settings.value.theme === 'day' ? 'night' : 'day' })}>{settings.value.theme === 'day' ? <Icon.moon /> : <Icon.sun />}</button>}

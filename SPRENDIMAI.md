@@ -59,3 +59,12 @@
 - Vadovo užduotyse nurodyta lietuvių kalba, bet pradinis prašymas – LT ir EN, todėl abi kalbos lieka.
 - Pradžios scena – WebGL šešėliuoklė su atspindžiais, žaidimai – Canvas 2D. Kai niekas nejuda, piešimo ciklas sustoja.
 - **Žodžiai crash žaidime:** vadovas siūlė „Atsiimti“, užsakovas – „sustok“. Laikausi užsakovo: „Sustoti“, „Sustabdyti pusę“. Kituose žaidimuose – „Atsiimti“.
+
+## Dvikova
+- **Kambariuose su žmonėmis – atskiri žetonai.** Abu gauna po 1 000, žetonai dingsta išėjus, balanso nekeičia. Priežastis: žaidžiant tikrais kreditais jie pereitų iš žmogaus žmogui, o kreditų siųsti kitam negalima.
+- Raundas prasideda tik abiem užrakinus. Užrakinama būtent tai, ką žaidėjas matė (raundas, žaidimas, statymas), todėl varžovas negali paskutinę akimirką pakeisti statymo.
+- Žaidžiant prieš botus visi slapti skaičiai sukuriami žaidėjo naršyklėje. Tai parašyta ekrane: čia tai patikrina programą, o ne apsaugo nuo kito žmogaus.
+- Minų lenktynėse boto maršrutas traukiamas iš bendros sėklos, todėl negali priklausyti nuo žaidėjo pasirinkto.
+- Botai pavadinti metalais, jų ženklas – cheminis simbolis: aišku, kad tai ne žmonės.
+- 4 vietų turnyro prizai – 65/35 %, kaip 8 vietų (užduotyje nenurodyta).
+- Serveriui pridėta viena priklausomybė `ws`, prieinamumo patikrai – `axe-core` (tik kūrimui).

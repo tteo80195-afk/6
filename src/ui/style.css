@@ -148,7 +148,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 20px 80px; min-height: 7
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--well); border-radius: var(--r); padding: 3px; gap: 2px; }
 .seg button { min-height: 40px; border-radius: 6px; font-weight: 600; font-size: 14px; color: var(--soft); padding: 0 6px; }
 .seg button:hover:not(:disabled) { color: var(--ink); }
-.seg button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }
+.seg button[aria-pressed='true'], .seg button[aria-pressed='true']:hover:not(:disabled) { background: var(--ink); color: var(--panel); }
 .seg button:disabled { opacity: 0.55; }
 .btn { min-height: 46px; padding: 0 18px; border-radius: var(--r); font-weight: 700; background: var(--well); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; transition: transform 0.08s; }
 .btn:hover:not(:disabled) { background: var(--line); }
@@ -273,4 +273,3 @@ header:has(> .top) { display: contents; }
 
 .rtp em, .cab-say em { font-style: normal; }
 .gate .row .btn { white-space: nowrap; padding-inline: 14px; }
-.soon { opacity: 0.6; cursor: default; }

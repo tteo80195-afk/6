@@ -74,7 +74,7 @@ export function RtpStrip<P>({ def, p, cfg }: { def: GameDef<P, any>; p: P; cfg?:
   const st = stats.value[def.id];
   return (
     <div class="rtp">
-      <span>RTP<b>{pct(def.rtp(p))}</b> <em class="soft">{L(`vidutiniškai prarandi ${num((1 - def.rtp(p)) * 100, 2)} iš 100`, `on average you lose ${num((1 - def.rtp(p)) * 100, 2)} of 100`)}</em></span>
+      <span>RTP<b>{pct(def.rtp(p))}</b> <em class="soft">{def.rtp(p) === 1 ? L('namų dalies nėra', 'no house share') : L(`vidutiniškai prarandi ${num((1 - def.rtp(p)) * 100, 2)} iš 100`, `on average you lose ${num((1 - def.rtp(p)) * 100, 2)} of 100`)}</em></span>
       {row
         ? <span>{L(`Simuliacija, ${num(row.rounds / 1e6)} mln.`, `Simulated, ${num(row.rounds / 1e6)}M`)}<b>{pct(row.sim)}</b> <em class="soft">±{num(row.se * 196, 2)}</em></span>
         : total > 0 && <span class="soft">{L(`Patikrinta ${num(total / 1e6)} mln. raundų`, `Checked over ${num(total / 1e6)}M rounds`)}</span>}

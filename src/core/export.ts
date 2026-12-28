@@ -8,6 +8,7 @@ import { CHESTS, chestRtp } from './games/chests';
 import { ONE, SLOTS } from './games/slots';
 import { TEAMS, paramsOf } from '../lyga/teams';
 import { MARGIN, type Sport } from './games/sportas';
+import { CUP_PAYS } from './games/dvikovos';
 import { bacExact } from './games/baccarat';
 import { SECTORS, minesMult, wheel, wheelSectors } from './games/quick';
 
@@ -34,6 +35,7 @@ export function mathExport() {
     lyga: { koeficientas: `floor2(${MARGIN} / p), nuo 1.01 iki 1000; p – tiksli tikimybė iš likusios eigos skirstinio`, atsiemimas: 'floor(statymas · koeficientas · p dabar)', seklos: 'kiekvienos rungtynės turi savo sėklą: HMAC(sėkla, "klientas:rungtynių nr.:blokas")',
       futbolas: 'laikas t = 0; kol t < 1: t -= ln(1-u)/λ, įvartis minutę floor(90t)+1; pirma namų, paskui svečių komanda', krepsinis: 'atakos pakaitomis nuo namų komandos; u lyginamas su sukauptomis 0/1/2/3 taškų tikimybėmis; po lygiųjų – pratęsimai po 9 atakas kiekvienai', tenisas: 'taškas: u < tikimybė, kad jį laimi pirmasis žaidėjas (jo padavimas – h, varžovo padavimas – 1-a); padavimas nuo pirmojo, keičiasi kas geimą ir per visą mačą; setas iki 6, 6:6 – pratęsimas iki 7; iš 3 setų',
       poros: Object.fromEntries((['f', 'k', 't'] as Sport[]).map((s) => [s, Object.fromEntries(TEAMS[s].flatMap((h, i) => TEAMS[s].flatMap((a, j) => (i === j ? [] : [[`${h.name}–${a.name}`, paramsOf(s, i, j)]]))))])) },
+    dvikovos: { sekla: 'serverSeed = SHA256(s_1|s_2|…) hex, eilė pagal vietą; clientSeed – kambario kodas; nonce – raundas', namuDalis: 0, minos: { langeliai: 25, minos: 5, marsrutas: 10 }, lenktynes: { distancija: 40, yris: '1 + floor(6u)' }, prizai: CUP_PAYS },
     bakara: { kalades: 8, tikimybes: bacExact(), daugikliai: { player: 2, banker: 1.95, tie: 9, lygiosiomis: 1 } },
   };
 }
