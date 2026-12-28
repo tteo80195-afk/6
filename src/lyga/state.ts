@@ -31,7 +31,7 @@ export function info(m: Match): Info {
 /** Kiek žingsnių jau parodyta: −1 – dar neprasidėjo. */
 export function stepAt(m: Match, t = Date.now()): number { const { times } = info(m), e = t - m.at; if (e < 0) return -1; let a = 0, b = times.length - 1; while (a < b) { const k = (a + b + 1) >> 1; if (times[k] <= e) a = k; else b = k - 1; } return a; }
 export const isOver = (m: Match, st: number) => st >= info(m).c.steps;
-export function dist(m: Match, st: number): Dist { const x = info(m), k = Math.max(0, st); if (k > 3) x.dists[k - 4] = undefined; return (x.dists[k] ??= distAt(x.p, x.c, k)); }
+export function dist(m: Match, st: number): Dist { const x = info(m), k = Math.max(0, st); if (!x.dists[k]) x.dists.forEach((_, i) => { if (i < k - 3) delete x.dists[i]; }); return (x.dists[k] ??= distAt(x.p, x.c, k)); }
 export function curve(m: Match, st: number) { const x = info(m), w = m.s === 'f' ? '' : 'w'; for (let i = x.curve.length; i <= st; i++) { const d = dist(m, i); x.curve.push([prob(m.s, d, [w + 1]), prob(m.s, d, [w + 2])]); if (i < st) x.dists[i] = undefined; } return x.curve; }
 
 /* ---------- Bendras laikrodis: rezultatas, koeficientai ir atsiėmimas keičiasi tuo pačiu žingsniu ---------- */
@@ -59,10 +59,12 @@ function archive(t: number) {
 /** Sezono pradžia: visi žaidė su visais. Rezultatai iš viešos sėklos „sezonas“, todėl visiems vienodi. */
 const early = (() => { const o = {} as Record<Sport, { rows: Row[]; form: string[] }>; for (const s of ['f', 'k', 't'] as Sport[]) { const n = TEAMS[s].length, rows: Row[] = TEAMS[s].map(() => [0, 0, 0, 0, 0]), form = TEAMS[s].map(() => ''); let i = 0; for (let h = 0; h < n; h++) for (let k = 1; k < n; k++) { const a = (h + k) % n, [x, y, w] = run(new FairStream('sezonas', s, i++), paramsOf(s, h, a)).end, d = s === 'f' && x === y, one = s === 'k' ? w === 0 : x > y; const put = (q: number, win: boolean, f: number, g: number) => { rows[q][d ? 1 : win ? 0 : 2]++; rows[q][3] += f; rows[q][4] += g; form[q] += d ? 'x' : win ? 'w' : 'l'; }; put(h, one, x, y); put(a, !one, y, x); } o[s] = { rows, form }; } return o; })();
 export function standings(s: Sport) { const live = store.value.table[s]; return TEAMS[s].map((t, i) => { const r = early[s].rows[i].map((v, k) => v + (live[i]?.[k] ?? 0)) as Row; return { i, t, r, n: r[0] + r[1] + r[2], pts: s === 'f' ? r[0] * 3 + r[1] : r[0] }; }).sort((a, b) => (s === 'f' ? b.pts - a.pts : b.pts / b.n - a.pts / a.n) || b.r[3] - b.r[4] - a.r[3] + a.r[4]); }
+/** Baigtų rungtynių rezultatas: pro bendrą atmintinę neina, kad neišstumtų gyvų rungtynių. */
+const endOf = (m: Match) => run(new FairStream(m.server, m.client, m.no), paramsOf(m.s, m.h, m.a)).end;
 /** Paskutinės penkios baigtys: w, x, l. Koeficientams įtakos neturi. */
-export const formOf = (s: Sport, i: number) => (early[s].form[i] + past.value.filter((m) => m.s === s && (m.h === i || m.a === i)).reverse().map((m) => { const [x, y, w] = info(m).c.end; return s === 'f' && x === y ? 'x' : (s === 'k' ? w === 0 : x > y) === (m.h === i) ? 'w' : 'l'; }).join('')).slice(-5);
+export const formOf = (s: Sport, i: number) => (early[s].form[i] + past.value.filter((m) => m.s === s && (m.h === i || m.a === i)).reverse().map((m) => { const [x, y, w] = endOf(m); return s === 'f' && x === y ? 'x' : (s === 'k' ? w === 0 : x > y) === (m.h === i) ? 'w' : 'l'; }).join('')).slice(-5);
 /** Šio sezono tarpusavio rungtynės: [namai, svečiai, rezultatas]. */
-export const meets = (s: Sport, a: number, b: number): [number, number, string][] => { const n = TEAMS[s].length; return [...[[a, b], [b, a]].map(([h, g]): [number, number, string] => [h, g, run(new FairStream('sezonas', s, h * (n - 1) + ((g - h + n) % n) - 1), paramsOf(s, h, g)).end.slice(0, 2).join(':')]), ...past.value.filter((m) => m.s === s && [m.h, m.a].includes(a) && [m.h, m.a].includes(b)).reverse().map((m): [number, number, string] => [m.h, m.a, info(m).c.end.slice(0, 2).join(':')])].slice(-3); };
+export const meets = (s: Sport, a: number, b: number): [number, number, string][] => { const n = TEAMS[s].length; return [...[[a, b], [b, a]].map(([h, g]): [number, number, string] => [h, g, run(new FairStream('sezonas', s, h * (n - 1) + ((g - h + n) % n) - 1), paramsOf(s, h, g)).end.slice(0, 2).join(':')]), ...past.value.filter((m) => m.s === s && [m.h, m.a].includes(a) && [m.h, m.a].includes(b)).reverse().map((m): [number, number, string] => [m.h, m.a, endOf(m).slice(0, 2).join(':')])].slice(-3); };
 
 /* ---------- Kaina ---------- */
 export const cart = signal<Leg[]>([]);
