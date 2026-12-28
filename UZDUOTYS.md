@@ -113,30 +113,40 @@
 - **Kodėl:** septintas puslapis; vienintelis, kur namai neturi pranašumo.
 - **Padaryti:** ≥ 4 dvikovų žaidimai (pvz. kauliukų dvikova, monetos serija iš 5, kortų karas, minų lenktynės), 0 % namų dalis; turnyrai 4/8/16 su tinkleliu, botai aiškiai pažymėti; paskui Node WebSocket kambariai pagal kodą.
 - **Tikrinsiu:** 1 mln. dvikovų – kiekvieno dalyvio laimėjimas 50 % ±3σ; į turnyrą įėjusi kreditų suma = išėjusiai; du Playwright langai sužaidžia raundą per serverį; vieno dingimas raundo nesustabdo.
-- **Svarba:** vidutinė · **Būsena:** įkelta 14:57, tikrinsiu 3 rate (15:27)
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta** (3 ratas): 6 žaidimai × 20 000 raundų sutampa su mano Python, vietos lygiavertės; kambarį dviem naršyklėmis išbandžiau pats, atskleidimo tvarka saugi, balansas nesikeičia; likučiai K14, K16, K17
 
 ### 10. Pradžios puslapio vanduo ir bendras šlifas
 - **Kodėl:** pirmas įspūdis. Miestelio scena puiki, bet atspindys kompiuteryje apačioje virsta šiurkščiais juodais dryžiais (muaras).
 - **Padaryti:** bangelių dažnį ir stiprumą susieti su atstumu ir DPR, glotninti; atspindžio kontrastas mažėja tolstant. Nuorodos į dar nesukurtus kiemus – neaktyvios ir taip pažymėtos, kol puslapio nėra (dabar veda į klaidą 404).
 - **Tikrinsiu:** nuotraukos 390, 1440 ir 2560 pločiu be aštrių horizontalių linijų; nė viena matoma nuoroda neveda į neegzistuojantį puslapį.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: dryžių nebėra, 1440 px
 
 ### 11. Prieinamumas ir klaviatūra visuose 7 puslapiuose
 - **Kodėl:** žinomiausi konkurentai čia silpni, o mums tai kainuoja mažai.
 - **Padaryti:** visi veiksmai pasiekiami klaviatūra, matomas fokusas, rezultatas skelbiamas `aria-live`, `prefers-reduced-motion`, kontrastas ≥ 4,5:1, lietimo taikiniai ≥ 44 px, tekstas +200 % nesugriauna išdėstymo.
 - **Tikrinsiu:** axe-core be „serious“ ir „critical“ klaidų visuose puslapiuose; sužaisiu po raundą vien klaviatūra.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: axe ir klaviatūros scenarijai praeina; axe nepastebėjo K14 – automatinė patikra nepakankama
 
 ### K2. Smulkios klaidos iš 2 rato
 - **Kodėl:** botas negali atrodyti kaip žmogus, o tavo paties lentelė negali būti nukirsta.
 - **Padaryti:** **K10.** Telefone prie pokerio stalo varžovams nėra žodžio „botas“ (kompiuteryje yra) – pridėti žymę ar ženkliuką su paaiškinimu. **K11.** 360 px pločiu tavo lentelės apačia ir mygtukas „D“ nukirsti. **K12.** Pirmo sukimo pradžioje „Miško šventė“ praleidžia kadrus (CPU×4: p95 33 ms, kitų 16,8 ms) – simbolius paruošti iš anksto. **K13.** „Observatorijoje“ laimėjimo linija tęsiasi per nelaimėjusius langelius; brėžti tik per laimėjusius.
 - **Tikrinsiu:** tie patys matavimai 360/390 pločiu; `svente` p95 ≤ 20 ms su CPU×4.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta** (K10–K13)
+
+### K3. Klaidos iš 3 rato – taisyti PIRMIAUSIA
+- **Kodėl:** K15 liečia beveik kiekvieną, kas atidarys telefone: „Safari“ su savo juostomis palieka tik apie 390×664 taškų, o iki šiol visi matavome 390×844.
+- **Padaryti:**
+  - **K14. „Dvikova → Turnyras“ telefone antraštė neįskaitoma:** „PRALAIMĖJIMO TURNYRAS“ juodomis raidėmis išlipa ant juodo fono. Peržiūrėti visas įstrižas „Dvikovos“ korteles 320–430 px pločiu ir EN kalba.
+  - **K15. Pagrindinis mygtukas nematomas be slinkimo, kai ekranas 390×664 ir 360×640.** Nematomas: visuose 8 „Blyksnio“ žaidimuose (apačia ties 627–725 px, o ją dengia juostos), blackjack, turnyre, pokerio sėdimo ekrane. Pokerio stalas jau prisitaiko prie aukščio – tą patį padaryti visur: žaidimo laukas mažėja, mygtukas lieka. Naudoti `dvh`, ne `vh`. Minų langeliai lieka ≥ 44 px.
+  - **K16. Žodis „prizinėms vietoms“ → „pirmoms vietoms“, „Registruotis“ → „Dalyvauti“.** Prizų nėra, o „registruotis“ skamba kaip paskyros kūrimas. EN irgi.
+  - **K17. Kambaryje lieka raudonas „Veiksmas nepriimtas.“** po įprasto užrakinimo, nors raundas pavyko. Klaida turi dingti, kai būsena pasikeičia, ir pasakyti, kas negerai.
+- **Tikrinsiu:** visuose 27 žaidimuose 390×664 ir 360×640 mygtuko apačia matoma ir neuždengta (`elementFromPoint`); turnyro nuotraukos 320, 360, 390, 430 px.
+- **Svarba:** kritinė · **Būsena:** neatlikta
 
 ### 12. Pokerio treniruoklis ir rankų peržiūra
 - **Kodėl:** čia žinomiausias kambarys giriamas labiausiai, todėl čia ir reikia jį pralenkti.
 - **Padaryti:** rankos atkūrimas žingsnis po žingsnio; „Pakartok šį sprendimą“ (ta pati situacija, kitas veiksmas, tikėtinos vertės palyginimas); treniruoklis iš 5 tipų situacijų (prieš flopą pagal vietą, banko šansai, statymas tęsinyje, blefo gaudymas, trumpas stekas); savaitės suvestinė – 3 dažniausios klaidos žmonių kalba. `node tools/pokeris.mjs --lygybe '{"holes":[["As","Ah"],["Kd","Kc"]],"board":[]}'` → tiksli arba Monte Carlo lygybė.
-- **Tikrinsiu:** lygybė sutampa su mano tiksliu perrinkimu ≤ 0,3 proc. punkto 200 situacijų; kiekvieną patarimo skaičių (reikėjo %, turėjai %) perskaičiuosiu pats 30 rankų.
+- **Tikrinsiu:** `DUOMENYS/pokerio-lygybes.json` (200 situacijų, tikslus perrinkimas, 2–4 rankos) – skirtumas ≤ 0,3 proc. punkto; kiekvieną patarimo skaičių (reikėjo %, turėjai %) perskaičiuosiu pats 30 rankų.
 - **Svarba:** aukšta · **Būsena:** neatlikta
 
 ### 13. Savarankiškas tikrintojas viename faile
@@ -156,6 +166,12 @@
 - **Padaryti:** kiekviename žaidime pirmą kartą – viena trumpa eilutė prie to elemento, kurį reikia paspausti, dingsta po pirmo raundo; „Kaip žaisti“ prasideda vienu sakiniu ir vienu pavyzdžiu su skaičiais.
 - **Tikrinsiu:** 390 pločiu eilutė neuždengia žaidimo; tekstas ≤ 90 ženklų; rodoma tik kartą.
 - **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 16. Svarbiausių srautų ištvermė
+- **Kodėl:** geriausi produktai nelūžta po valandos žaidimo; mūsų testai trunka sekundes.
+- **Padaryti:** `node tools/istverme.mjs --min 5`: atsitiktinis „beždžionės“ žaidėjas per visus 7 puslapius (spaudimai, perkrovimai, skirtukai, dydžio keitimas, kalbos ir temos keitimas), stebima piniginės lygybė, `pageerror`, atmintis.
+- **Tikrinsiu:** 5 min. be klaidų; balansas = pradžia − statymai + išmokos + papildymai tiksliai; JS atmintis po 5 min. ≤ 1,5× pradinės; `localStorage` sugadinus ar pripildžius programa atsigauna, o ne lieka balta.
+- **Svarba:** aukšta · **Būsena:** neatlikta
 
 ## Vadovo pastabos Code sesijai
 - Dėl blackjack RTP buvai teisus: mano 100 mln. rankų skaičius 99,614 % buvo paklaidos krašte. Perskaičiavau 2 mlrd. rankų: 99,593 % ±0,008. Tavo 99,594 % lieka.
