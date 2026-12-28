@@ -18,7 +18,7 @@ export function Hands({ l, back, done }: { l: number; back: () => void; done: ()
   const theirs = !!s && !rest && !s.hand.over && s.hand.toAct === BOT;
   useEffect(() => { if (!theirs || !v) return; const t = setTimeout(() => move(...botMove(v, s!)), settings.value.fast || reduced() ? 150 : 750); return () => clearTimeout(t); }, [v, theirs]);
   useEffect(() => { if (end) btn.current?.focus({ preventScroll: true }); }, [end]);
-  useEffect(() => { if (!v || !up) return; const k = requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'start' })); return () => cancelAnimationFrame(k); }, [!v]);
+  useEffect(() => { if (!v) return; const k = requestAnimationFrame(() => box.current?.scrollIntoView({ block: 'start' })); return () => cancelAnimationFrame(k); }, [!v, v?.k, !!end]);
   const bot = styleOf(BOTS[l]);
   if (rest) return <section class="panel stack"><h2>{L('Tavo pertrauka', 'Your break')}</h2><p>{L(`Per pertrauką rankos nedalijamos, grįš po ${clock(limits.value.breakUntil - now.value)}. Pamokų ekranus skaityti gali.`, `No hands are dealt during a break; they return in ${clock(limits.value.breakUntil - now.value)}. You can still read the lesson screens.`)}</p><button type="button" class="btn mk-start" onClick={back}>{L('Atgal į pamoką', 'Back to the lesson')}</button></section>;
   if (!v || !s) return (

@@ -33,6 +33,12 @@ export default (it) => {
     await go('mokykla/3'); await p.locator('.mk-opts .btn').nth(1).focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(80); ok((await p.locator('.mk-why').innerText()).startsWith('Teisingai'), 'neatsakyta'); await p.keyboard.press('Enter'); await p.waitForTimeout(120); ok((await ls('mokykla')).at[2] === 1, 'Enter netęsia');
     for (const bad of ['{"done":{"x":1},"at":{}}', '{"done":[],"at":5}', 'null', '{"done":{},"at":{"2":99}}']) { await p.evaluate((b) => { localStorage['sk:mokykla'] = b; localStorage['sk:mokranka'] = '{"2":{"l":2,"k":0,"seed":3,"moves":[["raiseTo",3]],"net":[]}}'; }, bad); await p.reload(); await p.waitForTimeout(200); ok(await p.locator('.mk-step').count() === 1 && !(await p.locator('.broken').count()), 'sugedo: ' + bad); }
   });
+  it('mokykla: pradžios ir pabaigos testai, perkrovimas, palyginimas greta, 320 px', async ({ p, go, ok, ls }) => {
+    await p.setViewportSize({ width: 320, height: 640 }); await go('mokykla'); const before = await money(p), run = async (k, pick) => { for (let i = 0; i < 10; i++) { ok(await wide(p) <= 0, `${k} ${i + 1}: platu`); if (i === 4) { await p.reload(); await p.waitForSelector('.mk-opts'); ok((await ls('moktestas'))[k].length === 4, 'perkrovus dingo atsakymai'); } const o = p.locator('.mk-opts .btn'); await (pick ? o.last() : o.first()).click(); await p.waitForTimeout(50); } ok(await wide(p) <= 0, k + ' rezultatas: platu'); };
+    await p.getByRole('link', { name: 'Spręsti pradžios testą' }).click(); await p.waitForSelector('.mk-opts'); await run('a', false); ok((await p.locator('.mk-two').innerText()).includes('dar nespręsta'), 'antras testas dar nespręstas');
+    await go('mokykla/pabaiga'); await p.waitForSelector('.mk-opts'); await run('b', true); const t = await p.locator('main').innerText(); ok(/iš 10 teisingai[\s\S]*iš 10 teisingai/.test(t) && /Klaidos dabar kainuoja mažiau|Šįkart klaidos kainavo daugiau|nepasikeitė/.test(t), 'nėra palyginimo');
+    await go('mokykla'); ok(await p.locator('.mk-tests .mk-res').count() === 2 && await wide(p) <= 0, 'pradžioje nerodoma'); const after = await money(p); for (const k of KEYS) ok(after[k] === before[k], 'pasikeitė ' + k);
+  });
   for (const half of [0, 1]) it(`mokykla: 320 px visuose ekranuose, ${half ? '6–10' : '1–5'} pamokos`, async ({ p, go, ok }) => {
     await p.setViewportSize({ width: 320, height: 640 }); const bad = [];
     for (let l = 1 + 5 * half; l <= 5 + 5 * half; l++) {

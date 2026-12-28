@@ -7,6 +7,10 @@ import { equity, exactEquity, pctOf } from '../src/core/poker/equity';
 import { styleOf } from '../src/core/poker/bots';
 import { seeded } from '../src/core/poker/drill';
 
+import data from '../src/data/mokyklostestas.json';
+import { TOPICS, bestOf, optText, score, spotHand, spotText, type Spot } from '../src/core/poker/egzaminas';
+import { price } from '../sim/egzaminas';
+
 const C = (s: string) => known(s), v = (s: string) => evalCards(C(s)), steps = LESSONS.flatMap((l) => l.steps), get = (id: string) => steps.find((s) => s.id === id)!;
 const row = (s: Step, i: number) => C(s.rows![i][1]), p2 = (h: number[]) => pctOf(h[0], h[1]), any = { from: 0, to: 1, made: 0 };
 const pre = (seats: number, btn = 0) => { const h = deal({ stacks: Array(seats).fill(1000), button: btn, sb: 10, bb: 20 }); return h; };
@@ -112,5 +116,33 @@ describe('Pokerio mokykla: rankos', () => {
   }, 60_000);
   it('sugadinti įrašai atmetami', () => {
     const ok = play(2, 77, 0, seeded(5)); for (const bad of [{ ...ok, l: 12 }, { ...ok, k: 9 }, { ...ok, seed: -1 }, { ...ok, net: [1] }, { ...ok, moves: [['raiseTo', 5]] }, { ...ok, moves: 'x' }, { ...ok, moves: [...ok.moves, ['call', 0]] }]) expect(validLive(bad as Live)).toBe(false); expect(cardsOf(2, 0, 77)).toEqual(cardsOf(2, 0, 77));
+  });
+});
+
+describe('Pokerio mokykla: pradžios ir pabaigos testai', () => {
+  const T = data as unknown as { a: Spot[]; b: Spot[] }, all = [...T.a, ...T.b];
+  it('po 10 situacijų tomis pačiomis temomis, skirtingos kortos, panašus sunkumas', () => {
+    for (const k of ['a', 'b'] as const) expect(T[k].map((s) => s.t)).toEqual(TOPICS.map((_, i) => i));
+    expect(new Set(all.map((s) => [...s.hole].sort() + '|' + s.board)).size).toBe(20);
+    const worst = (x: Spot[]) => score(x, x.map((s) => s.opts.findIndex((o) => o[2] > 0))).lost; expect(Math.abs(worst(T.a) - worst(T.b)) / worst(T.a)).toBeLessThan(0.1);
+  });
+  it('situacijos teisėtos, atsakymas aiškus, tekstai abiem kalbomis', () => {
+    for (const s of all) {
+      const h = spotHand(s), o = options(h); expect(h.toAct).toBe(0); expect(s.board.length).toBe([0, 3, 4, 5][h.street]); expect(new Set([...s.hole, ...s.board]).size).toBe(2 + s.board.length);
+      for (const [kind, to] of s.opts) { const g = structuredClone(h); apply(g, kind === 'raiseTo' ? { seat: 0, kind, to } : { seat: 0, kind }); expect(o.toCall ? kind !== 'check' : kind !== 'fold').toBe(true); }
+      expect(s.opts.filter((x) => x[2] === 0).length).toBe(1); const rest = Math.min(...s.opts.map((x) => x[2]).filter(Boolean)); expect(rest).toBeGreaterThan(s.err);
+      for (const t of [spotText(s), ...s.opts.map((_, i) => optText(s, i))]) { expect(t[0]).not.toBe(t[1]); expect(t.join()).not.toMatch(/undefined|NaN/); }
+    }
+  });
+  it('geriausias veiksmas sutampa su pamokos taisykle', () => {
+    const want: ((s: Spot) => string)[] = [(s) => (rule4(s.hole) ? '' : 'fold'), (s) => (early(s.hole) ? 'raiseTo' : ''), (s) => (rule4(s.hole) && !early(s.hole) ? 'fold' : ''), (s) => (rule4(s.hole) ? 'raiseTo' : ''), (s) => (top(s.hole, s.board) ? 'raiseTo' : ''),
+      ...[5, 6].map(() => (s: Spot) => { const h = spotHand(s), o = outsOf(s.hole, s.board).length; return (o * 2) / 100 >= priceOf({ toCall: options(h).toCall, pot: h.put[0] + h.put[1] }) ? 'call' : 'fold'; }), (s) => (evalCards([...s.hole, ...s.board]) >> 20 === 1 && !top(s.hole, s.board) ? 'fold' : ''), (s) => (evalCards([...s.hole, ...s.board]) >> 20 === 0 ? 'check' : ''), (s) => (evalCards([...s.hole, ...s.board]) >> 20 >= 2 ? 'call' : '')];
+    for (const s of all) expect(s.opts[bestOf(s)][0], TOPICS[s.t].name[0]).toBe(want[s.t](s));
+  });
+  it('kaina perskaičiuota iš naujo kitomis kortomis patenka į paklaidą', () => {
+    for (const s of all.filter((x) => x.t > 3)) { const x = price(s, 1500, 99 + s.t), cost = (z: Spot) => Math.max(...z.opts.map((o) => o[2])); if (s.opts[bestOf(s)][0] === x.opts[bestOf(x)][0]) expect(Math.abs(cost(x) - cost(s)), TOPICS[s.t].name[0]).toBeLessThan(2.2 * (x.err + s.err) + 5); else expect(cost(x), TOPICS[s.t].name[0]).toBeLessThan(2.2 * (x.err + s.err)); }
+  }, 60_000);
+  it('taškai: viskas teisingai – nulis, viskas klaidingai – visų kainų vidurkis', () => {
+    expect(score(T.a, T.a.map(bestOf))).toEqual({ right: 10, lost: 0 }); const bad = T.a.map((s) => s.opts.findIndex((o) => o[2] > 0)), r = score(T.a, bad); expect(r.right).toBe(0); expect(r.lost).toBeCloseTo((T.a.reduce((x, s) => x + Math.max(...s.opts.map((o) => o[2])) / 100, 0) / 10) * 100, 9);
   });
 });
