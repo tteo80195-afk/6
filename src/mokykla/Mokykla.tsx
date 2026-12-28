@@ -6,12 +6,14 @@ import { LESSON_RULES } from '../core/poker/mokykla';
 import { finishLesson, progress, setAt } from './progress';
 import { StepView } from './Steps';
 import { Hands } from './Hands';
+import { Compare, Exam, exams, taken } from './Exam';
+import { Proof } from './Proof';
 
 const N = LESSONS.length;
 export function Mokykla({ sub }: { sub: string[] }) {
   const l = +sub[0] - 1, on = !!LESSONS[l];
   useEffect(() => { document.title = (on ? T(LESSONS[l].name) + ' – ' : '') + L('Pokerio mokykla', 'Poker school') + ' – Septyni kiemai'; }, [lang.value, l]);
-  return on ? <Lesson key={l} l={l} /> : <List />;
+  return on ? <Lesson key={l} l={l} /> : sub[0] === 'pradzia' ? <Exam key="a" k="a" /> : sub[0] === 'pabaiga' ? <Exam key="b" k="b" /> : <List />;
 }
 
 function List() {
@@ -26,9 +28,25 @@ function List() {
         <a class="btn main wide" href={next < 0 ? url('stalas') : '#/' + (next + 1)}>{next < 0 ? L('Eiti prie stalo', 'Go to the table') : started >= 0 ? L(`Tęsti ${next + 1} pamoką`, `Continue lesson ${next + 1}`) : L(`Pradėti ${next + 1} pamoką`, `Start lesson ${next + 1}`)}</a>
         <p class="small soft">{L('Rankose naudojami mokyklos žetonai, ne kreditai. Tavo balanso, istorijos ir statistikos jie nekeičia.', 'The hands use school chips, not credits. Your balance, history and statistics stay as they are.')}</p>
       </div></header>
+      <Tests done={done} />
       <ol class="mk-list">{LESSONS.map((x, i) => <li key={i}><a class="panel" href={'#/' + (i + 1)}><b class="mk-no" aria-hidden="true">{i + 1}</b><span><strong>{T(x.name)}</strong><small>{T(x.about)}</small></span><em class={p.done[i] && !p.at[i] ? 'good' : ''}>{p.at[i] ? L('Pradėta', 'Started') : p.done[i] ? L('Baigta', 'Finished') : ''}</em></a></li>)}</ol>
       <p class="soft small">{L('Pamokas gali atversti bet kuria tvarka ir kartoti, kiek nori. Atsakymai suskaičiuoti tuo pačiu varikliu, kuris veikia prie Ąžuolo stalo.', 'Open the lessons in any order and repeat them as often as you like. The answers are calculated by the same engine that runs the Oak Table.')}</p>
+      <Proof />
     </div>
+  );
+}
+
+/** Du testai: pradžios galima praleisti, pamokų jis nerakina. */
+function Tests({ done }: { done: number }) {
+  const e = exams.value, a = taken('a'), b = taken('b'), going = (k: 'a' | 'b') => e[k].length > 0 && !taken(k), quiet = !a && !e.a.length && done > 0 && !b && done < N;
+  if (quiet) return null;
+  return (
+    <section class="panel stack mk-tests"><h2>{L('Ar geriau sprendi?', 'Are you deciding better?')}</h2>
+      {(a || b) && <Compare />}
+      {!a && !b && <p>{done < N ? L('Dešimt situacijų prieš pamokas ir dešimt panašių po jų. Pabaigoje pamatysi, kiek klaidos kainavo. Pradžios testą gali praleisti ir eiti tiesiai į 1 pamoką.', 'Ten situations before the lessons and ten similar ones after. At the end you see what the mistakes cost. You can skip the entry test and go straight to lesson 1.') : L('Pamokos baigtos: dešimt situacijų parodys, kiek kainuoja likusios klaidos.', 'The lessons are done: ten situations show what your remaining mistakes cost.')}</p>}
+      <div class="row">{done < N || a ? <a class="btn" href="#/pradzia">{a ? L('Pradžios testo atsakymai', 'Entry test answers') : going('a') ? L('Tęsti pradžios testą', 'Continue the entry test') : L('Spręsti pradžios testą', 'Take the entry test')}</a> : null}{(done === N || a || e.b.length > 0) && <a class="btn" href="#/pabaiga">{b ? L('Pabaigos testo atsakymai', 'Final test answers') : going('b') ? L('Tęsti pabaigos testą', 'Continue the final test') : L('Spręsti pabaigos testą', 'Take the final test')}</a>}</div>
+      {a && !b && done < N && <p class="soft small">{L('Pabaigos testą verta spręsti baigus pamokas.', 'The final test makes most sense once the lessons are finished.')}</p>}
+    </section>
   );
 }
 
