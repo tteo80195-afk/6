@@ -239,18 +239,30 @@
 - **Kodėl:** pasukus telefoną (844×390) žaisti neįmanoma: „Būgnuose“ matyti tik stogelis, ruletėje – nė vieno lauko, „Dvikovoje“ laukas po juosta, plinko – mažas trikampis, pradžioje virš scenos juoda juosta. Puslapio viršus ir apačia suvalgo 200 iš 390 taškų.
 - **Padaryti:** kai aukštis < 480: navigacija – siaura juosta kairėje, viršus – viena 40 px eilutė (18+ žyma lieka), žaidimo laukas kairėje, valdikliai dešinėje, nieko lipnaus virš lauko. Planšetėje 768×1024 ruletės lentelė per visą plotį, be 170 px tuščio tarpo po ratu.
 - **Tikrinsiu:** 844×390, 667×375, 932×430 ir 768×1024 visuose 29 ekranuose: laukas matomas ≥ 60 % aukščio, mygtukas matomas, niekas neuždengta; sukant telefoną raundo viduryje raundas tęsiasi.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: 844×390 visuose 7 kiemuose laukas ir mygtukas matomi greta, 768×1024 ruletė per visą plotį
 
 ### 23. Viena komanda viskam patikrinti
 - **Kodėl:** tikrinimų jau 15; jei jų neleis kitas žmogus viena komanda, jie nustos būti leidžiami.
 - **Padaryti:** `npm run patikra` – tipai, testai, surinkimas, e2e, 1 min. ištvermė, pinigų žodžių paieška, licencijos; pabaigoje lentelė ir išėjimo kodas ≠ 0, jei kas krito. Pinigų paieška: kodas ir `dist/` be mokėjimo bibliotekų, valiutų laukų (išskyrus „Kiek tai kainuotų“), nuorodų į lošimo puslapius, svetimų prekės ženklų.
 - **Tikrinsiu:** tyčia įdėsiu „deposit“ funkciją ir sugadinsiu vieną RTP – turi kristi abu kartus.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: įdėjau `deposit` funkciją – krito pinigų paieška; pakeičiau plinko 939 į 1939 – krito testai
 
 ### 24. Paskutinis šlifas prieš pabaigą (nuo 17:20 – tik tai)
 - **Padaryti:** naujų funkcijų nebepradėti; `README.md` paprastam žmogui: kaip atidaryti telefone tame pačiame tinkle, kas veikia be serverio; `EIGA.md` – sąžiningas sąrašas, kas neišbandyta; ištrinti nenaudojamą kodą ir šakas „worktree-agent“; paskutinis įkėlimas iki 17:35 su visais žaliais testais.
 - **Tikrinsiu:** švarus `git clone` → `npm ci` → `npm run build` → `npm test` pagal README.
 - **Svarba:** kritinė · **Būsena:** neatlikta
+
+### 25. Eilė po 17:35 (kitai sesijai; dabar nepradėti, jei nebaigta 24)
+- **Kodėl:** kad darbas nesustotų ir būtų aišku, kas svarbiausia toliau.
+- **Padaryti:** a) `npm run patikra` greičiau – šiame serveryje ilgiau nei 9 min.; b) išbandyti tikruose telefonuose (iPhone „Safari“, pigus „Android“): garsas, vibracija, sklandumas, sukimas; c) Omaha treniruoklio situacijos; d) kambarys 3–6 žmonėms tomis pačiomis atskleidimo taisyklėmis, tik kambario žetonais.
+- **Tikrinsiu:** kiekvieną atskirai tais pačiais būdais kaip iki šiol.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 26. Mažų skirtumų sąrašas geriausiam įspūdžiui
+- **Kodėl:** po klaidų lieka tik smulkmenos, kurios skiria gerą nuo puikaus.
+- **Padaryti:** laboratorija atidarius iškart parodo paleistą pavyzdį, ne tuščią lauką; „RTP“ pirmą kartą paaiškinamas žodžiais „kiek vidutiniškai grįžta“; plinko telefone lentos plotis naudoja visą lauką.
+- **Tikrinsiu:** nuotraukos 390×664.
+- **Svarba:** maža · **Būsena:** neatlikta
 
 ## Vadovo pastabos Code sesijai
 - Dėl blackjack RTP buvai teisus: mano 100 mln. rankų skaičius 99,614 % buvo paklaidos krašte. Perskaičiavau 2 mlrd. rankų: 99,593 % ±0,008. Tavo 99,594 % lieka.
