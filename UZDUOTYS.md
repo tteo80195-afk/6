@@ -176,7 +176,7 @@
 ### 17. Strategijų laboratorija
 - **Kodėl:** joks lošimų puslapis nerodo, kodėl „sistemos“ neveikia. Tai mūsų didžiausias skirtumas ir sąžiningiausia funkcija.
 - **Padaryti:** pasirenkamas žaidimas ir strategija (vienodas statymas, dvigubinimas po pralaimėjimo, dvigubinimas po laimėjimo, d'Alembert, Fibonačio seka, sava taisyklė: po laimėjimo / po pralaimėjimo × arba +), pradinė suma, tikslas, raundų skaičius. Rodoma: 200 kelių vienu metu, tikimybė bankrutuoti ir pasiekti tikslą, vidurkis ir mediana, bei vienas sakinys: „Vidutinis nuostolis = apyvarta × namų dalis, kad ir kokia strategija“. Skaičiuoja darbinė gija, ekranas nestringa. Kreditų balanso nekeičia.
-- **Tikrinsiu:** ruletės raudona, dvigubinimas nuo 1, bankas 127, tikslas +1: bankroto tikimybė `(19/37)^7 = 0,9408 %`; vienodas statymas, bankas 100, tikslas 200, po 1: `1/(1+(19/18)^100)` = 0,4461 %; visų strategijų vidutinis nuostolis / apyvarta = 1/37 ±3σ.
+- **Tikrinsiu:** ruletės raudona, dvigubinimas nuo 1, bankas 127, tikslas +1: bankroto tikimybė `(19/37)^7 = 0,9416 %`; vienodas statymas, bankas 100, tikslas 200, po 1: `1/(1+(19/18)^100)` = 0,4466 %; visų strategijų vidutinis nuostolis / apyvarta = 1/37 ±3σ.
 - **Svarba:** aukšta · **Būsena:** neatlikta
 
 ### 18. Omaha (banko limito) prie „Ąžuolo stalo“
