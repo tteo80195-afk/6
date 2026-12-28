@@ -54,7 +54,7 @@ export function Blackjack() {
 
   const deal = () => {
     fresh(); if (live.current || !begin(bet.value)) return;
-    setEnd(null); setTip(null); setMiss(null); sfx.card(); toStage();
+    setEnd(null); setTip(null); setMiss(null); toStage(); for (let i = 0; i < (settings.value.fast || reduced() ? 1 : 4); i++) setTimeout(sfx.card, i * 110); // po garsą kiekvienai kortai
     go({ ref: drawStream().ref, bet: bet.value, actions: [] });
   };
   const move = (a: Act) => {

@@ -52,7 +52,7 @@ export function Baccarat() {
         <Shoe />
         <div class="nums">{last.map((r, i) => { const m = /\((\d)\).*\((\d)\)/.exec(r.text[1]), a = +(m?.[1] ?? 0), b = +(m?.[2] ?? 0); return <i key={i} class={a > b ? 'j' : b > a ? 'r' : 'z'}>{a > b ? L('Ž', 'P') : b > a ? 'B' : L('L', 'T')}</i>; })}</div>
         <div class="bac-top">{hand('player')}{hand('banker')}</div>
-        <p class={'verdict' + (net !== null && net > 0 ? ' gain' : '')} aria-live="polite">{net !== null && o ? `${o.winner === 'tie' ? L('Lygiosios', 'Tie') : L('Laimi ', '') + side(o.winner).toLowerCase() + L('', ' wins')}. ${net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(net)}` : busy ? '\u00a0' : L('Padėk žetoną ant vieno iš laukų', 'Place a chip on one of the fields')}</p>
+        <p class={'verdict' + (net !== null && net > 0 ? ' gain' : '')} aria-live="polite">{net !== null && o ? `${o.winner === 'tie' ? L('Lygiosios', 'Tie') : L(`Laimi ${side(o.winner).toLowerCase()}`, `${side(o.winner)} wins`)}. ${net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(net)}` : busy ? '\u00a0' : L('Padėk žetoną ant vieno iš laukų', 'Place a chip on one of the fields')}</p>
         <div class="bac-bets">
           {SIDES.map((s) => (
             <button key={s} class={'bac-bet ' + s} disabled={busy} onClick={() => book.put(s)}>
