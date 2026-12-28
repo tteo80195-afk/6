@@ -26,6 +26,7 @@ export default (it) => {
     for (const [s, t] of log) { const v = [...t.matchAll(/([<>]?)(\d+) %/g)]; ok(v.length === 3 && Math.abs(v.reduce((a, x) => a + (x[1] === '<' ? 0.5 : +x[2]), 0) - 100) <= 2, s + ': ' + t); }
     const won = await p.locator('.side').evaluateAll((x) => x.map((e) => e.classList.contains('won'))), end = [...log.at(-1)[1].matchAll(/(\d+) %/g)].map((x) => +x[1]), n = won.filter(Boolean).length; ok(won.every((x, j) => end[j] === (x ? Math.round(100 / n) : 0)), 'pabaiga ' + end);
     const T = await p.locator('.rounds tbody tr').evaluateAll((r) => r.map((e) => [...e.querySelectorAll('td b')].map((b) => +b.textContent.replace(/\s/g, '').replace(',', '.')))), S = (await p.locator('.rounds tfoot td').allInnerTexts()).map(num); ok(T.length === 3 && S.every((s, j) => Math.abs(s - T.reduce((a, r) => a + r[j], 0)) < 0.031), 'lentelės sumos'); ok((await p.locator('.rounds .turn').count()) === 1, 'lemiama skrynia');
+    const pay = S.reduce((x, y) => x + y, 0) / n; ok((await p.locator('.side.won:not(.flat)').count()) === (pay > 11 ? n : 0), 'švenčiamas nuostolis, bankui esant ' + pay);
     const h = (await ls('history'))[0]; ok(Math.abs(h.payout / 1e4 - (won[0] ? S.reduce((a, b) => a + b, 0) / n : 0)) < 0.05, 'bankas');
   });
   it('skrynių gylis: turinio juosta atitinka šansus, paaiškinimas ir savo istorija', async ({ p, go, ok }) => {

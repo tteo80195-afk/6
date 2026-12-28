@@ -97,7 +97,7 @@
 @media (max-width: 340px) { .bt-head ~ .dock .seg button { font-size: 12px !important; padding: 0 1px !important; } }
 /* Kompiuteryje visa dvikova su pradžios mygtuku telpa į vieną ekraną */
 @media (min-width: 861px) { .bt-head { margin-bottom: 6px; } .bt-head h1 { font-size: clamp(38px, 3.7vw, 54px); } .queue { min-height: 80px; } .queue li { width: 70px; } .arena .reel.up { height: 206px; --s: 160px; } .chances { margin-top: 6px; } .bt-say { margin: 6px 0 10px; } }
-@media (min-width: 861px) and (max-height: 840px) { .bt-head p { display: none; } .arena .reel.up { height: 150px; --s: 122px; } .side .sum { font-size: 30px; } }
+@media (min-width: 861px) and (max-height: 840px) { .bt-head p { display: none; } .bt-head h1 { font-size: 36px; } .queue { min-height: 64px; } .queue li { width: 54px; } .arena .reel.up { height: 132px; --s: 108px; } .side { gap: 5px; } .side .sum { font-size: 30px; } }
 @media (max-width: 340px) { .n4 .finds { gap: 1px; } .n4 .finds .art { width: 20px; } }
 
 /* Turinys: juostos plotis lygus šansui, eilutė atsiskleidžia į paaiškinimą */
@@ -111,3 +111,5 @@
 .odds .split b { white-space: nowrap; } .odds .split span:first-child { text-align: left; color: var(--ink); }
 @media (min-width: 861px) { .odds { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 28px; align-items: end; margin-top: 18px; } .odds > * { grid-column: 1 / -1; } .odds h2 { grid-column: 1; margin: 0 0 6px; } .odds .split { grid-column: 2; grid-row: 1; justify-content: flex-end; column-gap: 28px; padding: 0 0 6px; } .odds .ribbon { margin-bottom: 12px; height: 18px; } .opening { padding-bottom: 14px; } .odds li { padding-top: 10px; } }
 @media (max-width: 480px) { .odds li.more { grid-template-columns: 52px minmax(0, 1fr); align-items: start; } .odds li.more .art { width: 52px; } .odds .more p { font-size: 14px; line-height: 1.4; } }
+/* Laimėta suma, bet bankas mažesnis už kainą: be aukso */
+.side.won.flat .reel { box-shadow: inset 0 0 0 3px var(--soft); } .side.won.flat .sum { color: var(--ink); } .arena.done .side.won.flat .tile.hit .art { scale: 1; }
