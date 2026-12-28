@@ -96,7 +96,7 @@ Pirmi paleidimai rado tikrų klaidų, visos pataisytos:
 - sugadinta naršyklės saugykla kai kuriuose puslapiuose palikdavo baltą ekraną. Dabar netinkamos reikšmės atmetamos, o jei puslapis vis tiek nepasileidžia, rodomas mygtukas „Atkurti“ (kreditai ir limitai lieka). Patikrinta 192 atvejais;
 - pilna saugykla: žaisti galima, puslapis apie tai įspėja.
 
-Galutinis 5 min. paleidimas dar vyksta.
+Galutinės versijos paleidimas – žr. „Paskutinė patikra“.
 
 ### 16:15 patikros radiniai
 - „Transition was aborted“: pranešimas sugautas. Kartu paaiškėjo, kad perėjimo animacija dažnai apskritai neįvykdavo, nes stilius ateidavo per vėlai; dabar įvyksta.
@@ -187,6 +187,12 @@ Liko: keno langeliai 320×640 ekrane apie 38×36 px (ne 44); telefone iki 700 px
 
 ### Ištvermės radinys: raundas dviejuose skirtukuose
 Atsitiktiniai žaidėjai rado, kad vienas skirtukas galėjo prikelti kitame jau baigtą raundą kartu su statymu (balansas nesutapo 10–12 kreditų). Pataisyta minose, hi-lo, aitvare, blackjack ir turnyre. Testas `du skirtukai`: senoje versijoje minų atvejis krenta, naujoje visi praeina.
+
+### Paskutinė patikra (17:52)
+- Švarus `git clone` → `npm ci` → `npm run build` → `npm test`: 160 iš 160 testų.
+- Visi naršyklės testai: praėjo 210 iš 211. Krito „turnyras 27“: testas pirmoje rankoje pats atsakydavo į „viskas“ ir iškrisdavo. Testas pataisytas ir praėjo 3 iš 3, bet viso rinkinio po to nebekartojau. **Dviejų visiškai žalių paleidimų iš eilės, kurių prašė vadovas (K6), nebuvo.**
+- K36 (pokeris sustoja spaudinėjant „iš anksto“): ištaisyta, spaudžiant kas 0,3 s rankos eina toliau.
+- Žinomi nepatikimi testai: apkrautoje mašinoje kartais krenta garso laiko ir perkrovimo testai.
 
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.

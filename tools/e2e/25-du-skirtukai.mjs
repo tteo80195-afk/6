@@ -11,7 +11,8 @@ export default (it) => { for (const [name, url, deal, moves, cash] of [
   ['minos', 'blyksnis/mines', null, ['r', 'r', 'r'], 'Space'],
 ]) it('du skirtukai: ' + name, async ({ p, go: first, ctx, ok }) => {
   const q = await ctx.newPage(); await first(url); await q.goto(p.url()); await q.waitForTimeout(350);
-  for (let i = 0; i < 14; i++) {
+  const played = () => p.evaluate(() => Object.values(JSON.parse(localStorage['sk:stats'] ?? '{}')).reduce((n, x) => n + x.n, 0));
+  for (let i = 0; i < 14 || (i < 42 && !(await played())); i++) {
     const a = i % 2 ? p : q, b = i % 2 ? q : p; await a.bringToFront(); await a.locator('h1, body').first().click({ position: { x: 2, y: 2 } }).catch(() => {}); await a.waitForTimeout(1050);
     if (!Object.keys(await a.evaluate(() => JSON.parse(localStorage['sk:active'] ?? '{}'))).length) await a.keyboard.press('Space');
     await a.waitForTimeout(80); await a.keyboard.press(moves[i % 3]); await a.waitForTimeout(80);
@@ -19,5 +20,5 @@ export default (it) => { for (const [name, url, deal, moves, cash] of [
     await b.evaluate((k) => dispatchEvent(new KeyboardEvent('keydown', { key: k === 'Space' ? ' ' : k, code: k, bubbles: true })), moves[(i + 1) % 3]); await b.waitForTimeout(60);
     if (i % 3 === 2) await a.keyboard.press(cash); await a.waitForTimeout(60); const d = await wallet(a); ok(d === 0, `žingsnis ${i}: skiriasi ${d / 1e4}`);
   }
-  const s = await p.evaluate(() => Object.values(JSON.parse(localStorage['sk:stats'] ?? '{}')).reduce((n, x) => n + x.n, 0)); ok(s > 0, 'nė vieno baigto raundo'); await q.close();
+  ok((await played()) > 0, 'nė vieno baigto raundo'); await q.close();
 }); };
