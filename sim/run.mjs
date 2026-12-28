@@ -18,7 +18,7 @@ const out = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 const threads = availableParallelism();
 let bad = 0;
 for (const g of GAMES) {
-  if (only && !only.includes(g.id)) continue;
+  if (g.dealOnly || (only && !only.includes(g.id))) continue;
   out[g.id] = {};
   for (const c of g.configs) {
     const t0 = Date.now();

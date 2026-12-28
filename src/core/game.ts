@@ -20,6 +20,8 @@ export interface GameDef<P = any, O = any> {
   show(p: P, o: O): Text;
   /** Kas laikoma vienu raundu (rodoma prie RTP). */
   note?: Text;
+  /** Tik kortų dalijimas: pinigų grąžos neturi, todėl RTP lentelėse nerodomas. */
+  dealOnly?: boolean;
 }
 
 export const define = <P, O>(d: GameDef<P, O>) => d;

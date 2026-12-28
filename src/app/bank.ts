@@ -121,11 +121,17 @@ export function toast(text: string, kind: Toast['kind'] = 'info') {
   setTimeout(() => (toasts.value = toasts.value.filter((t) => t.id !== id)), 4200);
 }
 
-export function blockReason(amount: number): string | null {
+/** Pertrauka arba dienos laiko limitas: naujų raundų pradėti negalima. */
+export function stopReason(): string | null {
   rollDay();
   const l = limits.value;
   if (l.breakUntil > Date.now()) return L('Dabar tavo pertrauka. Statymai išjungti.', 'You are on a break. Betting is off.');
   if (l.now.minutes !== null && l.dayMs >= l.now.minutes * 60_000) return L('Pasiektas šios dienos laiko limitas.', "Today's time limit is reached.");
+  return null;
+}
+export function blockReason(amount: number): string | null {
+  const stop = stopReason(); if (stop) return stop;
+  const l = limits.value;
   if (l.now.maxBet !== null && amount > l.now.maxBet) return L(`Tavo statymo limitas – ${cr(l.now.maxBet)}.`, `Your bet limit is ${cr(l.now.maxBet)}.`);
   if (l.now.loss !== null && l.dayLoss + amount > l.now.loss) return L('Šis statymas viršytų dienos pralaimėjimo limitą.', 'This bet would exceed your daily loss limit.');
   if (!(amount > 0)) return L('Įvesk statymą.', 'Enter a bet.');
@@ -168,10 +174,10 @@ export function giveBack(amount: number) {
   });
 }
 /** Užbaigia raundą: išmoka, statistika, istorija. */
-export function settle(r: Omit<Rec, 'id' | 'at'>, count = true) {
+export function settle(r: Omit<Rec, 'id' | 'at'>, count = true, credit = true) {
   const payout = r.payout;
   batch(() => {
-    balance.value += payout;
+    if (credit) balance.value += payout;
     const s = session.value;
     const net = s.returned + payout - s.wagered;
     const curve = s.curve.length >= 240 ? [...s.curve.filter((_, i) => i % 2 === 0), net] : [...s.curve, net];
@@ -182,6 +188,20 @@ export function settle(r: Omit<Rec, 'id' | 'at'>, count = true) {
       stats.value = { ...stats.value, [r.game]: { n: g.n + 1, wagered: g.wagered + r.bet, returned: g.returned + payout, best: Math.max(g.best, r.bet ? payout / r.bet : 0) } };
     }
     history.value = [{ ...r, payout, id: nextId(), at: Date.now() }, ...history.value].slice(0, 300);
+  });
+}
+/** Pokerio stalas: kreditai pernešami prie stalo ir atgal (tai ne statymas). Riboms tikrinama visa suma, nes tiek galima pralaimėti. */
+export function toTable(amount: number): boolean {
+  syncAll(); const r = blockReason(amount); if (r) { toast(r, 'warn'); return false; }
+  balance.value -= amount; return true;
+}
+export const fromTable = (amount: number) => { syncAll(); balance.value += amount; };
+/** Prie stalo sužaista ranka: kreditai jau prie stalo, todėl keičiasi tik statistika ir limitai. */
+export function tableRound(r: Omit<Rec, 'id' | 'at'>) {
+  batch(() => {
+    session.value = { ...session.value, wagered: session.value.wagered + r.bet };
+    limits.value = { ...limits.value, dayLoss: limits.value.dayLoss + r.bet };
+    settle(r, true, false);
   });
 }
 export function refill() {

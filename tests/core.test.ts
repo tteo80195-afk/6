@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { payout } from '../src/core/units';
 import { Hmac, sha256Hex } from '../src/core/sha256';
 import { FairStream, commit, pick } from '../src/core/sg1';
-import { GAMES } from '../src/core/registry';
+import { RTP_GAMES } from '../src/core/registry';
 import { RISKS, ROWS, plinko, plinkoRtp } from '../src/core/games/plinko';
 import { keno, kenoP, kenoRtp } from '../src/core/games/keno';
 import { SECTORS, crashFrom, cardOf, diceMult, diceWins, hiloChain, hiloOption, hiloWins, minesField, minesMult, wheel, wheelSectors } from '../src/core/games/quick';
@@ -108,7 +108,7 @@ describe('Greitųjų žaidimų matematika', () => {
     }
   });
   it('kiekvienas žaidimas: 200 tūkst. raundų neprieštarauja teorijai', () => {
-    for (const g of GAMES) for (const c of g.configs) {
+    for (const g of RTP_GAMES) for (const c of g.configs) {
       const s = new FairStream('test', 'x', 0);
       let sum = 0, sq = 0; const n = 200000 / g.configs.length;
       for (let i = 0; i < n; i++) { s.reset('x', i); const m = g.mult(c.p, g.play(s, c.p)); sum += m; sq += m * m; }

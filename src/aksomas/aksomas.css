@@ -105,3 +105,5 @@
 .bac-bet .chip { right: auto; top: auto; left: calc(50% - var(--s) / 2); bottom: calc(var(--s) * -0.42); }
 .bac-bets { margin-bottom: 8px; }
 .rboard .hit { fill: transparent; stroke: none; }
+.bac-bet { padding-bottom: 26px; }
+@media (max-width: 860px) { .rl ~ .panel td.r { white-space: nowrap; } }

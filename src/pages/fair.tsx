@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, num, pct } from '../app/i18n';
 import { active, history, rotateSeeds, seeds, toast } from '../app/bank';
 import { FairStream, commit } from '../core/sg1';
+import { NAMES } from '../app/names';
 import { Hmac } from '../core/sha256';
-import { GAMES, gameById } from '../core/registry';
+import { GAMES, RTP_GAMES, gameById } from '../core/registry';
 import { Canvas, type Frame } from '../ui/canvas';
 import { SIM, Seg } from '../ui/bits';
 import SimWorker from '../app/simworker?worker&inline';
@@ -37,7 +38,7 @@ function Seeds() {
   const s = seeds.value, [client, setClient] = useState(s.client);
   const rotate = () => {
     if (rotateSeeds(client.trim() || undefined)) { setClient(seeds.value.client); toast(L('Senoji sėkla atskleista. Naujas skaičiavimas nuo 0.', 'Old seed revealed. Counting restarts at 0.')); }
-    else toast(L('Pirma pabaik pradėtą raundą: ', 'Finish the open round first: ') + Object.keys(active.value).map((g) => (gameById(g) ? T(gameById(g)!.name) : g)).join(', '), 'warn');
+    else toast(L('Pirma pabaik pradėtą raundą: ', 'Finish the open round first: ') + Object.keys(active.value).map((g) => (NAMES[g] ? T(NAMES[g]) : g)).join(', '), 'warn');
   };
   return (
     <section class="panel stack">
@@ -91,7 +92,7 @@ function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
 
 interface Pt { n: number; mean: number; se: number; hit: number; ms: number; done: boolean }
 function Simulate({ id }: { id?: string }) {
-  const [game, setGame] = useState(id && gameById(id) ? id : 'crash');
+  const [game, setGame] = useState(id && RTP_GAMES.some((g) => g.id === id) ? id : 'crash');
   const def = gameById(game)!;
   const [cfg, setCfg] = useState(0);
   const [rounds, setRounds] = useState(1_000_000);
@@ -120,7 +121,7 @@ function Simulate({ id }: { id?: string }) {
     <section class="panel stack" ref={box as never}>
       <h2>{L('Simuliacija tavo naršyklėje', 'Simulation in your browser')}</h2>
       <div class="cards" style="gap:12px;align-items:end">
-        <label class="field"><span>{L('Žaidimas', 'Game')}</span><select value={game} onChange={(e) => { setGame(e.currentTarget.value); setCfg(0); setPts([]); }}>{GAMES.map((g) => <option value={g.id}>{T(g.name)}</option>)}</select></label>
+        <label class="field"><span>{L('Žaidimas', 'Game')}</span><select value={game} onChange={(e) => { setGame(e.currentTarget.value); setCfg(0); setPts([]); }}>{RTP_GAMES.map((g) => <option value={g.id}>{T(g.name)}</option>)}</select></label>
         <label class="field"><span>{L('Nustatymas', 'Setting')}</span><select value={cfg} onChange={(e) => { setCfg(+e.currentTarget.value); setPts([]); }}>{def.configs.map((c, i) => <option value={i}>{T(c.label)}</option>)}</select></label>
         <div class="field"><span class="lab">{L('Raundų', 'Rounds')}</span><Seg value={rounds} onChange={(v) => { setRounds(v); setPts([]); w.current?.terminate(); }} options={[[100_000, L('100 tūkst.', '100k')], [1_000_000, L('1 mln.', '1M')], [10_000_000, L('10 mln.', '10M')]]} /></div>
         <button class="btn dark" disabled={busy} onClick={run}>{busy ? L('Skaičiuojama', 'Running') : L('Simuliuoti', 'Simulate')}</button>
@@ -139,7 +140,7 @@ function RtpAll() {
       <h2>{L('Visų žaidimų RTP', 'RTP of every game')}</h2>
       <div class="scroll"><table>
         <thead><tr><th>{L('Žaidimas', 'Game')}</th><th class="r">{L('Teorinis', 'Theoretical')}</th><th class="r">{L('Simuliuotas', 'Simulated')}</th><th class="r">{L('Nustatymų', 'Settings')}</th><th class="r">{L('Raundų', 'Rounds')}</th></tr></thead>
-        <tbody>{GAMES.map((g) => {
+        <tbody>{RTP_GAMES.map((g) => {
           const rows = Object.values(SIM[g.id] ?? {}), th = g.configs.map((c) => g.rtp(c.p)), rng = (a: number[]) => { const x = pct(Math.min(...a)), y = pct(Math.max(...a)); return x === y ? x : `${x.replace(' %', '')}–${y}`; };
           return <tr key={g.id}><td><a href={`#/tikrinti/sim/${g.id}`}>{T(g.name)}</a></td><td class="r">{rng(th)}</td><td class="r">{rows.length ? rng(rows.map((r) => r.sim)) : '–'}</td><td class="r">{g.configs.length}</td><td class="r">{num(rows.reduce((s, r) => s + r.rounds, 0) / 1e6)} {L('mln.', 'M')}</td></tr>;
         })}</tbody>

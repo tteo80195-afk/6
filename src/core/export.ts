@@ -1,4 +1,4 @@
-import { GAMES } from './registry';
+import { RTP_GAMES } from './registry';
 import { PLINKO, KENO } from './games/tables';
 import { RISKS, ROWS, plinkoRtp } from './games/plinko';
 import { kenoRtp } from './games/keno';
@@ -12,7 +12,7 @@ export function mathExport() {
   return {
     protokolas: 'SG1',
     vienetai: '1 kreditas = 10000 vienetų, išmoka = floor(statymas × daugiklis)',
-    rtp: Object.fromEntries(GAMES.map((g) => [g.id, Object.fromEntries(g.configs.map((c) => [c.key, g.rtp(c.p)]))])),
+    rtp: Object.fromEntries(RTP_GAMES.map((g) => [g.id, Object.fromEntries(g.configs.map((c) => [c.key, g.rtp(c.p)]))])),
     dice: { daugiklis: 'floor4(0.99/p)', baigtys: 10000 },
     limbo: { rezultatas: 'min(1e6, max(1, floor(99/(1-u0))/100))', tikimybe: '0.99/m' },
     crash: { rezultatas: 'kaip limbo', kreive: 'e^(0.00006·ms), nukirsta iki 2 skaitmenų' },
