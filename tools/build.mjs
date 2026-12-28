@@ -1,4 +1,4 @@
-// Kiekvienas iš 8 puslapių – atskiras HTML su vienu įprastu scenarijumi (ne moduliu), todėl dist/ veikia
+// Kiekvienas puslapis – atskiras HTML su vienu įprastu scenarijumi (ne moduliu), todėl dist/ veikia
 // ir iš statinio serverio, ir tiesiog atidarius failą be interneto.
 import { build } from 'vite';
 import preact from '@preact/preset-vite';
@@ -11,8 +11,9 @@ import { load } from './bundle.mjs';
 
 /** Iš šriftų paketų lieka tik lotyniškos raidės (lietuviškos yra latin-ext): kitų raštų puslapiuose nėra. */
 const fonts = { name: 'fonts', enforce: 'pre', transform: (c, id) => (id.includes('@fontsource') && id.endsWith('.css') ? c.replace(/@font-face\s*{[^}]*}/g, (b) => (/-latin(-ext)?-/.test(b) ? b : '')) : null) };
-/** Iš simuliacijų santraukos puslapiams reikia tik šių laukų. */
-const slim = (page) => ({ name: 'slim', enforce: 'pre', transform: (c, id) => (id.endsWith('data/rtp.json') ? JSON.stringify(JSON.parse(c), (k, v) => (['theory', 'max', 'sd', ...(page === 'index' ? ['se', 'hit'] : [])].includes(k) ? undefined : v)) : null) });
+/** Iš simuliacijų santraukos puslapiams reikia tik šių laukų, o kiemui – tik savo žaidimų. */
+const OWN = { blyksnis: /^(crash|dice|mines|plinko|limbo|hilo|keno|wheel)$/, stalas: /^$/, mokykla: /^$/, skrynios: /^skryn/, bugnai: /^automatas$/, aksomas: /^(blackjack|rulete|bakara)$/, lyga: /^rungtynes$/, dvikova: /^dv-/ };
+const slim = (page) => ({ name: 'slim', enforce: 'pre', transform: (c, id) => (id.endsWith('data/rtp.json') ? JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(c)).filter(([g]) => !OWN[page] || OWN[page].test(g))), (k, v) => (['theory', 'max', 'sd', ...(page === 'index' ? ['se', 'hit'] : [])].includes(k) ? undefined : v)) : null) });
 rmSync('dist', { recursive: true, force: true });
 /** Jei puslapis nepasileido ar sulūžo, vietoj balto lapo – kelias atgal. Atkūrimas palieka kreditus, limitus, statistiką, kalbą. */
 const RESCUE = `<script>function gelbek(a){a.innerHTML='<div style="font:17px/1.5 system-ui;max-width:36em;margin:6vh auto;padding:0 20px"><h1>Puslapis sugedo</h1><p>Pirma perkrauk. Jei nepadeda, atkurk: nebaigti raundai ir istorija bus ištrinti, o kreditai, limitai ir statistika liks.</p><p lang="en">This page broke. Reload first. If that does not help, repair it: unfinished rounds and the history will be erased; credits, limits and statistics stay.</p><p><button class="btn dark" style="padding:12px 18px">Perkrauti / Reload</button> <button class="btn" id="r2" style="padding:12px 18px">Atkurti / Repair</button></p></div>';var b=a.querySelectorAll('button');b[0].onclick=function(){location.reload()};b[1].onclick=function(){Object.keys(localStorage).forEach(function(k){if(k.indexOf('sk:')===0&&['limits','balance','papildyta','stats','mat','profile','settings','lang'].indexOf(k.slice(3))<0)localStorage.removeItem(k)});location.reload()}}addEventListener('load',function(){setTimeout(function(){var a=document.getElementById('app');if(a.hasAttribute('data-laukia'))gelbek(a)},1500)})</script>`;
