@@ -122,3 +122,6 @@
 @media (max-width: 860px) and (max-height: 700px) { .play .seat:not(.me) .dealer { bottom: 4px; } }
 /* Treniruoklio penkios lentos kortos 320 px ekrane persikelia į antrą eilutę */
 @media (max-width: 350px) { .tr-row { flex-wrap: wrap; } }
+
+/* Ilgas boto vardas („Skaičiuotojas“) nesiekia lentelės krašto */
+@media (max-width: 860px) { .seat:not(.me) .who { font-size: clamp(10.5px, 3.1vw, 12.5px); letter-spacing: -0.01em; } .seat .plate { padding-inline: 5px; } }
