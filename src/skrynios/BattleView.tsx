@@ -6,7 +6,7 @@ import { sfx } from '../app/audio';
 import { GameInfo, MainBtn, RtpStrip, Seg, useKeys } from '../ui/bits';
 import { reduced, sleep } from '../ui/canvas';
 import { CHESTS, battleCost, battleResult, chestById, skryniuDvikova, type BattleO, type BattleP } from '../core/games/chests';
-import { Art, ChestArt } from './art';
+import { Art, ChestArt, Turis } from './art';
 import { turningPoint, winChance } from './chance';
 import { Reel, type Spin } from './Reel';
 
@@ -60,6 +60,7 @@ export function Battle() {
   useKeys({ space: () => { if (!busy && p.chests.length) void go(); } });
   return (
     <>
+      <Turis />
       <div class="bt-head"><a class="linkbtn only-m" href="#/">{L('Visos skrynios', 'All chests')}</a><h1>{L('Skrynių dvikova', 'Chest battle')}</h1><p class="soft">{L('Visi atidaro tas pačias skrynias. Laimėtojui atitenka visų radinių vertė.', 'Everyone opens the same chests. The winner takes the value of every find.')}</p></div>
       <ol class="queue" aria-label={L('Skrynių eilė', 'Chest order')}>
         {view.chests.map((id, k) => { const c = chestById(id); return <li key={k} class={run && k === run.round && !run.over ? 'on' : run && !run.over && k < full ? 'past' : ''}><button disabled={busy} title={L('Išimti', 'Remove')} aria-label={`${L('Išimti: ', 'Remove: ')}${T(c.name)}, ${crs(c.price)}`} onClick={() => { sfx.tap(); set({ chests: p.chests.filter((_, i) => i !== k) }); }}><ChestArt g={c.g} p={c.p} body={c.body} /><span>{crs(c.price)}</span></button></li>; })}

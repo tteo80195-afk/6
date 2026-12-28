@@ -2,23 +2,33 @@ import { lid } from '../app/moments';
 import { reduced } from '../ui/canvas';
 import { Intro } from '../ui/first';
 import { useState } from 'preact/hooks';
-import { L, T, cr, crs, num, pct, signed } from '../app/i18n';
+import { L, T, cr, crs, num, pct, plural, signed } from '../app/i18n';
 import { begin, history, resolve, settings, type Played } from '../app/bank';
 import { sfx } from '../app/audio';
 import { MainBtn, RecTable, RtpStrip, Seg, SimTable, Tabs, useKeys } from '../ui/bits';
 import { TOTAL, skrynia, type Chest } from '../core/games/chests';
-import { Art, ChestArt } from './art';
+import { Art, ChestArt, Turis } from './art';
 import { Reel, type Spin } from './Reel';
 
 export const chance = (w: number) => { const x = (100 * w) / TOTAL; return pct(x / 100, x < 0.01 ? 4 : x < 1 ? 2 : 1); };
+const kiek = (n: number) => { const r = Math.round(n); return n < 10 && r !== n ? num(n, 1) + ' atidarymo' : num(r) + ' ' + plural(r, 'atidarymą', 'atidarymus', 'atidarymų'); };
 /** Lentelė, matoma prieš atidarant: šansas iš milijono, vertė ir indėlis į vidurkį. */
 export function Odds({ c }: { c: Chest }) {
-  const over = c.items.filter((i) => i.value > c.price).reduce((s, i) => s + i.weight, 0);
+  const [sel, setSel] = useState(-1), over = c.items.filter((i) => i.value > c.price).reduce((s, i) => s + i.weight, 0);
+  // Pačios naršyklės istorija: kiek kartų šis radinys pasitaikė ir kiek priklausė pagal šansus
+  const mine = history.value.filter((r) => r.game === 'skrynia' && (r.p as { chest?: string } | undefined)?.chest === c.id);
   return (
     <div class="odds">
-      <ul>{[...c.items].reverse().map((i) => (
-        <li key={i.name[0]} class={'t' + i.tier}><Art g={i.g} p={i.p} /><span class="nm">{T(i.name)}</span><b>{crs(i.value)}</b>
-          <span class="ch">{chance(i.weight)}<small>{num(i.weight)} {L('iš', 'in')} {num(TOTAL)}</small></span></li>))}</ul>
+      <h2>{L('Kas viduje', 'What is inside')}</h2>
+      <div class="ribbon" aria-hidden="true">{[...c.items].reverse().map((i) => <i key={i.name[0]} class={'t' + i.tier + (i.value > c.price ? ' up' : '')} style={{ flexGrow: i.weight }} />)}</div>
+      <p class="split"><span><b>{pct(over / TOTAL, 1)}</b> {L('verta daugiau nei', 'worth more than')} {crs(c.price)}</span><span><b>{pct(1 - over / TOTAL, 1)}</b> {L('tiek pat arba mažiau', 'the same or less')}</span></p>
+      <ul>{c.items.map((i, k) => ({ i, k })).reverse().flatMap(({ i, k }) => [
+        <li key={i.name[0]} class={'t' + i.tier + (sel === k ? ' sel' : '')}><Art g={i.g} p={i.p} /><button class="nm" aria-expanded={sel === k} onClick={() => setSel(sel === k ? -1 : k)}>{T(i.name)}</button><b>{crs(i.value)}</b>
+          <span class="ch">{chance(i.weight)}<small>{num(i.weight)} {L('iš', 'in')} {num(TOTAL)}</small></span></li>,
+        sel === k && <li key="more" class={'more t' + i.tier}><Art g={i.g} p={i.p} /><div>
+          <p><b>{L(`Vidutiniškai kartą per ${kiek(TOTAL / i.weight)}.`, `Once in about ${num(TOTAL / i.weight, TOTAL / i.weight < 10 ? 1 : 0)} openings on average.`)}</b> {L('Retas radinys gali nepasirodyti ir gerokai ilgiau: ankstesni atidarymai šanso nekeičia.', 'It can take far longer: earlier openings do not change the chance.')}</p>
+          {TOTAL / i.weight >= 10 && <p>{L(`Tiek atidarymų kainuotų ${crs(Math.round(TOTAL / i.weight) * c.price)}, o visi jų radiniai kartu vidutiniškai grąžintų ${crs(Math.round(0.96 * Math.round(TOTAL / i.weight) * c.price))}.`, `That many openings would cost ${crs(Math.round(TOTAL / i.weight) * c.price)} and return ${crs(Math.round(0.96 * Math.round(TOTAL / i.weight) * c.price))} on average, all finds together.`)}</p>}
+          <p>{mine.length ? L(`Tavo istorijoje: ${num(mine.filter((r) => r.payout === i.value).length)} iš ${num(mine.length)} ${plural(mine.length, 'atidarymo', 'atidarymų', 'atidarymų')}, pagal šansus priklausė ${num((mine.length * i.weight) / TOTAL, 1)}.`, `Your history: ${num(mine.filter((r) => r.payout === i.value).length)} in ${num(mine.length)} ${mine.length === 1 ? 'opening' : 'openings'}; the odds predict ${num((mine.length * i.weight) / TOTAL, 1)}.`) : L('Šios skrynios dar neatidarei.', 'You have not opened this chest yet.')}</p></div></li>])}</ul>
       <p>{L(`Atidaręs šią skrynią vidutiniškai atgauni ${cr(0.96 * c.price)} iš ${crs(c.price)}. Daugiau, nei sumokėjai, grąžina ${pct(over / TOTAL, 1)} atidarymų.`, `On average this chest returns ${cr(0.96 * c.price)} of ${crs(c.price)}. ${pct(over / TOTAL, 1)} of openings return more than you paid.`)}</p>
     </div>
   );
@@ -38,6 +48,7 @@ export function Open({ c }: { c: Chest }) {
   const back = got ? got.reduce((s, r) => s + r.payout, 0) : 0, net = back - total, list = history.value.filter((r) => r.game === 'skrynia');
   return (
     <>
+      <Turis />
       <div class="opening">
         <div class="o-left">
           <a class="linkbtn" href="#/">{L('Visos skrynios', 'All chests')}</a>
