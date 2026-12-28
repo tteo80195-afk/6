@@ -85,11 +85,11 @@ function posOf(id: string): [number, number] {
 
 function Board({ up, disabled, won }: { up: boolean; disabled: boolean; won: number | null }) {
   const [hov, setHov] = useState<string | null>(null);
-  const S = 56, Z = up ? 48 : 58, bets = book.bets.value;
+  const low = up && matchMedia('(max-height: 760px)').matches, S = 56, R = low ? 31 : 46, Z = up ? (low ? 23 : 48) : 58, bets = book.bets.value;
   // Gulsčias: x = u, y = 3 − v. Stačias (telefonui): x = v, y = u.
-  const X = (u: number, v: number) => (up ? 64 + v * S : Z + u * S), Y = (u: number, v: number) => (up ? Z + u * 46 : (3 - v) * S), H = up ? 46 : S;
-  const W = up ? 64 + 3 * S + 2 : Z + 12 * S + 50, HH = up ? Z + 12 * 46 + 48 : 3 * S + 96;
-  const inv = (e: { clientX: number; clientY: number; currentTarget: Element }) => { const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * (W + 2) - 1, y = ((e.clientY - b.top) / b.height) * (HH + 2) - 1; return up ? spotAt((y - Z) / 46, (x - 64) / S) : spotAt((x - Z) / S, 3 - y / S); };
+  const X = (u: number, v: number) => (up ? 64 + v * S : Z + u * S), Y = (u: number, v: number) => (up ? Z + u * R : (3 - v) * S), H = up ? R : S;
+  const W = up ? 64 + 3 * S + 2 : Z + 12 * S + 50, HH = up ? Z + 12 * R + R + 2 : 3 * S + 96;
+  const inv = (e: { clientX: number; clientY: number; currentTarget: Element }) => { const b = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * (W + 2) - 1, y = ((e.clientY - b.top) / b.height) * (HH + 2) - 1; return up ? spotAt((y - Z) / R, (x - 64) / S) : spotAt((x - Z) / S, 3 - y / S); };
   const lit = hov ? new Set(SPOTS[hov].nums) : null;
   const put = (id: string | null) => { if (id && !disabled) book.put(id); };
   const cell = (id: string, x: number, y: number, w: number, h: number, label: string, fill: string, extra = '') => (
@@ -98,15 +98,16 @@ function Board({ up, disabled, won }: { up: boolean; disabled: boolean; won: num
   const O = '#4a0d1b', out: preact.ComponentChildren[] = [];
   const doz = [['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36']], six = [['low', '1–18'], ['even', L('lyg.', 'even')], ['red', L('raud.', 'red')], ['black', L('juoda', 'black')], ['odd', L('nelyg.', 'odd')], ['high', '19–36']];
   const fillOf = (id: string) => (id === 'red' ? COL.r : id === 'black' ? COL.j : O);
-  if (up) { doz.forEach(([id, l], i) => out.push(cell(id, 32, Z + i * 4 * 46, 32, 4 * 46, l, O))); six.forEach(([id, l], i) => out.push(cell(id, 0, Z + i * 2 * 46, 32, 2 * 46, l, fillOf(id)))); [1, 2, 3].forEach((k) => out.push(cell('c' + k, X(0, k - 1), Z + 12 * 46, S, 46, '2 : 1', O))); }
+  if (low) six.unshift(six.splice(2, 1)[0], six.splice(2, 1)[0]); // žemame ekrane raudona ir juoda – pačiame viršuje, kad matytųsi be slinkimo
+  if (up) { doz.forEach(([id, l], i) => out.push(cell(id, 32, Z + i * 4 * R, 32, 4 * R, l, O))); six.forEach(([id, l], i) => out.push(cell(id, 0, Z + i * 2 * R, 32, 2 * R, l, fillOf(id)))); [1, 2, 3].forEach((k) => out.push(cell('c' + k, X(0, k - 1), Z + 12 * R, S, R, '2 : 1', O))); }
   else { doz.forEach(([id, l], i) => out.push(cell(id, Z + i * 4 * S, 3 * S + 4, 4 * S, 44, l, O))); six.forEach(([id, l], i) => out.push(cell(id, Z + i * 2 * S, 3 * S + 48, 2 * S, 44, l, fillOf(id)))); [1, 2, 3].forEach((k) => out.push(cell('c' + k, Z + 12 * S, (3 - k) * S, 50, S, '2 : 1', O))); }
   const inside = Object.keys(bets).filter((k) => bets[k] && !/^(d\d|c\d|low|high|even|odd|red|black)$/.test(k));
   return (
     <div class={'rboard' + (up ? ' up' : '')}>
       <svg viewBox={`-1 -1 ${W + 2} ${HH + 2}`} aria-label={L('Ruletės stalas', 'Roulette table')}>
         <g onPointerMove={(e) => setHov(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} onPointerLeave={() => setHov(null)} onClick={(e) => put(inv({ clientX: e.clientX, clientY: e.clientY, currentTarget: e.currentTarget.ownerSVGElement! }))} class="spot">
-          <rect class="hit" x={up ? 50 : 0} y={0} width={up ? 3 * S + 14 : Z + 12 * S} height={up ? Z + 12 * 46 : 3 * S + 4} />
-          <path d={up ? `M${64 + 1.5} ${Z - 1.5}V22Q${64 + 1.5} 1 ${64 + 26} 1H${64 + 3 * S - 26}Q${64 + 3 * S - 1.5} 1 ${64 + 3 * S - 1.5} 22V${Z - 1.5}Z` : `M${Z - 1.5} 1.500V${3 * S - 1.5}H26Q1 ${3 * S - 1.5} 1 ${3 * S - 26}V26Q1 1.500 26 1.500Z`} fill={COL.z} class={(lit?.has(0) ? 'lit' : '') + (won === 0 ? ' won' : '')} />
+          <rect class="hit" x={up ? 50 : 0} y={0} width={up ? 3 * S + 14 : Z + 12 * S} height={up ? Z + 12 * R : 3 * S + 4} />
+          <path d={up ? `M${64 + 1.5} ${Z - 1.5}V${Z - 4}Q${64 + 1.5} 1 ${64 + Z - 6} 1H${64 + 3 * S - Z + 6}Q${64 + 3 * S - 1.5} 1 ${64 + 3 * S - 1.5} ${Z - 4}V${Z - 1.5}Z` : `M${Z - 1.5} 1.500V${3 * S - 1.5}H26Q1 ${3 * S - 1.5} 1 ${3 * S - 26}V26Q1 1.500 26 1.500Z`} fill={COL.z} class={(lit?.has(0) ? 'lit' : '') + (won === 0 ? ' won' : '')} />
           <text x={up ? 64 + 1.5 * S : Z / 2} y={up ? Z / 2 : 1.5 * S}>0</text>
           {Array.from({ length: 36 }, (_, i) => { const n = i + 1, c = Math.floor(i / 3), r = i % 3, x = X(c, r), y = up ? Y(c, r) : Y(c, r + 1); return <g key={n}><rect x={x + 1.5} y={y + 1.5} width={S - 3} height={H - 3} rx="2" fill={isRed(n) ? COL.r : COL.j} class={(lit?.has(n) ? 'lit' : '') + (won === n ? ' won' : '')} /><text x={x + S / 2} y={y + H / 2} class={won === n ? 'won' : ''}>{n}</text></g>; })}
         </g>

@@ -53,7 +53,7 @@ export function Battle() {
         ))}
       </div>
       <p class="bt-say" aria-live="polite">{res ? <>{res.win.includes(0) ? (res.win.length > 1 ? L('Lygiosios, bankas dalijamas. ', 'A tie, the pot is split. ') : L('Laimėjai. ', 'You win. ')) : L('Laimi ', '') + res.win.map(who).join(L(' ir ', ' and ')) + L('. ', res.win.length > 1 ? ' win. ' : ' wins. ')}{L('Bankas ', 'Pot ')}{cr(res.pot)}{L(', tavo rezultatas ', ', your result ')}<strong class={res.pays[0] > battleCost(view) ? 'good' : ''}>{signed(res.pays[0] - battleCost(view))}</strong></> : run ? L(`${run.round + 1} skrynia iš ${view.chests.length}`, `Chest ${run.round + 1} of ${view.chests.length}`) : '\u00a0'}</p>
-      <div class="panel dock">
+      <div class={'panel dock' + (busy ? ' run' : '')}>
         <div class="field"><span class="lab">{L('Dalyviai', 'Players')}</span><Seg value={p.n} disabled={busy} onChange={(n) => set({ n })} options={[[2, '2'], [3, '3'], [4, '4']]} /></div>
         <div class="field"><span class="lab">{L('Laimi', 'Winner')}</span><Seg value={p.mode} disabled={busy} onChange={(mode) => set({ mode })} options={[['most', L('didžiausia suma', 'highest total')], ['least', L('mažiausia suma', 'lowest total')]]} /></div>
         <MainBtn disabled={busy || !p.chests.length} onClick={() => void go()}>{L('Pradėti už', 'Start for')} {crs(cost)}</MainBtn>

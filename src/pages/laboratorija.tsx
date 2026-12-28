@@ -13,8 +13,8 @@ const PLAY: { g: string; c: string; name: Text }[] = [
   { g: 'rulete', c: 'raudona', name: ['Ruletė: raudona', 'Roulette: red'] }, { g: 'rulete', c: 'skaicius', name: ['Ruletė: vienas skaičius', 'Roulette: one number'] },
   { g: 'bakara', c: 'bankininkas', name: ['Bakara: bankininkas', 'Baccarat: banker'] }, { g: 'dice', c: 'under49.5', name: ['Kauliukas: 49,5 %', 'Dice: 49.5%'] },
   { g: 'crash', c: '2', name: ['Aitvaras: stabdyti ties ×2', 'Kite: stop at ×2'] }, { g: 'crash', c: '10', name: ['Aitvaras: stabdyti ties ×10', 'Kite: stop at ×10'] },
-  { g: 'plinko', c: '16_high', name: ['Lašai: 16 eilių, didelė rizika', 'Raindrops: 16 rows, high risk'] }, { g: 'automatas', c: 'gintaras', name: ['Automatas: Pajūrio gintaras', 'Slot: Pajūrio gintaras'] },
-  { g: 'automatas', c: 'kalve', name: ['Automatas: Požeminė kalvė', 'Slot: Požeminė kalvė'] }, { g: 'dv-moneta', c: 'dviese', name: ['Moneta be namų dalies', 'Coin with no house edge'] },
+  { g: 'plinko', c: '16_high', name: ['Lašai: 16 eilių, didelė rizika', 'Raindrops: 16 rows, high risk'] }, { g: 'automatas', c: 'gintaras', name: ['Automatas: Pajūrio gintaras', 'Slot: Seaside Amber'] },
+  { g: 'automatas', c: 'kalve', name: ['Automatas: Požeminė kalvė', 'Slot: Underground Forge'] }, { g: 'dv-moneta', c: 'dviese', name: ['Moneta be namų dalies', 'Coin with no house edge'] },
 ];
 const SYS: Record<System, { name: Text; how: Text }> = {
   vienodas: { name: ['Vienodas statymas', 'Flat stake'], how: ['Kas raundą statoma tiek pat.', 'The same stake every round.'] },

@@ -93,7 +93,7 @@ export function Verify({ game }: { game: string }) {
 
 /** Telefone nuslinkus žemyn lenta gali būti nematoma: jei matoma mažiau nei pusė, švelniai parodoma. */
 export function showStage(any = false) {
-  const el = document.querySelector<HTMLElement>('.table .stage, main .cab, main .ring, main .opening, main .pot'); if (!el || (!any && innerWidth > 860)) return; const r = el.getBoundingClientRect(), top = 100, bottom = innerHeight - 82;
+  const el = document.querySelector<HTMLElement>('.table .stage, main .cab, main .ring, main .opening, main .arena, main .pot'); if (!el || (!any && innerWidth > 860)) return; const r = el.getBoundingClientRect(), top = 100, bottom = innerHeight - 82;
   if (Math.min(r.bottom, bottom) - Math.max(r.top, top) < Math.min(r.height, bottom - top) / 2) scrollTo({ top: scrollY + r.top - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 /** Pagrindinis mygtukas. Kol nepraėjo tempo laikas, paspaudimai ignoruojami, o juostelė rodo likusį laiką. */

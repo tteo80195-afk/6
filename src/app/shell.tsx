@@ -123,7 +123,7 @@ function Foot() {
       <nav aria-label={L('Apie', 'About')}>
         <a href={home('tikrinti')}>{L('Tikrinti raundus', 'Verify rounds')}</a><a href={home('kaina')}>{L('Kiek tai kainuotų tikrais pinigais', 'What this would cost in real money')}</a>
         <a href={home('matematika')}>{L('Tavo matematika', 'Your maths')}</a><a href="./laboratorija.html">{L('Strategijų laboratorija', 'Strategy lab')}</a><a href={home('limitai')}>{L('Limitai ir pertrauka', 'Limits and breaks')}</a><a href={home('profilis')}>{L('Profilis ir istorija', 'Profile and history')}</a>
-        <LangLink />
+        <a href="./licencijos.txt">{L('Licencijos', 'Licences')}</a><LangLink />
       </nav>
       <p>{GAP_TEXT()}. {TRUTH()} {HELP()}</p>
     </footer>

@@ -7,7 +7,8 @@ export const lang = persisted<Lang>('lang', 'lt', (l) => l === 'lt' || l === 'en
 
 /** Tekstas dabartine kalba: vertimai laikomi šalia vietos, kurioje naudojami. */
 export const L = (lt: string, en: string) => (lang.value === 'lt' ? lt : en);
-export const T = (t: Text) => (lang.value === 'lt' ? t[0] : t[1]);
+/** Raundų aprašymuose skaičiai saugomi su tašku; lietuviškai rodomas kablelis. */
+export const T = (t: Text) => (lang.value === 'lt' ? t[0].replace(/(\d)\.(?=\d)/g, '$1,') : t[1]);
 
 /** Lietuviška daugiskaita: 1 raundas, 2 raundai, 10 raundų. */
 export function plural(n: number, one: string, few: string, many: string) {

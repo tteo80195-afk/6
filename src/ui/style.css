@@ -210,7 +210,9 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 .toast { background: var(--strip); color: var(--onstrip); border: 1px solid var(--line); padding: 13px 16px; border-radius: var(--r); font-weight: 600; }
 .toast.warn { border-left: 6px solid #e8a11d; }
 
-@media (max-width: 1340px) {
+/* Nešiojamasis kompiuteris: trumpi vardai ir mažesni tarpai, bet vardai matomi visada */
+@media (min-width: 861px) and (max-width: 1340px) { .pier a { padding: 0 clamp(5px, calc((100vw - 1080px) / 18 + 5px), 12px); gap: 5px; font-size: 14px; } .pier a i { font-size: 20px; } .pier .only-m { display: inline !important; } .pier .hide-m { display: none; } }
+@media (max-width: 1099px) {
   .pier a { padding: 0 10px; }
   .pier a:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
