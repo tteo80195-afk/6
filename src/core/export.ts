@@ -5,6 +5,9 @@ import { kenoRtp } from './games/keno';
 import { STRATEGY } from './games/blackjack';
 import { SPOTS, WHEEL_ORDER } from './games/roulette';
 import { CHESTS, chestRtp } from './games/chests';
+import { ONE, SLOTS } from './games/slots';
+import { TEAMS, paramsOf } from '../lyga/teams';
+import { MARGIN, type Sport } from './games/sportas';
 import { bacExact } from './games/baccarat';
 import { SECTORS, minesMult, wheel, wheelSectors } from './games/quick';
 
@@ -26,6 +29,11 @@ export function mathExport() {
     rulete: { ratas: WHEEL_ORDER, laukai: Object.fromEntries(Object.values(SPOTS).map((s) => [s.id, { skaiciai: s.nums, daugiklis: 36 / s.nums.length }])) },
     skrynios: { traukimas: 'x = floor(u0 · 1000000); radinys – pirmas, kurio sukauptas svoris > x', skrynios: Object.fromEntries(CHESTS.map((c) => [c.id, { kaina: c.price / 1e4, rtp: chestRtp(c), radiniai: c.items.map((i) => ({ vardas: i.name[0], verte: i.value / 1e4, svoris: i.weight })) }])),
       dvikova: 'skaičiai imami skrynia po skrynios, dalyvis po dalyvio; laimi didžiausia (most) arba mažiausia (least) suma ir gauna visų radinių vertę; lygiosiomis dalijama po lygiai, nedalus 0,0001 kredito – mažesnio numerio dalyviui' },
+    automatai: { vienetai: 'išmokos nurodytos viso statymo dalimis (1 = ×1); linijų išmoka – už vieną liniją; masyvo indeksas – vienodų kiekis, krentančiuose – ribų eilės numeris', stabdys: 'floor(u · juostos ilgis); matomi langeliai (stabdys + eilė) mod ilgis, iš viršaus žemyn; juostoje – simbolių numeriai',
+      zaidimai: Object.fromEntries(SLOTS.map((s) => [s.id, { vardas: s.name[0], stulpeliai: s.cols, eiles: s.rows, rtp: s.rtp, rtpTikslus: s.exact, riba: s.cap / ONE, simboliai: s.syms.map((x) => x[0]), juostos: s.reels, ismokos: Object.fromEntries(Object.entries(s.pays).map(([k, v]) => [k, v.map((x) => x / ONE)])), ...s.extra, ...Object.fromEntries(['skliaidosIsmokos', 'vertes'].flatMap((k) => (s.extra[k] ? [[k, (s.extra[k] as number[]).map((x) => x / ONE)]] : []))), ...(s.extra.pilnaLentyna ? { pilnaLentyna: (s.extra.pilnaLentyna as number) / ONE } : {}) }])) },
+    lyga: { koeficientas: `floor2(${MARGIN} / p), nuo 1.01 iki 1000; p – tiksli tikimybė iš likusios eigos skirstinio`, atsiemimas: 'floor(statymas · koeficientas · p dabar)', seklos: 'kiekvienos rungtynės turi savo sėklą: HMAC(sėkla, "klientas:rungtynių nr.:blokas")',
+      futbolas: 'laikas t = 0; kol t < 1: t -= ln(1-u)/λ, įvartis minutę floor(90t)+1; pirma namų, paskui svečių komanda', krepsinis: 'atakos pakaitomis nuo namų komandos; u lyginamas su sukauptomis 0/1/2/3 taškų tikimybėmis; po lygiųjų – pratęsimai po 9 atakas kiekvienai', tenisas: 'taškas: u < tikimybė, kad jį laimi pirmasis žaidėjas (jo padavimas – h, varžovo padavimas – 1-a); padavimas nuo pirmojo, keičiasi kas geimą ir per visą mačą; setas iki 6, 6:6 – pratęsimas iki 7; iš 3 setų',
+      poros: Object.fromEntries((['f', 'k', 't'] as Sport[]).map((s) => [s, Object.fromEntries(TEAMS[s].flatMap((h, i) => TEAMS[s].flatMap((a, j) => (i === j ? [] : [[`${h.name}–${a.name}`, paramsOf(s, i, j)]]))))])) },
     bakara: { kalades: 8, tikimybes: bacExact(), daugikliai: { player: 2, banker: 1.95, tie: 9, lygiosiomis: 1 } },
   };
 }

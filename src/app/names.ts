@@ -5,5 +5,7 @@ export const NAMES: Record<string, Text> = {
   pokeris: ['Pokeris', 'Poker'], turnyras: ['Pokerio turnyras', 'Poker tournament'],
   blackjack: ['Blackjack', 'Blackjack'], rulete: ['Ruletė', 'Roulette'], bakara: ['Bakara', 'Baccarat'],
   skrynia: ['Skrynia', 'Chest'], 'skryniu-dvikova': ['Skrynių dvikova', 'Chest battle'],
+  rungtynes: ['Išgalvota lyga', 'Imaginary League'],
+  automatas: ['Automatai', 'Slots'],
   limbo: ['Šulinys', 'Well'], hilo: ['Aukštyn žemyn', 'Up and Down'], keno: ['Keno', 'Keno'], wheel: ['Vėjarodis', 'Weathervane'],
 };

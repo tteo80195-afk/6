@@ -8,6 +8,8 @@ import { GAMES, RTP_GAMES, gameById } from '../core/registry';
 import { Canvas, type Frame } from '../ui/canvas';
 import { SIM, Seg } from '../ui/bits';
 import SimWorker from '../app/simworker?worker&inline';
+/** „Išgalvotos lygos“ rungtynės turi atskiras sėklas; jos atskleidžiamos rungtynėms pasibaigus. */
+const leagueSeed = (hash: string): string | undefined => { try { return (JSON.parse(localStorage.getItem('sk:lyga') ?? '{}').past ?? []).find((m: { hash: string }) => m.hash === hash)?.server; } catch { return undefined; } };
 
 export default function Fair({ sub }: { sub: string[] }) {
   const rec = sub[0] && sub[0] !== 'sim' ? history.value.find((r) => r.id === +sub[0]) : undefined;
@@ -55,7 +57,7 @@ function Seeds() {
 
 function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
   const s = seeds.value;
-  const known = rec?.seed && (s.revealed.find((r) => r.hash === rec.seed!.hash)?.server ?? '');
+  const known = rec?.seed && (s.revealed.find((r) => r.hash === rec.seed!.hash)?.server ?? leagueSeed(rec.seed.hash) ?? '');
   const [server, setServer] = useState(known || s.revealed[0]?.server || '');
   const [client, setClient] = useState(rec?.seed?.client ?? s.revealed[0]?.client ?? s.client);
   const [nonce, setNonce] = useState('' + (rec?.seed?.nonce ?? 0));
@@ -70,7 +72,7 @@ function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
     <section class="panel stack">
       <h2>{L('Atkurti raundą', 'Rebuild a round')}</h2>
       {rec && <p>{L('Pasirinktas raundas:', 'Selected round:')} <b>{T(def.name)}</b>, {T(rec.text)}</p>}
-      {pending && <p class="soft">{L('Šio raundo serverio sėkla dar slapta. Paspausk „Atskleisti serverio sėklą“, tada grįžk prie raundo.', 'This round’s server seed is still secret. Press “Reveal server seed”, then come back to the round.')}</p>}
+      {pending && <p class="soft">{rec!.game === 'rungtynes' ? L('Rungtynės dar nebaigtos. Jų sėkla atskleidžiama iškart po pabaigos.', 'The match is still on. Its seed is revealed right after the end.') : L('Šio raundo serverio sėkla dar slapta. Paspausk „Atskleisti serverio sėklą“, tada grįžk prie raundo.', 'This round’s server seed is still secret. Press “Reveal server seed”, then come back to the round.')}</p>}
       <label class="field"><span>{L('Serverio sėkla', 'Server seed')}</span><div class="inp"><input value={server} onInput={(e) => setServer(e.currentTarget.value.trim())} placeholder={L('atskleista sėkla', 'revealed seed')} /></div></label>
       <div class="two">
         <label class="field"><span>{L('Kliento sėkla', 'Client seed')}</span><div class="inp"><input value={client} onInput={(e) => setClient(e.currentTarget.value)} /></div></label>

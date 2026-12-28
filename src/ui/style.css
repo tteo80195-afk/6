@@ -268,3 +268,5 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
   .strip { top: 29px; } .strip-in { gap: 0 16px; } .strip .tag { width: 100%; line-height: 25px; } .strip .sp { display: none; } .strip a { margin-left: auto; }
 }
 header:has(> .top) { display: contents; }
+
+.rtp em, .cab-say em { font-style: normal; }

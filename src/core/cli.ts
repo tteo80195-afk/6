@@ -6,6 +6,8 @@ import { plinko } from './games/plinko';
 import { keno } from './games/keno';
 import { blackjack, settleBj, outcome } from './games/blackjack';
 import { roulette, SPOTS } from './games/roulette';
+import { run, type Params } from './games/sportas';
+import { ONE, SLOTS } from './games/slots';
 import { baccarat } from './games/baccarat';
 import { CHESTS, battleResult, chestById, skrynia, skryniuDvikova } from './games/chests';
 
@@ -35,6 +37,8 @@ export const TOOLS: Record<string, { help: string; run: Fn }> = {
     for (const k in i.bets) need(SPOTS[k] && i.bets[k] > 0, 'nežinomas laukas ' + k); const o = roulette.play(r, i as any); return { number: o.number, multiplier: i.bets ? roulette.mult(i as any, o) : 0 }; } },
   skrynia: { help: 'chest: ' + CHESTS.map((c) => c.id).join(' | '), run: (r, i) => { const c = CHESTS.find((x) => x.id === i.chest); need(c, 'nežinoma skrynia'); const o = skrynia.play(r, i as any), it = c!.items[o.item]; return { index: o.item, item: it.name[0], value: it.value / 1e4, multiplier: it.value / c!.price }; } },
   'skryniu-dvikova': { help: 'chests[] (1–10), n 2–4, mode most|least', run: (r, i) => { need(i.chests?.length >= 1 && i.chests.length <= 10 && i.n >= 2 && i.n <= 4 && ['most', 'least'].includes(i.mode), 'blogi parametrai'); i.chests.forEach((c: string) => need(chestById(c), 'nežinoma skrynia')); const o = skryniuDvikova.play(r, i as any), x = battleResult(i as any, o); return { draws: o.draws, sums: x.sums.map((v) => v / 1e4), winners: x.win, payouts: x.pays.map((v) => v / 1e4), multiplier: skryniuDvikova.mult(i as any, o) }; } },
+  rungtynes: { help: 'm: {"s":"f","h":1.55,"a":1.1} (parametrai iš matematika.json, lyga.poros), nonce – rungtynių numeris', run: (r, i) => { need(i.m && 'fkt'.includes((i.m as { s: string }).s), 'reikia m'); const c = run(r, i.m as Params); return { x: c.end[0], y: c.end[1], w: c.end[2], seq: c.seq }; } },
+  automatas: { help: 'slot: ' + SLOTS.map((s) => s.id).join(' | ') + '; steps[].grid – langeliai stulpeliais iš viršaus žemyn (simbolių numeriai kaip matematika.json)', run: (r, i) => { const s = SLOTS.find((x) => x.id === i.slot); need(s, 'nežinomas automatas'); const o = s!.spin(r); return { steps: o.steps.map((x) => ({ kind: x.kind, grid: x.grid, gain: x.gain / ONE, ...(x.values ? { values: x.values.map((v) => v / ONE) } : {}) })), ...(o.star === undefined ? {} : { star: o.star }), capped: o.capped, multiplier: o.total / ONE }; } },
   bakara: { help: 'bets { player, banker, tie: suma }', run: (r, i) => { const o = baccarat.play(r, i as any); return { player: o.player, banker: o.banker, playerTotal: o.pt, bankerTotal: o.bt, winner: o.winner, multiplier: i.bets ? baccarat.mult(i as any, o) : 0 }; } },
 };
 

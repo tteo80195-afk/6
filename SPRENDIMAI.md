@@ -34,6 +34,20 @@
 - Dvikovos lygiosios: bankas dalijamas po lygiai, o ne metamas papildomas burtas. Taip paprasčiau patikrinti.
 - Daiktų inventoriaus nėra: radinys iškart virsta kreditais.
 
+## „Būgnai“
+- Automatinio sukimo ir „turbo“ nėra. Mygtukas „Praleisti animaciją“ tik sutrumpina rodymą, tarp sukimų vis tiek 2,5 s.
+- Būgnai stoja vienodu ritmu. Du premijiniai simboliai paskutinio būgno nelėtina.
+- Atskirai rodoma, kokia dalis sukimų grąžina bent kiek ir kokia – daugiau nei pastatyta. Įprastai skelbiamas tik pirmas skaičius.
+- „Kalvės“ ir „Turgaus“ RTP – iš 1 mlrd. sukimų simuliacijos: krentančių simbolių tikslios formulės neturiu. „Observatorijos“ RTP tikslus, atėmus išmatuotą 5 000× ribos nuostolį.
+
+## „Išgalvota lyga“
+- Kiekvienos rungtynės turi atskirą sėklą: jos maiša rodoma iš anksto, o sėkla atskleidžiama iškart po rungtynių. Bendra žaidėjo sėkla netiko, nes ją atskleidus būtų žinomos būsimos rungtynės.
+- Kupone marža imama vieną kartą, ne už kiekvieną spėjimą, todėl RTP visur iki 95 %.
+- Krepšinio taškų suma ir handikapas skaičiuojami be pratęsimo, nugalėtojas – su pratęsimu. Tai parašyta rinkų pavadinimuose.
+- Vaizdas lauke yra piešinys. Jo judesiai priklauso tik nuo parodyto žingsnio, todėl būsimo įvarčio neišduoda. Taškas ar metimas atkuriamas jau pasikeitus rezultatui ir koeficientams.
+- Teniso mačo trukmė priklauso nuo eigos, todėl pabaigos laikas nerodomas: jis būtų užuomina.
+- Įskaitoma tik atvertame lygos puslapyje. Grįžus įskaitoma viskas, kas baigėsi per tą laiką.
+
 ## Limitai
 - Griežtinti galima iškart, švelninti – po 24 val. Pertraukos atšaukti negalima. „Ištrinti duomenis“ limitų netrina.
 - Pagalbos kontaktas – tik vadovo patikrintas tekstas apie „Vilties liniją“.

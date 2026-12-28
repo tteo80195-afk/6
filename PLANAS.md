@@ -15,9 +15,9 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] Rankų istorija, atkūrimas, laimėjimo tikimybės, klaidų analizė
 ## 3. Likę kiemai
 - [x] Dėžės ir dėžių dvikovos
-- [ ] Automatai: 6 temos, 4+ mechanikos, tikslus RTP
+- [x] Automatai: 6 temos, 4+ mechanikos, tikslus RTP
 - [x] Blackjack, ruletė, bakara su patarėju
-- [ ] Sporto spėjimai su gyvomis rungtynėmis
+- [x] Sporto spėjimai su gyvomis rungtynėmis
 - [ ] Žaidėjas prieš žaidėją: moneta, jackpot, lenktynės, turnyrai, lentelės
 ## 4. Šlifavimas
 - [ ] Išvaizdos ratas per visus 7 (390x844 ir 1440x900)
