@@ -21,16 +21,22 @@ const DROP = 0.66, HITS = [0.745, 0.83, 0.895, 0.94, 0.972, 1], HOP = [0, 0.085,
 /** Kampas, kuriame rate stovi skaičius (nuo rato nulio). */
 const at = (n: number) => WHEEL_ORDER.indexOf(n) * STEP;
 const angleNow = (t: number) => { const k = clamp((t - spin.t0) / (spin.dur + 0.6)), e = 1 - (1 - k) ** 2; return spin.from + (spin.to - spin.from) * e; };
-function drawWheel({ c, w, h, t }: Frame) {
-  const R = Math.min(w, h) / 2 - 6, moving = spin.t0 >= 0 && t < spin.t0 + spin.dur + 0.6, rot = spin.t0 < 0 ? spin.to : angleNow(t);
-  c.translate(w / 2, h / 2);
-  // Medinis dubuo
+/** Nejudančios rato dalys nupiešiamos kartą; kas kadrą tik pasukamas paveikslėlis (37 užrašai kas kadrą lėtam telefonui per daug). */
+let art: { key: string; bowl: HTMLCanvasElement; rotor: HTMLCanvasElement } | null = null;
+function layers(R: number, dpr: number) {
+  const key = `${R} ${dpr} ${document.fonts.status}`; if (art?.key === key) return art;
+  const make = (draw: (c: CanvasRenderingContext2D) => void) => { const e = document.createElement('canvas'), n = Math.ceil((2 * R + 4) * dpr); e.width = e.height = n; const c = e.getContext('2d')!; c.translate(n / 2, n / 2); c.scale(dpr, dpr); draw(c); return e; };
+  return (art = { key, bowl: make((c) => bowl(c, R)), rotor: make((c) => rotor(c, R)) });
+}
+function bowl(c: CanvasRenderingContext2D, R: number) {
   let g = c.createRadialGradient(0, -R * 0.3, R * 0.2, 0, 0, R);
   g.addColorStop(0, '#7a4426'); g.addColorStop(0.78, '#5a2d17'); g.addColorStop(1, '#34170b');
   c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
   c.strokeStyle = '#f0d3b0'; c.lineWidth = Math.max(1.5, R * 0.012); c.beginPath(); c.arc(0, 0, R - 2, 0, TAU); c.stroke();
   for (let i = 0; i < 8; i++) { c.save(); c.rotate((i * TAU) / 8 + 0.2); c.fillStyle = '#f0d3b0'; c.beginPath(); c.moveTo(0, -R * 0.945); c.lineTo(R * 0.018, -R * 0.9); c.lineTo(0, -R * 0.855); c.lineTo(-R * 0.018, -R * 0.9); c.fill(); c.restore(); }
-  c.save(); c.rotate(rot);
+}
+function rotor(c: CanvasRenderingContext2D, R: number) {
+  let g: CanvasGradient;
   const r1 = R * 0.8, r2 = R * 0.66, r3 = R * 0.52;
   WHEEL_ORDER.forEach((n, i) => {
     const a = i * STEP - Math.PI / 2;
@@ -45,7 +51,12 @@ function drawWheel({ c, w, h, t }: Frame) {
   c.strokeStyle = '#f0d3b0'; c.lineCap = 'round'; c.lineWidth = R * 0.035;
   for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos((i * TAU) / 4) * R * 0.27, Math.sin((i * TAU) / 4) * R * 0.27); c.stroke(); c.fillStyle = '#f0d3b0'; c.beginPath(); c.arc(Math.cos((i * TAU) / 4) * R * 0.28, Math.sin((i * TAU) / 4) * R * 0.28, R * 0.034, 0, TAU); c.fill(); }
   c.fillStyle = '#fff0dc'; c.beginPath(); c.arc(0, 0, R * 0.085, 0, TAU); c.fill();
-  c.restore();
+}
+function drawWheel({ c, w, h, t }: Frame) {
+  const R = Math.min(w, h) / 2 - 6, moving = spin.t0 >= 0 && t < spin.t0 + spin.dur + 0.6, rot = spin.t0 < 0 ? spin.to : angleNow(t);
+  c.translate(w / 2, h / 2);
+  const k0 = Math.hypot(c.getTransform().a, c.getTransform().b) || 1, pic = layers(R, k0), n = pic.bowl.width / k0;
+  c.drawImage(pic.bowl, -n / 2, -n / 2, n, n); c.save(); c.rotate(rot); c.drawImage(pic.rotor, -n / 2, -n / 2, n, n); c.restore();
   // Rutuliukas: sukasi priešinga kryptimi, nusileidžia ir lieka savo laukelyje
   if (spin.landed !== null) {
     const k = spin.t0 < 0 ? 1 : clamp((t - spin.t0) / spin.dur), home = rot + at(spin.landed), slow = 1 - (1 - k) ** 2.2;

@@ -128,7 +128,7 @@ Viršuje – prieš, apačioje – po. Kadrai iš tikros naršyklės, 390 px.
 - Vibracija: smūgių metu, vienoda laimint ir pralaimint, išjungiama profilyje. iPhone „Safari“ vibracijos puslapiams neleidžia.
 - Garsų ausimis neklausiau – to čia padaryti negaliu, tikrinau tik laiką, aukštį ir garsumą skaičiais.
 
-Kadrų dažnis 390×844 ekrane, procesorius sulėtintas 4 kartus, serveryje be vaizdo plokštės: aitvaras 56, pokeris 59, skrynios 58, lyga 58, moneta 58 kadrai/s. **60 nepasiekta dviejose vietose:** būgnai 53 ir ruletės ratas 43 kadrai/s (iki kritikų pataisų būgnai atskirame matavime laikė 60, bet dabar simboliai turi šešėlius). Tikrame telefone nematuota.
+Kadrų dažnis 390×844 ekrane, procesorius sulėtintas 4 kartus, serveryje be vaizdo plokštės: aitvaras 56, pokeris 59, skrynios 58, lyga 58, moneta 58 kadrai/s. ruletės ratas 58 (buvo 43, dabar ratas nupiešiamas kartą ir tik sukamas). **Lėčiausi – būgnai: 52 kadrai/s**, nes simboliai tapo iškilūs. Tikrame telefone nematuota.
 
 ### Nauja po 16:15
 - **Strategijų laboratorija** (`laboratorija.html`): 6 statymo sistemos, 9 žaidimai, tūkstančiai žaidėjų. Dvigubinimas ruletėje sutampa su tikslia formule.
@@ -192,7 +192,7 @@ Atsitiktiniai žaidėjai rado, kad vienas skirtukas galėjo prikelti kitame jau 
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - Kambariai veikia tik paleidus serverį (`npm run kambariai`); be jo puslapis tai aiškiai parašo. Serveris niekur neskelbiamas, internete nebandytas.
 - Ekrano skaitytuvu (NVDA, VoiceOver) ausimis neklausyta, tikrinta tik automatiškai.
-- „p95 kadro trukmė su 30 lašų ir 4× lėtinimu“ dar neišmatuota. Ruletės ratas ir būgnai su 4× lėtinimu nesiekia 60 kadrų/s (43 ir 53).
+- „p95 kadro trukmė su 30 lašų ir 4× lėtinimu“ dar neišmatuota. Būgnai su 4× lėtinimu nesiekia 60 kadrų/s (52).
 - Tikrais telefonais niekas nebandyta: nei garsas, nei vibracija, nei sukimas. Visi matavimai – kompiuterio naršyklėje.
 - Pokerio mokykla su tikrais naujokais nebandyta. Pradžios ir pabaigos testas turi po 10 sprendimų, todėl vieno žmogaus rezultatą stipriai lemia atsitiktinumas.
 - Pokerio rankų analizė apytikslė: varžovų diapazonai spėjami iš jų veiksmų. Mano paties 1 mln. naujų rankų porų nelyginta su nepriklausomu vertintoju.
