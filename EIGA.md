@@ -96,7 +96,7 @@ Pirmi paleidimai rado tikrų klaidų, visos pataisytos:
 - sugadinta naršyklės saugykla kai kuriuose puslapiuose palikdavo baltą ekraną. Dabar netinkamos reikšmės atmetamos, o jei puslapis vis tiek nepasileidžia, rodomas mygtukas „Atkurti“ (kreditai ir limitai lieka). Patikrinta 192 atvejais;
 - pilna saugykla: žaisti galima, puslapis apie tai įspėja.
 
-Galutinės versijos paleidimas – žr. „Paskutinė patikra“.
+Galutinės versijos 1 min. paleidimas – žr. „Paskutinė patikra“.
 
 ### 16:15 patikros radiniai
 - „Transition was aborted“: pranešimas sugautas. Kartu paaiškėjo, kad perėjimo animacija dažnai apskritai neįvykdavo, nes stilius ateidavo per vėlai; dabar įvyksta.
@@ -191,6 +191,7 @@ Atsitiktiniai žaidėjai rado, kad vienas skirtukas galėjo prikelti kitame jau 
 ### Paskutinė patikra (17:52)
 - Švarus `git clone` → `npm ci` → `npm run build` → `npm test`: 160 iš 160 testų.
 - Visi naršyklės testai: praėjo 210 iš 211. Krito „turnyras 27“: testas pirmoje rankoje pats atsakydavo į „viskas“ ir iškrisdavo. Testas pataisytas ir praėjo 3 iš 3, bet viso rinkinio po to nebekartojau. **Dviejų visiškai žalių paleidimų iš eilės, kurių prašė vadovas (K6), nebuvo.**
+- Ištvermė, 1 min. kiekvienam kiemui: visuose balansas sutampa (skirtumas 0), atmintis neauga daugiau kaip 1,34 karto, 192 sugadintos saugyklos atvejai atlaikyti. Ilgesnio nei 1 min. paleidimo su šia versija nebuvo.
 - K36 (pokeris sustoja spaudinėjant „iš anksto“): ištaisyta, spaudžiant kas 0,3 s rankos eina toliau.
 - Žinomi nepatikimi testai: apkrautoje mašinoje kartais krenta garso laiko ir perkrovimo testai.
 
@@ -202,3 +203,8 @@ Atsitiktiniai žaidėjai rado, kad vienas skirtukas galėjo prikelti kitame jau 
 - Tikrais telefonais niekas nebandyta: nei garsas, nei vibracija, nei sukimas. Visi matavimai – kompiuterio naršyklėje.
 - Pokerio mokykla su tikrais naujokais nebandyta. Pradžios ir pabaigos testas turi po 10 sprendimų, todėl vieno žmogaus rezultatą stipriai lemia atsitiktinumas.
 - Pokerio rankų analizė apytikslė: varžovų diapazonai spėjami iš jų veiksmų. Mano paties 1 mln. naujų rankų porų nelyginta su nepriklausomu vertintoju.
+
+### Kitai sesijai
+- 27 užduotis: matavimas pakartojamas viena komanda (`node tools/mokykla.mjs`, apie 6 min.), bet rankų išvedimo, kad skaičių būtų galima perskaičiuoti kita programa, dar nėra. Kol to nėra, 134 ± 8 patikrintas tik mūsų pačių kodu.
+- 25 ir 26 užduotys nepradėtos.
+- Du kartus iš eilės paleisti visą `npm run e2e` ramioje mašinoje.
