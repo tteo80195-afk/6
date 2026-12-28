@@ -83,7 +83,7 @@ export class Machine {
   private sprite(sym: number, px: number, kind: 'n' | 'b'): CanvasImageSource {
     const key = sym + kind + px, old = this.sprites.get(key); if (old) return old; const W = px, H = kind === 'b' ? Math.round(px * 1.7) : px, off = typeof OffscreenCanvas === 'function', el = off ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
     const c = el.getContext('2d') as CanvasRenderingContext2D, q = this.relief(sym, px);
-    if (kind === 'b') { c.globalAlpha = 0.115; for (let i = 0; i < 18; i++) c.drawImage(q, 0, (i / 17) * px * 0.7); }
+    if (kind === 'b') { c.globalAlpha = 0.115; for (let i = 0; i < 18; i++) c.drawImage(q, 0, Math.round((i / 17) * px * 0.7)); }
     else { // Ypatingi simboliai turi švytintį pagrindą, visi – šešėlį. Tai kepama vieną kartą, ne kas kadrą
       const e = this.slot.extra; if ([e.laukinis, e.laukinisIrSkliaida, e.skliaida, e.korys].includes(sym)) { const g = c.createRadialGradient(px / 2, px / 2, px * 0.2, px / 2, px / 2, px / 2); g.addColorStop(0, SKINS[this.slot.id].glow); g.addColorStop(1, SKINS[this.slot.id].glow + '00'); c.fillStyle = g; c.globalAlpha = 0.75; c.fillRect(0, 0, px, px); c.globalAlpha = 1; }
       c.shadowColor = 'rgb(20 8 30 / 0.5)'; c.shadowBlur = px * 0.05; c.shadowOffsetY = px * 0.035; c.drawImage(q, 0, 0);
@@ -91,12 +91,14 @@ export class Machine {
     const out = off ? (el as OffscreenCanvas).transferToImageBitmap() : (el as HTMLCanvasElement); this.sprites.set(key, out); return out;
   }
   /** Plokščia iliustracija paverčiama iškilia: šviesi briauna viršuje kairėje, tamsi apačioje dešinėje. Brangesnis simbolis didesnis. */
-  private relief(sym: number, px: number) {
+  private relief(sym: number, px: number): HTMLCanvasElement {
+    if (this.made?.key === sym + ':' + px) return this.made.el; // aštrus ir sulietas vaizdas gaminami vienas po kito iš to paties
     const mk = (f: (c: CanvasRenderingContext2D) => void) => { const el = Object.assign(document.createElement('canvas'), { width: px, height: px }); f(el.getContext('2d')!); return el; }, id = this.slot.id, n = this.slot.syms.length - 1;
     const k = (px / 48) * (0.84 + (0.1 * sym) / n), o = (px - 48 * k) / 2, art = mk((c) => { c.setTransform(k, 0, 0, k, o, o); for (const [d, f] of ART[id][sym]) { c.fillStyle = f; c.fill(new Path2D(d), evenodd(id, sym) ? 'evenodd' : 'nonzero'); } });
     const rim = (color: string, d: number) => mk((c) => { c.drawImage(art, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, px, px); c.globalCompositeOperation = 'destination-out'; c.drawImage(art, d, d * 1.3); });
-    return mk((c) => { c.drawImage(art, 0, 0); c.globalCompositeOperation = 'source-atop'; const g = c.createLinearGradient(0, px * 0.1, 0, px * 0.92); g.addColorStop(0, 'rgb(255 255 255 / 0.26)'); g.addColorStop(0.45, 'rgb(255 255 255 / 0)'); g.addColorStop(1, 'rgb(30 5 50 / 0.3)'); c.fillStyle = g; c.fillRect(0, 0, px, px); c.drawImage(rim('rgb(255 255 255 / 0.62)', px * 0.016), 0, 0); c.drawImage(rim('rgb(30 5 50 / 0.42)', -px * 0.018), 0, 0); });
+    const el = mk((c) => { c.drawImage(art, 0, 0); c.globalCompositeOperation = 'source-atop'; const g = c.createLinearGradient(0, px * 0.1, 0, px * 0.92); g.addColorStop(0, 'rgb(255 255 255 / 0.26)'); g.addColorStop(0.45, 'rgb(255 255 255 / 0)'); g.addColorStop(1, 'rgb(30 5 50 / 0.3)'); c.fillStyle = g; c.fillRect(0, 0, px, px); c.drawImage(rim('rgb(255 255 255 / 0.62)', px * 0.016), 0, 0); c.drawImage(rim('rgb(30 5 50 / 0.42)', -px * 0.018), 0, 0); }); this.made = { key: sym + ':' + px, el }; return el;
   }
+  private made: { key: string; el: HTMLCanvasElement } | null = null;
   /** Simbolių paveikslėliai (aštrūs ir sulieti) paruošiami iš anksto, po vieną laisvu metu, kad pirmas sukimas nestrigtų. */
   private warm(P: number) {
     const key = this.key, blur = this.slot.reels.length > 1, jobs = ART[this.slot.id].flatMap((_, i) => (blur ? [[i, P, 'n'], [i, P, 'b']] : [[i, P, 'n']]) as [number, number, 'n' | 'b'][]);
