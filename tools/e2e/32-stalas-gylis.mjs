@@ -1,5 +1,5 @@
 /** Stalo gylis: ėjimas iš anksto, tikslus statymo dydis, rankos eiga ir varžovo įpročiai prie stalo. */
-const SIZES = [[320, 640], [360, 640], [390, 844], [1440, 900]];
+const SIZES = [[320, 640], [360, 640], [360, 740], [390, 844], [1440, 900]];
 /** Ne greitasis režimas: botai galvoja, todėl spėjama pasirinkti iš anksto. */
 const seat = async ({ p, go }, w, h, n = '6') => {
   await p.setViewportSize({ width: w, height: h }); await go('stalas'); await p.evaluate(() => { localStorage['sk:settings'] = JSON.stringify({ sound: false, theme: 'day', fast: false }); }); await p.reload();
