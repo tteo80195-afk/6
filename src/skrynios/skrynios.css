@@ -46,3 +46,6 @@
   .arena { margin-top: 4px; } .side { gap: 4px; } .arena .reel.up { --s: 92px; height: 118px; } .arena.n4 .reel.up { --s: 84px; height: 110px; } .n4 .side.me h2 { padding-bottom: 13px; } .bt-say { margin: 2px 0 6px; font-size: 15px; line-height: 1.3; min-height: 39px; } .bt-say strong { font-size: 19px; } .finds { min-height: 24px; }
   .crumb { display: none; } .dock .seg button { font-size: 13px; line-height: 1.2; }
 }
+@media (max-width: 860px) { .opening ~ .dock .field { flex: 0 1 150px; } .dock .field .seg:has(button + button + button) button { min-width: 44px; padding: 0; } }
+@media (max-width: 370px) { .shelf a { padding: 0 6px; } .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shelf strong { font-size: 17px; overflow-wrap: anywhere; } }
+@media (max-width: 860px) { .bt-head ~ .dock .field:nth-child(1) { flex: 0 0 146px; } .bt-head ~ .dock .field:nth-child(2) { flex: 1 1 180px; } .bt-head ~ .dock .field:nth-child(2) button { padding: 0 3px; } }

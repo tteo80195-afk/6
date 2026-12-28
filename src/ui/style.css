@@ -19,7 +19,7 @@
   color-scheme: dark;
 }
 /* Septyni kiemai – septynios atskiros nuotaikos. Šriftai ir spalvos keičiasi, valdikliai lieka pažįstami. */
-:root[data-yard='blyksnis'] { --pav: #dc4327; --deep: #a82c14; }
+:root[data-yard='blyksnis'] { --pav: #cf3c20; --deep: #a82c14; }
 :root[data-yard='stalas'] {
   --bg: #17110c; --panel: #261c14; --well: #1b130d; --line: #453424; --ink: #f6ead7; --soft: #bda98d; --strip: #0d0906; --onstrip: #eadcc5;
   --pav: #c98f3a; --onpav: #1d1206; --deep: #e0aa55; --stage: #145a41; --onstage: #fff; --good: #6fcf97; --ongood: #08281a; --bad: #ff9a85;
@@ -53,7 +53,7 @@
 }
 :root[data-yard='dvikova'] :is(h1, h2, .brand strong) { font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.02em; }
 :root[data-yard='lyga'] :is(h1, h2, .brand strong) { font-style: normal; text-transform: uppercase; }
-[data-c='1'] { --c: #dc4327; --onc: #fff; } [data-c='2'] { --c: #14694c; --onc: #fff; } [data-c='3'] { --c: #2550c8; --onc: #fff; } [data-c='4'] { --c: #7b2f93; --onc: #fff; }
+[data-c='1'] { --c: #cf3c20; --onc: #fff; } [data-c='2'] { --c: #14694c; --onc: #fff; } [data-c='3'] { --c: #2550c8; --onc: #fff; } [data-c='4'] { --c: #7b2f93; --onc: #fff; }
 [data-c='5'] { --c: #96203f; --onc: #fff; } [data-c='6'] { --c: #0b7482; --onc: #fff; } [data-c='7'] { --c: #e8a11d; --onc: #1f1a08; }
 
 * { box-sizing: border-box; }
@@ -125,7 +125,7 @@ main { max-width: 1480px; margin: 0 auto; padding: 24px 20px 80px; min-height: 7
 .games a small { font-weight: 500; color: var(--soft); margin-left: 5px; font-size: 13px; }
 .games a:hover { background: var(--well); }
 .games a[aria-current] { background: var(--pav); color: var(--onpav); }
-.games a[aria-current] small { color: inherit; opacity: 0.85; }
+.games a[aria-current] small { color: inherit; }
 
 .table { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .panel { background: var(--panel); border-radius: var(--r); padding: 18px; }
@@ -215,11 +215,10 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 
 @media (max-width: 1180px) {
   .pier a { padding: 0 10px; }
-  .pier a span { display: none; }
-  .pier a[aria-current] span { display: inline; }
+  .pier a:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 860px) {
-  body { padding-bottom: 66px; }
+  body { padding-bottom: calc(var(--nav) + 10px); }
   .top-in { height: 56px; padding: 0 14px; gap: 6px; }
   .brand { flex: 1; min-width: 0; }
   .brand b { width: 30px; height: 38px; font-size: 24px; }
@@ -228,7 +227,7 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
   .pier { position: fixed; bottom: 0; left: 0; right: 0; height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); z-index: 40; }
   .pier a { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; padding: 0; }
   .pier a i { font-size: 26px; }
-  .pier a span:not(.hide-m), .pier a[aria-current] span:not(.hide-m) { display: block; font-size: 11px; line-height: 1; letter-spacing: -0.01em; }
+  .pier a:is(a, [aria-current]) span:not(.hide-m), .pier a:not([aria-current]) span:not(.hide-m) { position: static; width: auto; height: auto; clip-path: none; overflow: visible; display: block; font-size: 11px; line-height: 1; letter-spacing: -0.01em; }
   .strip-in { padding: 4px 14px; font-size: 13px; gap: 0 14px; flex-wrap: wrap; }
   .strip button, .strip a { min-height: 28px; }
   main { padding: 14px 14px 40px; }
@@ -267,9 +266,20 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 @media (max-width: 860px) {
   :root { --nav: calc(80px + env(safe-area-inset-bottom)); }
   .strip { top: 57px; } .strip-in { gap: 0 16px; } .strip .tag, .strip .sp { display: none; } .strip a { margin-left: auto; }
-  .tagbar { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); height: 20px; font: 600 12px/20px var(--body); text-align: center; background: var(--strip); color: var(--onstrip); z-index: 40; white-space: nowrap; overflow: hidden; } body { padding-bottom: 20px; }
+  .tagbar { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); height: 20px; font: 600 12px/20px var(--body); text-align: center; background: var(--strip); color: var(--onstrip); z-index: 40; white-space: nowrap; overflow: hidden; }
 }
 header:has(> .top) { display: contents; }
 
 .rtp em, .cab-say em { font-style: normal; }
 .gate .row .btn { white-space: nowrap; padding-inline: 14px; }
+
+/* Lietimo taikiniai telefone – bent 44 px */
+@media (max-width: 860px) {
+  .seg button, .foot nav a, .games a, .switch, .linkbtn, .rtp a, .brand, .inp button { min-height: 44px; } .games a, .rtp a, .brand { display: flex; align-items: center; } .iconbtn, .inp button, .linkbtn { min-width: 44px; } .linkbtn { display: inline-flex; align-items: center; }
+  .strip a, .strip button { min-height: 44px; margin-block: -5px; } input[type='range'] { height: 44px; margin-block: -8px; } .rtp a { margin-block: -8px; } .foot nav { gap: 0 20px; } .btn.slim { min-height: 44px; }
+}
+@media (max-width: 370px) { .cards { grid-template-columns: minmax(0, 1fr); } select { max-width: 100%; } .panel { padding: 12px; } .two { grid-template-columns: minmax(0, 1fr); } .top-in { gap: 6px; padding: 0 10px; } .bal { padding: 5px 8px; } .bal strong { font-size: 18px; } }
+/* Klaviatūra: fokusuotas elementas niekada neatsiduria po prilipusiomis juostomis */
+html { scroll-padding: 84px 0 24px; }
+@media (max-width: 860px) { html { scroll-padding: 64px 0 calc(var(--nav) + 34px); } html:has(.dock) { scroll-padding-bottom: calc(var(--nav) + 190px); } }
+.foot a { white-space: nowrap; }

@@ -35,7 +35,7 @@ function Side({ g, run, j, route, pick }: { g: DuelId; run: Run | null; j: 0 | 1
   const k = run?.k ?? 0;
   if (g === 'moneta') {
     const o = run?.o as CoinO | undefined, sc = o ? o.flips.slice(0, run!.over ? undefined : Math.max(0, k - 1)).filter((f) => f === j).length : 0;
-    return <div class="pips" aria-label={`${sc} / 3`}>{[0, 1, 2].map((i) => <i key={i} class={i < sc ? 'on' : ''}>{j ? <Moon /> : <Sun />}</i>)}</div>;
+    return <div class="pips" role="img" aria-label={`${sc} / 3`}>{[0, 1, 2].map((i) => <i key={i} class={i < sc ? 'on' : ''}>{j ? <Moon /> : <Sun />}</i>)}</div>;
   }
   if (g === 'kauliukai') {
     const o = run?.o as DiceO | undefined, i = Math.max(0, Math.ceil(k / 2) - 1), r = o && k ? o.rolls[i] : null, roll = !!r && k % 2 === 1, v = r ? [r[j * 2], r[j * 2 + 1]] : j ? [3, 4] : [4, 3];

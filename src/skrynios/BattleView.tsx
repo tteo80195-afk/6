@@ -3,7 +3,7 @@ import { L, T, cr, crs, num, pct, plural, signed } from '../app/i18n';
 import { persisted } from '../app/store';
 import { play, settings } from '../app/bank';
 import { sfx } from '../app/audio';
-import { GameInfo, MainBtn, RtpStrip, Seg } from '../ui/bits';
+import { GameInfo, MainBtn, RtpStrip, Seg, useKeys } from '../ui/bits';
 import { reduced, sleep } from '../ui/canvas';
 import { CHESTS, battleCost, battleResult, chestById, skryniuDvikova, type BattleO, type BattleP } from '../core/games/chests';
 import { Art, ChestArt } from './art';
@@ -34,11 +34,12 @@ export function Battle() {
   const view = run?.p ?? p, sums = Array.from({ length: view.n }, (_, j) => (run ? run.o.draws.slice(0, run.shown).reduce((s, row, k) => s + chestById(view.chests[k]).items[row[j]].value, 0) : 0));
   const res = run?.over ? battleResult(view, run.o) : null, now = chestById(view.chests[run?.round ?? 0] ?? 'pajuris'), t = tally.value;
   const lead = run && run.shown ? (view.mode === 'most' ? Math.max(...sums) : Math.min(...sums)) : -1;
+  useKeys({ space: () => { if (!busy && p.chests.length) void go(); } });
   return (
     <>
       <div class="bt-head"><a class="linkbtn only-m" href="#/">{L('Visos skrynios', 'All chests')}</a><h1>{L('Skrynių dvikova', 'Chest battle')}</h1><p class="soft">{L('Visi atidaro tas pačias skrynias. Laimėtojui atitenka visų radinių vertė.', 'Everyone opens the same chests. The winner takes the value of every find.')}</p></div>
       <ol class="queue" aria-label={L('Skrynių eilė', 'Chest order')}>
-        {view.chests.map((id, k) => { const c = chestById(id); return <li key={k} class={run && k === run.round && !run.over ? 'on' : run && !run.over && k < run.shown ? 'past' : ''}><button disabled={busy} title={L('Išimti', 'Remove')} aria-label={L('Išimti: ', 'Remove: ') + T(c.name)} onClick={() => { sfx.tap(); set({ chests: p.chests.filter((_, i) => i !== k) }); }}><ChestArt g={c.g} p={c.p} body={c.body} /><span>{crs(c.price)}</span></button></li>; })}
+        {view.chests.map((id, k) => { const c = chestById(id); return <li key={k} class={run && k === run.round && !run.over ? 'on' : run && !run.over && k < run.shown ? 'past' : ''}><button disabled={busy} title={L('Išimti', 'Remove')} aria-label={`${L('Išimti: ', 'Remove: ')}${T(c.name)}, ${crs(c.price)}`} onClick={() => { sfx.tap(); set({ chests: p.chests.filter((_, i) => i !== k) }); }}><ChestArt g={c.g} p={c.p} body={c.body} /><span>{crs(c.price)}</span></button></li>; })}
         {!view.chests.length && <li class="none">{L('Pasirink bent vieną skrynią žemiau.', 'Pick at least one chest below.')}</li>}
       </ol>
       <div class={'arena n' + view.n}>

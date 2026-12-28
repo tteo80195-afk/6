@@ -62,7 +62,7 @@ export function Blackjack() {
     setMiss(good ? null : { did: a, adv }); setTip(null); sfx.card();
     go({ ...x, actions: [...x.actions, a] });
   };
-  useKeys({ space: () => { if (!live.current) deal(); }, h: () => move('hit'), s: () => move('stand'), d: () => move('double'), p: () => move('split'), a: () => { if (can.length) setTip(tip ? null : advise(s!)); } });
+  useKeys({ space: () => { if (!live.current) deal(); }, h: () => move('hit'), s: () => move('stand'), d: () => move('double'), p: () => move('split'), i: () => move('insure'), n: () => move('noinsure'), a: () => { if (can.length) setTip(tip ? null : advise(s!)); } });
 
   const small = innerWidth < 860, hands = s?.hands ?? [], many = hands.length;
   const w = small ? (many > 2 ? 46 : many > 1 ? 58 : 82) : many > 2 ? 84 : many > 1 ? 100 : 128;
@@ -119,7 +119,7 @@ export function Blackjack() {
           <li>{L('Jei dalytojas rodo tūzą ar dešimtuką, jis blackjack pasitikrina prieš tavo ėjimą.', 'With an ace or a ten showing, the dealer checks for blackjack before you act.')}</li>
         </ul>
         <p>{L(`RTP ${pct(blackjack.rtp({}), 1)} galioja žaidžiant bazine strategija. Kiekviena klaida jį mažina.`, `The ${pct(blackjack.rtp({}), 1)} RTP holds when you play basic strategy. Every mistake lowers it.`)}</p>
-        <p class="soft small">{L('Klavišai: tarpas dalinti, H imti, S stovėti, D dubliuoti, P skaidyti, A patarimas.', 'Keys: Space deal, H hit, S stand, D double, P split, A advice.')}</p></>} />
+        <p class="soft small">{L('Klavišai: tarpas dalinti, H imti, S stovėti, D dubliuoti, P skaidyti, I drausti, N nedrausti, A patarimas.', 'Keys: Space deal, H hit, S stand, D double, P split, I insure, N no insurance, A advice.')}</p></>} />
     </>
   );
 }

@@ -23,7 +23,7 @@ export function Limbo() {
     const r = play(limbo, { target }, bet.value); if (!r) return null;
     setBusy(true); sfx.bet();
     an.current = { to: r.o.point, t0: performance.now(), tg: target };
-    if (settings.value.fast || reduced()) an.current.t0 = -1; else { sfx.whoosh(0.4); wake.current?.(); await sleep(520); }
+    if (settings.value.fast || reduced()) an.current.t0 = -1; else { sfx.whoosh(0.15); wake.current?.(); await sleep(110); }
     r.finish(); setRes({ x: r.o.point, net: r.net }); setBusy(false);
     if (r.net > 0) sfx.win(r.mult); else sfx.lose();
     wake.current?.();
@@ -33,7 +33,7 @@ export function Limbo() {
   useKeys({ space: () => (auto ? (a.on ? a.stop() : void a.start()) : void go()) });
 
   const draw = ({ c, w, h, dt }: Frame) => {
-    const q = an.current, k = q.t0 < 0 ? 1 : clamp((performance.now() - q.t0) / 500), m = k < 1 ? Math.exp(Math.log(q.to) * easeOut(k)) : q.to;
+    const q = an.current, k = q.t0 < 0 ? 1 : clamp((performance.now() - q.t0) / 110), m = k < 1 ? Math.exp(Math.log(q.to) * easeOut(k)) : q.to;
     if (big.current?.firstChild && busy) big.current.firstChild.nodeValue = mul(m);
     // Gylis logaritminis: tikslo riba visada ties 60 % aukščio
     const D = (x: number) => 70 + (Math.log(x) / Math.log(Math.max(q.tg, 1.05))) * (h * 0.6 - 70);

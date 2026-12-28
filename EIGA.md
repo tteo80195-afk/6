@@ -13,8 +13,8 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 | 7. „Būgnai“ | padaryta |
 | 8. „Išgalvota lyga“ | padaryta |
 | 9. „Dvikova“ | padaryta |
-| 10. Vanduo ir šlifas | daroma |
-| 11. Prieinamumas | neatlikta |
+| 10. Vanduo ir šlifas | padaryta |
+| 11. Prieinamumas | padaryta |
 
 ## Pataisos po patikrų (K1–K9 ir užsakovo pastabos)
 - K1: crash ir limbo didysis skaičius raundo pabaigoje lygus istorijai; e2e tikrina 14 raundų iš eilės.
@@ -40,8 +40,14 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - Lygos raundų simuliacijose po 10 mln. vienas iš baigtų variantų (futbolas „1“) nukrypo z = −2,51; tarp kelių dešimčių bandymų tai tikėtina, bet stebima. Visi 7 variantai suskaičiuoti.
 - Dvikova: `node tools/dvikovos.mjs` – po 1 mln. dvikovų, abi vietos laimi po 50 % (|z| ≤ 1,5); 10 mln. simuliacijos kiekvienam iš 7 žaidimų, |z| ≤ 1,9. Turnyrų prizų suma lygi įnašams bet kokiam įnašui.
 - Kambariai: `npm run kambariai`. Du tikri naršyklės langai žaidžia per serverį; patikrinta: dingęs langas (raundas baigiasi po 10 s), abu dingę, tas pats vardas, trečias žaidėjas, pakeistas slaptas skaičius, statymas daugiau nei turima, serverio perkrovimas.
+- Prieinamumas (`node tools/e2e.mjs prieinamumas`, `… klaviatūra`): axe-core be rimtų ar kritinių klaidų visuose 37 ekranuose ir amžiaus bei piniginės languose (390 px – naktinė tema, 1280 px – dieninė); lietimo taikiniai bent 44×44 px; 200 % mastelis be šoninio slinkimo (640 px, telefone 320 px); kiekviename kieme bent vienas raundas sužaistas vien klaviatūra; fokusas matomas ir neuždengtas.
+- Ta pati patikra rado ir ištaisytos tikros klaidos: telefone apatinė juosta dengė puslapio apačią su pagalbos nuoroda; piniginės lange fokusas likdavo už lango; blackjack draudimui nebuvo klavišų; kai kurių lygos komandų spalvos buvo per blankios.
+- Greitis: dice ir limbo rezultatas per 112–129 ms (įprastu ir greituoju režimu). Pirmas vaizdas su 4 kartus sulėtintu procesoriumi – 0,25–0,53 s, puslapis 175–248 KB. Matuota šiame serveryje, ne tikrame telefone.
+- Pagrindinio puslapio vanduo perrašytas, dryžių nėra 390, 1440 ir 2560 px plotyje (peržiūrėta nuotraukose, programinis WebGL).
 
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
+- Kambariai veikia tik paleidus serverį (`npm run kambariai`); be jo puslapis tai aiškiai parašo. Serveris niekur neskelbiamas, internete nebandytas.
+- Ekrano skaitytuvu (NVDA, VoiceOver) ausimis neklausyta, tikrinta tik automatiškai.
 - „p95 kadro trukmė su 30 lašų ir 4× lėtinimu“ dar neišmatuota.
 - Pokerio rankų analizė apytikslė: varžovų diapazonai spėjami iš jų veiksmų. Mano paties 1 mln. naujų rankų porų nelyginta su nepriklausomu vertintoju.

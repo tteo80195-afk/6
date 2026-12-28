@@ -21,3 +21,5 @@
 @media (max-width: 860px) {
   .slot .dock { gap: 7px; padding: 8px; } .slot .dock .field > span { display: none; } .slot .dock .btn.main { min-height: 50px; } .slot .cab.turgus { min-height: 482px; } .reelnav { margin-bottom: 8px; }
 }
+@media (max-width: 860px) { .reelnav a { min-height: 44px; } }
+.cab-say > span { background: rgb(18 10 30 / 0.72); padding: 5px 14px; border-radius: 16px; text-shadow: none; }

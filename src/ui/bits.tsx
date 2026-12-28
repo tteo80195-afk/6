@@ -239,15 +239,16 @@ export function Dialog(p: { title: string; children: ComponentChildren; close?: 
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('button, input, a')?.focus();
+    const all = () => [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href], select, summary') ?? [])];
+    all()[0]?.focus();
     const f = (e: KeyboardEvent) => {
       if (e.key === 'Escape') p.close?.();
       if (e.key !== 'Tab' || !ref.current) return;
-      const els = [...ref.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href], select')];
+      const els = all();
       if (!els.length) return;
       const i = els.indexOf(document.activeElement as HTMLElement);
       if (e.shiftKey && i <= 0) { e.preventDefault(); els[els.length - 1].focus(); }
-      else if (!e.shiftKey && i === els.length - 1) { e.preventDefault(); els[0].focus(); }
+      else if (!e.shiftKey && (i < 0 || i === els.length - 1)) { e.preventDefault(); els[0].focus(); }
     };
     addEventListener('keydown', f);
     return () => { removeEventListener('keydown', f); before?.focus?.(); };

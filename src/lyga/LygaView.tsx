@@ -7,7 +7,7 @@ import { FairStream, commit } from '../core/sg1';
 import K from '../data/kalibravimas.json';
 import { Crest } from './Crest';
 import { Field } from './Field';
-import { LEAGUE, SPORT, TEAMS } from './teams';
+import { inkOn, LEAGUE, SPORT, TEAMS } from './teams';
 import { bets, cart, cashOf, cashOut, chance, dist, info, isOver, known, label, league, list, openFor, past, place, seconds, standings, stepOf, title, toggle, type Bet, type Match } from './state';
 
 const odd = (v: number) => num(v, v >= 100 ? 0 : 2, v >= 100 ? 0 : 2);
@@ -40,7 +40,7 @@ const Odds = ({ m, id, text, group, q }: { m: Match; id: string; text: string; g
 function ScoreMap({ m, d }: { m: Match; d: Dist }) {
   const N = 5, st = stepOf(m), sc = score(m, st), h0 = Number(sc.a), a0 = Number(sc.b); const q = (x: number, y: number) => { let v = 0; d.p.forEach((p, i) => { if (d.x[i] === x && d.y[i] === y) v += p; }); return v; };
   const cells = Array.from({ length: N * N }, (_, i) => [h0 + Math.floor(i / N), a0 + (i % N)] as const).map(([x, y]) => ({ x, y, v: q(x, y) })), top = Math.max(...cells.map((c) => c.v)), rest = 1 - cells.reduce((s, c) => s + c.v, 0), group = cart.value.filter((l) => l.no === m.no && l.pick[0] === 'c').map((l) => l.pick);
-  return <section class="smap"><h3>{L('Tikslus rezultatas', 'Exact score')}</h3><div class="grid5">{cells.map((c) => { const k = openFor(m) ? oddsOf(c.v) : null, id = `c${c.x}:${c.y}`, on = cart.value.some((l) => l.no === m.no && l.pick === id); return <button type="button" key={id} disabled={k === null && !on} aria-pressed={on} class={c.v / top > 0.5 ? 'hot' : ''} style={`--h:${((c.v / top) * 100).toFixed(0)}%`} onClick={() => toggle(m.no, id, group)} aria-label={L(`${c.x}:${c.y}, tikimybė ${pct(c.v, 1)}`, `${c.x}:${c.y}, chance ${pct(c.v, 1)}`)}><b>{c.x}:{c.y}</b><small>{k === null ? '–' : odd(k)}</small></button>; })}</div><p class="soft small">{L(`Kiti rezultatai: ${pct(Math.max(0, rest), 1)}`, `Other scores: ${pct(Math.max(0, rest), 1)}`)}</p></section>;
+  return <section class="smap"><h3>{L('Tikslus rezultatas', 'Exact score')}</h3><div class="grid5">{cells.map((c) => { const k = openFor(m) ? oddsOf(c.v) : null, id = `c${c.x}:${c.y}`, on = cart.value.some((l) => l.no === m.no && l.pick === id); return <button type="button" key={id} disabled={k === null && !on} aria-pressed={on} style={`--h:${((c.v / top) * 45).toFixed(0)}%`} onClick={() => toggle(m.no, id, group)} aria-label={`${c.x}:${c.y} ${k === null ? '–' : odd(k)}${L(', tikimybė ', ', chance ')}${pct(c.v, 1)}`}><b>{c.x}:{c.y}</b>{" "}<small>{k === null ? '–' : odd(k)}</small></button>; })}</div><p class="soft small">{L(`Kiti rezultatai: ${pct(Math.max(0, rest), 1)}`, `Other scores: ${pct(Math.max(0, rest), 1)}`)}</p></section>;
 }
 
 /** Laimėjimo tikimybės kreivė nuo pradžios iki dabar. */
@@ -48,7 +48,7 @@ function Curve({ m }: { m: Match }) {
   const st = Math.max(0, stepOf(m)), one = m.s === 'f' ? '1' : 'w1', two = m.s === 'f' ? '2' : 'w2', A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], cache = useMemo(() => [] as [number, number][], [m.hash]);
   for (let i = cache.length; i <= st; i++) { const d = dist(m, i); cache.push([prob(m.s, d, [one]), prob(m.s, d, [two])]); if (i < st) info(m).dists[i] = undefined; }
   const full = m.s === 'f' ? 90 : m.s === 'k' ? Math.max(152, st) : Math.max(140, st), X = (i: number) => (i / full) * 600, up = cache.map(([p], i) => `${X(i).toFixed(1)},${(p * 120).toFixed(1)}`), dn = cache.map(([, p], i) => `${X(i).toFixed(1)},${(120 - p * 120).toFixed(1)}`), [p, q] = cache[st], x = X(st);
-  return <figure class="curve"><figcaption><span style={`color:${A.col}`}><i style={`background:${A.col}`} />{A.name} <b>{pct(p, 1)}</b></span>{m.s === 'f' && <span>{L('Lygiosios', 'Draw')} <b>{pct(Math.max(0, 1 - p - q), 1)}</b></span>}<span><i style={`background:${B.col}`} />{B.name} <b>{pct(q, 1)}</b></span></figcaption>
+  return <figure class="curve"><figcaption><span><i style={`background:${A.col}`} />{A.name} <b>{pct(p, 1)}</b></span>{m.s === 'f' && <span>{L('Lygiosios', 'Draw')} <b>{pct(Math.max(0, 1 - p - q), 1)}</b></span>}<span><i style={`background:${B.col}`} />{B.name} <b>{pct(q, 1)}</b></span></figcaption>
     <svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label={L('Laimėjimo tikimybės kitimas', 'Win probability over time')}><rect width="600" height="120" fill="var(--well)" /><rect width={x} height="120" fill="var(--line)" /><polygon points={`0,0 ${up.join(' ')} ${x},0`} fill={A.col} /><polygon points={`0,120 ${dn.join(' ')} ${x},120`} fill={B.col} /><line x1="0" x2="600" y1="60" y2="60" stroke="var(--panel)" stroke-dasharray="3 5" vector-effect="non-scaling-stroke" /></svg></figure>;
 }
 
@@ -56,7 +56,7 @@ function Events({ m }: { m: Match }) {
   const st = stepOf(m), { c } = info(m), out: [string, string, string?][] = [];
   if (m.s === 'f') { const g = Array.from({ length: c.seq.length / 2 }, (_, i) => [c.seq[i * 2], c.seq[i * 2 + 1]]).filter((x) => x[0] <= st).sort((x, y) => x[0] - y[0]); let a = 0, b = 0; for (const [min, s] of g) { s ? b++ : a++; const t = TEAMS.f[s ? m.a : m.h]; out.push([min + '′', `${t.name} ${a}:${b}`, t.col]); } }
   if (m.s === 'k') { let a = 0, b = 0; for (let i = 0; i < Math.min(st, c.steps); i++) { i % 2 ? (b += c.seq[i]) : (a += c.seq[i]); if (i + 1 <= 152 && (i + 1) % 38 === 0) out.push([L(`${(i + 1) / 38} kėlinys`, `Quarter ${(i + 1) / 38}`), `${a}:${b}`]); } }
-  if (!out.length) return null; return <ul class="events">{out.map(([a, b, col], i) => <li key={i}><b style={col ? `background:${col};color:#fff` : ''}>{a}</b>{b}</li>)}</ul>;
+  if (!out.length) return null; return <ul class="events">{out.map(([a, b, col], i) => <li key={i}><b style={col ? `background:${col};color:${inkOn(col)}` : ''}>{a}</b>{b}</li>)}</ul>;
 }
 
 function Centre({ m }: { m: Match }) {

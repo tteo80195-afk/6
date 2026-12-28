@@ -20,6 +20,6 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] Sporto spėjimai su gyvomis rungtynėmis
 - [x] Žaidėjas prieš žaidėją: moneta, jackpot, lenktynės, turnyrai, lentelės
 ## 4. Šlifavimas
-- [ ] Išvaizdos ratas per visus 7 (390x844 ir 1440x900)
-- [ ] Greitaveika: paketų dydis, kadrų dažnis, pirmas užkrovimas
-- [ ] Prieinamumas: klaviatūra, sumažintas judesys, kontrastas
+- [x] Išvaizdos ratas per visus 7 (390x844 ir 1440x900)
+- [x] Greitaveika: paketų dydis, kadrų dažnis, pirmas užkrovimas
+- [x] Prieinamumas: klaviatūra, sumažintas judesys, kontrastas

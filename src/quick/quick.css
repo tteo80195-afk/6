@@ -34,3 +34,4 @@
 .hl-opt:disabled { opacity: 0.6; }
 .hl-chain { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; min-height: 76px; scrollbar-width: none; }
 @media (max-width: 860px) { .hl-opt { min-width: 92px; min-height: 116px; padding: 8px; font-size: 14px; } .hl-opt b { font-size: 26px; } .sea { gap: 6px; padding-top: 52px; } .board { gap: 5px; } }
+@media (max-width: 860px) { .board { grid-template-columns: repeat(7, 1fr); gap: 4px; padding-inline: 8px; } }

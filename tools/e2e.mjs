@@ -51,7 +51,7 @@ it('minos: raundas išlieka perkrovus, išsiėmimas teisingas', async ({ p, go, 
   const h = (await ls('history'))[0]; ok(h.payout === 112_500, 'išmoka ' + h.payout);
   ok(await p.evaluate(() => !JSON.parse(localStorage['sk:active']).mines), 'raundas neuždarytas');
 });
-it('crash: automatinis išėmimas ir perkrovimas skrydžio metu', async ({ p, go, ok, ls }) => {
+it('crash: automatinis sustojimas ir perkrovimas skrydžio metu', async ({ p, go, ok, ls }) => {
   await go('blyksnis/crash'); await p.locator('.inp input').nth(1).fill('1,05'); await p.keyboard.press('Enter');
   await p.locator('.first .btn.main').click(); await p.waitForTimeout(80); await p.reload(); await p.waitForTimeout(1800);
   const h = await ls('history'); ok(h.length === 1, 'raundas neužbaigtas'); ok([0, 105_000].includes(h[0].payout), 'išmoka ' + h[0].payout);
@@ -92,6 +92,8 @@ it('du skirtukai: bendra piniginė, raundas neišmokamas dukart', async ({ p, go
 export { it };
 for (const f of (await import('node:fs')).readdirSync(new URL('./e2e', import.meta.url)).sort()) (await import('./e2e/' + f)).default(it);
 // Po 4 lygiagrečiai
-const q = [...T]; await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) { const [n, f] = q.shift(); await test(n, f); } }));
+// DALIS=1/2 – tik pirma pusė testų: dvi dalis galima leisti lygiagrečiai
+const [part, parts] = (process.env.DALIS ?? '1/1').split('/').map(Number);
+const q = T.filter((_, i) => i % parts === part - 1); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) { const [n, f] = q.shift(); await test(n, f); } }));
 await b.close(); await server?.close();
 process.exit(fail ? 1 : 0);

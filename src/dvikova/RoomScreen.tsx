@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, num, plural } from '../app/i18n';
 import { now, onBreak, profile, settings } from '../app/bank';
 import { sfx } from '../app/audio';
-import { Seg } from '../ui/bits';
+import { Seg, useKeys } from '../ui/bits';
 import { reduced } from '../ui/canvas';
 import { FairStream, commit } from '../core/sg1';
 import { DUELS, DUEL_NAMES, DUEL_SHORT, ROUTE, jointSeed, type DuelId, type DuelO } from '../core/games/dvikovos';
@@ -54,7 +54,9 @@ function Table() {
   const show = !!run && !run.over, res = last && last.nr === shown ? last : null, locked = !!v.hashes[me], wait = v.phase === 'laukia', g = (show || (run && res) ? (last?.game ?? v.game) : v.game) as DuelId, poor = mine.chips < 1 || (foe && foe.chips < 1);
   void now.value; const sec = deadline.value ? Math.max(0, Math.ceil((deadline.value - Date.now()) / 1000)) : 0, foeN = foe?.name ?? L('Laukiame', 'Waiting');
   const change = (game: DuelId, stake: number) => { setRun(null); setup(game, stake); }, steps = [10, 50, 100, 250, 500];
+  const no = !foe || locked || show || v.phase === 'atskleidimas' || status.value !== 'yra' || onBreak.value;
   const go = () => { sfx.bet(); setRun(null); let r = route; if (v.game === 'minos' && r.length !== ROUTE) { r = randomRoute(); setRoute(r); } lock(v.game === 'minos' ? r : null); };
+  useKeys({ space: () => { if (!no && !(poor && foe)) go(); } });
   const why = res && !res.o ? (res.why === 'nutraukta' ? L('Abu dingote, statymai grąžinti.', 'You both dropped out, stakes returned.') : res.bad[0] === me ? (res.why === 'pakeistas' ? L('Tavo skaičius neatitiko užrakto.', 'Your number did not match its lock.') : L('Tavo skaičius neatskleistas laiku.', 'Your number was not revealed in time.')) : res.why === 'pakeistas' ? L(`${foeN} pakeitė savo skaičių, todėl pralaimi.`, `${foeN} changed their number and loses.`) : L(`${foeN} neatskleidė skaičiaus per 10 s, todėl pralaimi.`, `${foeN} did not reveal within 10 s and loses.`)) : '';
   return (
     <>
@@ -63,7 +65,7 @@ function Table() {
       <Ring g={g} run={run} foe={0} bot={false} foeName={foeN} route={route} pick={g === 'minos' && !locked && !show ? (t) => { setRun(null); setRoute((x) => (x.includes(t) ? x.filter((y) => y !== t) : x.length < ROUTE ? [...x, t] : x)); } : undefined}
         left={<span class="chips">{num(chips[0])}</span>} right={foe ? <span class="chips">{num(chips[1])}{!foe.on && <em> {L('dingo', 'gone')}</em>}</span> : null} />
       <div class="panel dock dv-dock">
-        {poor && foe ? <button class="btn main" disabled={show} onClick={restart}>{L('Abiem po 1 000 iš naujo', 'Reset both to 1,000')}</button> : <button class="btn main" disabled={!foe || locked || show || v.phase === 'atskleidimas' || status.value !== 'yra' || onBreak.value} onClick={go}>{L('Užrakinti', 'Lock in')} {v.stake} {L(plural(v.stake, 'žetoną', 'žetonus', 'žetonų'), 'chips')}</button>}
+        {poor && foe ? <button class="btn main" disabled={show} onClick={restart}>{L('Abiem po 1 000 iš naujo', 'Reset both to 1,000')}</button> : <button class="btn main" disabled={no} onClick={go}>{L('Užrakinti', 'Lock in')} {v.stake} {L(plural(v.stake, 'žetoną', 'žetonus', 'žetonų'), 'chips')}</button>}
       </div>
       <div class="panel dv-dock room-set">
         <div class="field"><span class="lab">{L('Žaidimas', 'Game')}</span><Seg value={v.game} disabled={!wait || show} onChange={(x: DuelId) => change(x, v.stake)} options={(Object.keys(DUEL_NAMES) as DuelId[]).map((d) => [d, T(DUEL_SHORT[d])] as const)} /></div>

@@ -16,7 +16,7 @@ export function Chip({ units, size = 34 }: { units: number; size?: number }) {
 export function ChipPicker({ disabled }: { disabled?: boolean }) {
   return (
     <div class="chippick" role="group" aria-label={L('Žetono vertė', 'Chip value')}>
-      {CHIPS.map((c) => <button key={c} type="button" aria-pressed={chip.value === c} disabled={disabled} aria-label={crs(c * UNIT)} onClick={() => { chip.value = c; sfx.chip(); }}><Chip units={c * UNIT} size={44} /></button>)}
+      {CHIPS.map((c) => <button key={c} type="button" aria-pressed={chip.value === c} disabled={disabled} title={crs(c * UNIT)} onClick={() => { chip.value = c; sfx.chip(); }}><Chip units={c * UNIT} size={44} /></button>)}
     </div>
   );
 }

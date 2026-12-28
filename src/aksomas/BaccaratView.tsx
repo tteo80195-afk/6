@@ -52,7 +52,7 @@ export function Baccarat() {
         <p class={'verdict' + (net !== null && net > 0 ? ' gain' : '')} aria-live="polite">{net !== null && o ? `${o.winner === 'tie' ? L('Lygiosios', 'Tie') : L('Laimi ', '') + side(o.winner).toLowerCase() + L('', ' wins')}. ${net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(net)}` : busy ? '\u00a0' : L('Padėk žetoną ant vieno iš laukų', 'Place a chip on one of the fields')}</p>
         <div class="bac-bets">
           {SIDES.map((s) => (
-            <button key={s} class={'bac-bet ' + s} disabled={busy} onClick={() => book.put(s)} aria-label={`${side(s)}, ${PAYS[s]}`}>
+            <button key={s} class={'bac-bet ' + s} disabled={busy} onClick={() => book.put(s)}>
               <strong>{side(s)}</strong><span>{L(PAYS[s], PAYS[s].replace(',', '.'))}</span><small>RTP {pct(bacRtp(s), 1)}</small>
               {bets[s] ? <Chip units={bets[s]} size={small ? 40 : 52} /> : null}
             </button>

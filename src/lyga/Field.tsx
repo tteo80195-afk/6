@@ -3,7 +3,7 @@ import { L } from '../app/i18n';
 import { Canvas, clamp, easeInOut, easeOut, lerp, reduced, rr, type Frame } from '../ui/canvas';
 import { Court } from '../core/games/sportas';
 import { info, stepAt, type Match } from './state';
-import { TEAMS } from './teams';
+import { inkOn, TEAMS } from './teams';
 type C = CanvasRenderingContext2D;
 /** Pastovus triukšmas judesiams: priklauso tik nuo rungtynių ir žingsnio, todėl būsimo įvykio neišduoda. */
 const noise = (a: number, b: number, k = 0) => { const x = Math.sin(a * 91.7 + b * 47.3 + k * 13.1) * 43758.5453; return x - Math.floor(x); };
@@ -16,7 +16,7 @@ export function Field({ m }: { m: Match }) {
   const x = useMemo(() => info(m), [m.hash]), wake = useRef<(() => void) | null>(null), A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], calm = reduced();
   const labels = useMemo(() => { if (m.s !== 't') return []; const t = new Court(); return [0, ...x.c.seq].map((w, i) => { if (i) t.point(w); return t.serving; }); }, [m.hash]);
   useEffect(() => { const t = setInterval(() => wake.current?.(), 250); return () => clearInterval(t); }, []);
-  const banner = (c: C, w: number, h: number, text: string, sub: string, col: string, p: number) => { const k = easeOut(clamp(p * 5)), y = h * 0.5, H = Math.min(120, h * 0.3); c.globalAlpha = p > 0.85 ? (1 - p) / 0.15 : 1; c.fillStyle = col; c.fillRect(0, y - H / 2, w * k, H); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${H * 0.62}px ${HEAD}`; c.fillText(text, w / 2, y - H * 0.1); c.font = `700 ${H * 0.2}px ${HEAD}`; c.fillText(sub, w / 2, y + H * 0.32); c.globalAlpha = 1; };
+  const banner = (c: C, w: number, h: number, text: string, sub: string, col: string, p: number) => { const k = easeOut(clamp(p * 5)), y = h * 0.5, H = Math.min(120, h * 0.3); c.globalAlpha = p > 0.85 ? (1 - p) / 0.15 : 1; c.fillStyle = col; c.fillRect(0, y - H / 2, w * k, H); c.fillStyle = inkOn(col); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${H * 0.62}px ${HEAD}`; c.fillText(text, w / 2, y - H * 0.1); c.font = `700 ${H * 0.2}px ${HEAD}`; c.fillText(sub, w / 2, y + H * 0.32); c.globalAlpha = 1; };
 
   const draw = ({ c, w, h }: Frame): boolean => {
     const now = Date.now(), e = now - m.at, st = stepAt(m, now), k = Math.max(0, st), dt = (x.times[Math.min(k + 1, x.c.steps)] - x.times[k]) || 1000, f = st < 0 ? 0 : clamp((e - x.times[k]) / dt), live = st >= 0 && st < x.c.steps, small = w < 600, u = calm ? 1 : f;

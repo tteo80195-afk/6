@@ -38,7 +38,7 @@ export function Dice() {
     setBusy(true); sfx.bet();
     const quick = settings.value.fast || reduced();
     anim.current = { from: anim.current.to, to: r.o.x, t0: performance.now() / 1000 };
-    if (quick) anim.current.t0 = -1; else { wake.current?.(); await sleep(420); }
+    if (quick) anim.current.t0 = -1; else { wake.current?.(); await sleep(110); }
     r.finish();
     dots.current = [...dots.current.slice(-79), { x: r.o.x, ok: r.payout > 0 }];
     setRes({ x: r.o.x, net: r.net, ok: r.payout > 0 });
@@ -52,7 +52,7 @@ export function Dice() {
   const geo = (w: number, h: number) => ({ x0: w < 520 ? 22 : 60, x1: w - (w < 520 ? 22 : 60), y: h - (w < 520 ? 92 : 130) });
   const draw = ({ c, w, h, t }: Frame) => {
     const { x0, x1, y } = geo(w, h), X = (v: number) => x0 + ((x1 - x0) * v) / 10000, small = w < 520;
-    const q = anim.current, k = q.t0 < 0 ? 1 : clamp((performance.now() / 1000 - q.t0) / 0.4), v = q.from + (q.to - q.from) * easeOut(k);
+    const q = anim.current, k = q.t0 < 0 ? 1 : clamp((performance.now() / 1000 - q.t0) / 0.11), v = q.from + (q.to - q.from) * easeOut(k);
     // Potvynio vanduo iki iškritusios ribos
     c.fillStyle = 'rgba(15,42,48,0.3)'; c.beginPath(); c.moveTo(x0, y + 26);
     const tall = small ? 86 : 150;

@@ -43,14 +43,14 @@ function Top({ id }: { id: string }) {
   return (
     <header>
       <div class="top"><div class="top-in">
-        <a class="brand" href={home()} aria-label={L('Septyni kiemai – pradžia', 'Septyni kiemai – home')}><b>7</b><span>{y ? <><strong>{T(y.name)}</strong><small>Septyni kiemai</small></> : <strong>Septyni kiemai</strong>}</span></a>
+        <a class="brand" href={home()}><b>7</b><span>{y ? <><strong>{T(y.name)}</strong><small>Septyni kiemai</small></> : <strong>Septyni kiemai</strong>}<i class="sr">{L(', į pradžią', ', home')}</i></span></a>
         <nav class="pier" aria-label={L('Kiemai', 'Yards')}>
-          {YARDS.map((p) => <a key={p.n} href={url(p.id)} data-c={p.n} aria-current={id === p.id ? 'page' : undefined} title={T(p.name)} aria-label={T(p.name)}><i>{p.n}</i><span class={p.short && 'hide-m'}>{T(p.name)}</span>{p.short && <span class="only-m">{T(p.short)}</span>}</a>)}
+          {YARDS.map((p) => <a key={p.n} href={url(p.id)} data-c={p.n} aria-current={id === p.id ? 'page' : undefined} title={T(p.name)}><i>{p.n}</i><span class={p.short && 'hide-m'}>{T(p.name)}</span>{p.short && <span class="only-m">{T(p.short)}</span>}</a>)}
         </nav>
         <div class="wallet">
           {theme && <button class="iconbtn hide-m" aria-label={settings.value.theme === 'day' ? L('Naktinė tema', 'Night theme') : L('Dieninė tema', 'Day theme')} onClick={() => (settings.value = { ...settings.value, theme: settings.value.theme === 'day' ? 'night' : 'day' })}>{settings.value.theme === 'day' ? <Icon.moon /> : <Icon.sun />}</button>}
           <button class="iconbtn" aria-label={settings.value.sound ? L('Išjungti garsą', 'Mute') : L('Įjungti garsą', 'Unmute')} onClick={() => (settings.value = { ...settings.value, sound: !settings.value.sound })}>{settings.value.sound ? <Icon.sound /> : <Icon.mute />}</button>
-          <button class="bal" onClick={openWallet} aria-label={`${L('Balansas', 'Balance')} ${cr(balance.value)} ${L('žaidimo kreditų', 'play credits')}`}><strong>{cr(balance.value)}</strong><span>{L('žaidimo kreditai', 'play credits')}</span></button>
+          <button class="bal" onClick={openWallet}><i class="sr">{L('Balansas: ', 'Balance: ')}</i><strong>{cr(balance.value)}</strong><span>{L('žaidimo kreditai', 'play credits')}</span></button>
           <a class="iconbtn hide-m" href={home('profilis')} aria-label={L('Profilis', 'Profile')}><Icon.user /></a>
         </div>
       </div></div>

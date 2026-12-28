@@ -107,3 +107,4 @@
 .rboard .hit { fill: transparent; stroke: none; }
 .bac-bet { padding-bottom: 26px; }
 @media (max-width: 860px) { .rl ~ .panel td.r { white-space: nowrap; } }
+@media (max-width: 370px) { .chippick { gap: 0; } .chippick button { padding: 2px; } .chippick .chip { --s: 40px !important; } }

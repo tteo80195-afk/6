@@ -2,6 +2,8 @@ import type { Text } from '../core/game';
 import { basketball, football, tennis, type Params, type Sport } from '../core/games/sportas';
 /** Išgalvotos vietovės, komandos ir slapyvardžiai. Ženklai – iš mūsų pačių automatų simbolių. */
 export interface Team { place: string; name: string; col: string; sign: [slot: string, sym: number]; /** futbolas, krepšinis: puolimas ir gynyba (daugiau – praleidžia daugiau); tenisas: padavimas ir priėmimas. */ x: number; y: number }
+/** Ant komandos spalvos skaitomas tekstas: baltas arba tamsus, kuris kontrastingesnis (visada bent 4,5:1). */
+export const inkOn = (col: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(col.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), l = 0.2126 * r + 0.7152 * g + 0.0722 * b; return 1.05 / (l + 0.05) >= 4.5 ? '#fff' : '#0b0f0a'; };
 const t = (place: string, name: string, col: string, slot: string, sym: number, x: number, y: number): Team => ({ place, name, col, sign: [slot, sym], x, y });
 export const TEAMS: Record<Sport, Team[]> = {
   f: [

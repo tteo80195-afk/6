@@ -123,7 +123,7 @@ function Simulate({ id }: { id?: string }) {
     pts.forEach((p, i) => (i ? c.lineTo(X(p.n), Y(theory + 1.96 * p.se)) : c.moveTo(X(p.n), Y(theory + 1.96 * p.se)))); [...pts].reverse().forEach((p) => c.lineTo(X(p.n), Y(theory - 1.96 * p.se))); c.fill();
     c.strokeStyle = soft; c.lineWidth = 1; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(4, h / 2); c.lineTo(w - 66, h / 2); c.stroke(); c.setLineDash([]);
     c.fillStyle = ink; c.font = '600 14px "Hanken Grotesk Variable"'; c.textBaseline = 'middle'; c.fillText(num(theory * 100, 2) + ' %', w - 62, h / 2);
-    c.strokeStyle = '#dc4327'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(X(p.n), Y(p.mean)) : c.moveTo(X(p.n), Y(p.mean)))); c.stroke();
+    c.strokeStyle = '#cf3c20'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(X(p.n), Y(p.mean)) : c.moveTo(X(p.n), Y(p.mean)))); c.stroke();
   };
   return (
     <section class="panel stack" ref={box as never}>

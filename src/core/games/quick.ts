@@ -17,7 +17,7 @@ export const crash = define<{ target: number }, { point: number }>({
   play: (r) => ({ point: crashFrom(r.next()) }),
   mult: (p, o) => (o.point >= p.target ? p.target : 0),
   rtp: () => EDGE_RTP,
-  configs: [1.5, 2, 10, 100].map((target) => ({ key: '' + target, label: [`išėmimas ties ×${target}`, `cash out at ×${target}`] as const, p: { target } })),
+  configs: [1.5, 2, 10, 100].map((target) => ({ key: '' + target, label: [`sustojimas ties ×${target}`, `stop at ×${target}`] as const, p: { target } })),
   show: (_p, o) => [`siūlas trūko ties ×${o.point.toFixed(2)}`, `string snapped at ×${o.point.toFixed(2)}`],
 });
 
