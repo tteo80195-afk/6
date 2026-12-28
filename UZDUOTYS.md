@@ -233,6 +233,8 @@
 - **Kodėl:** du mygtukai „Atsakyti“ viename puslapyje – vienas tikras, kitas treniruoklio.
 - **Padaryti:** **K32.** Kai sėdi prie stalo, treniruoklis po stalu paslepiamas (jo „Mesti“ ir „Atsakyti“ painiojasi su tikrais). **K33.** „Holdem“ → „Hold’em“; pasirinkus Omaha užuomina „gausi dvi kortas“ → „keturias“. **K34.** e2e ankstesnėje versijoje krito: „pokeris: turnyras dviese iki galo“, 320 px perteklius 30 px pokeryje, laboratorijos mygtukas žemame ekrane – patikrinti, ar naujausioje praeina; „Skaičiuotojas“ siekia lentelės kraštą.
   - **K35.** `npm run patikra` versijoje 60c498d: „pokerio išdėstymas 1440×900, 6 vietos – stake dengia 3 kortą“ (žetonas ant bendros kortos); pradžios puslapyje taikinys „Šiandien ir ši…“ 24 px aukščio (reikia 44); garso testai krito per plauką (51 ms, riba 50) – lygiagrečiai su kitais testais neleisti, o ne ribos kelti.
+  - **K36. Pokeris sustoja, kol žaidėjas spaudinėja „iš anksto“ mygtukus.** Kiekvienas „Nestatyti arba mesti“ paspaudimas iš naujo paleidžia boto galvojimo laiką: spaudžiant kas 0,3 s, per 50 s nesužaista nė viena ranka (c6338d3). Laikmatis turi priklausyti tik nuo žurnalo ilgio. Dėl to paties krinta e2e „turnyras 27“ ir „9 vietos – neatverstas flopas“.
+  - **K37.** Dar krinta: „jutimas: kortų dalinimas – garsas 1000 ms“, „siūlas: garsų 0“, pradžios nuoroda „Šiandien ir ši…“ 24 px.
 - **Tikrinsiu:** visas e2e be nė vieno ✗ du kartus iš eilės.
 - **Svarba:** aukšta · **Būsena:** neatlikta
 
