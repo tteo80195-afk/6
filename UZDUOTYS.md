@@ -159,13 +159,13 @@
 - **Kodėl:** greitis – dažniausias pagyrimas ir dažniausias skundas (žr. `03-konkurentai.md`).
 - **Padaryti:** manifestas ir service worker (be jokių pranešimų), atnaujinimas be užstrigusios senos versijos; kiekvieno puslapio JS ≤ 60 KB suspausto; šriftai tik reikalingi (dabar kraunami ir `symbols`, `math` rinkiniai – patikrinti).
 - **Tikrinsiu:** CPU×4 ir 1,6 Mb/s ryšiu pirmas naudojamas ekranas ≤ 2,5 s; išjungus tinklą visi 7 puslapiai žaidžiami; `npm audit --omit=dev` švarus.
-- **Svarba:** vidutinė · **Būsena:** įkelta, tikrinu 4 rate
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: be tinklo atsidaro visi 7 + tikrintojas; 1,6 Mb/s ir CPU×4: pirmas vaizdas 0,35–0,45 s, valdikliai 1,7–2,2 s
 
 ### 15. Pirmos 10 sekundžių: naujokas supranta be taisyklių
 - **Kodėl:** konkurentų žaidimus supranta tik jau žaidę.
 - **Padaryti:** kiekviename žaidime pirmą kartą – viena trumpa eilutė prie to elemento, kurį reikia paspausti, dingsta po pirmo raundo; „Kaip žaisti“ prasideda vienu sakiniu ir vienu pavyzdžiu su skaičiais.
 - **Tikrinsiu:** 390 pločiu eilutė neuždengia žaidimo; tekstas ≤ 90 ženklų; rodoma tik kartą.
-- **Svarba:** vidutinė · **Būsena:** įkelta, tikrinu 4 rate
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: eilutės trumpos, prie mygtuko, žaidimo neuždengia
 
 ### K4. Klaidos iš 4 rato – taisyti PIRMIAUSIA
 - **Kodėl:** sugadinus vieną naršyklės įrašą programa visam laikui lieka balta arba rodo „NaN“. Taip nutinka po nutrūkusio įrašymo, pilnos saugyklos ar senos versijos, o žmogus pats to nepataisys.
@@ -175,6 +175,16 @@
   - **K20.** „Tikrinti raundus“ puslapyje nėra paskutinių raundų sąrašo, todėl atėjus iš meniu nežinai, ką daryti. Pridėti 10 paskutinių su mygtuku „Tikrinti“, o jei sėkla neatskleista – vienu paspaudimu atskleisti ir patikrinti.
   - **K21.** 1280 px pločiu meniu „Ąžuolo stalas“ ir „Išgalvota lyga“ lūžta į dvi eilutes.
 - **Tikrinsiu:** mano skriptas sugadina 14 įrašų po vieną ir kartu, 8 puslapiai × kiekvienas: nė vieno „NaN“, „undefined“, tuščio ekrano ar `pageerror`; pertrauka lieka galioti.
+- **Svarba:** kritinė · **Būsena:** **K18, K19 patikrinta, priimta** (14 sugadintų įrašų × 8 puslapiai – nė vienos klaidos); K20, K21 įkelta, tikrinu
+
+### K5. Klaidos iš 4 rato, antra dalis – taisyti PIRMIAUSIA
+- **Kodėl:** bakaroje mažame ekrane nematyti, kur dėti žetoną – žaisti neįmanoma suprasti.
+- **Padaryti:**
+  - **K22. Bakara 390×664 ir 360×640:** visi trys laukai (Žaidėjas, Lygiosios, Bankininkas) paslėpti po lipnia žetonų juosta. Mažinti kortų zoną.
+  - **K23. Ruletė 390×664:** virš juostos matoma tik 0 ir viena eilutė skaičių. Žemame ekrane ratą sumažinti iki juostelės su paskutiniu skaičiumi (sukant – parodyti didelį virš lentelės), kad matytųsi bent 0–12 ir raudona/juoda.
+  - **K24. Minų lenktynės 390×664:** „TU“ ženklas ir vardas nukirsti dešinėje, varžovo laukas paslėptas po juosta.
+  - **K25.** e2e `pokerio išdėstymas 360×640, 6 vietos` kartais krenta: „dealer dengia 1 kortą“ (1 iš 4 paleidimų). Rasti padėtį, kurioje „D“ užeina ant kortos, ir ištaisyti vietą, ne testą.
+- **Tikrinsiu:** `elementFromPoint` kiekvieno lauko centre 390×664 ir 360×640; pokerio testas 10 kartų iš eilės.
 - **Svarba:** kritinė · **Būsena:** neatlikta
 
 ### 16. Svarbiausių srautų ištvermė
