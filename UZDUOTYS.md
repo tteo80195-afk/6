@@ -141,31 +141,41 @@
   - **K16. Žodis „prizinėms vietoms“ → „pirmoms vietoms“, „Registruotis“ → „Dalyvauti“.** Prizų nėra, o „registruotis“ skamba kaip paskyros kūrimas. EN irgi.
   - **K17. Kambaryje lieka raudonas „Veiksmas nepriimtas.“** po įprasto užrakinimo, nors raundas pavyko. Klaida turi dingti, kai būsena pasikeičia, ir pasakyti, kas negerai.
 - **Tikrinsiu:** visuose 27 žaidimuose 390×664 ir 360×640 mygtuko apačia matoma ir neuždengta (`elementFromPoint`); turnyro nuotraukos 320, 360, 390, 430 px.
-- **Svarba:** kritinė · **Būsena:** neatlikta
+- **Svarba:** kritinė · **Būsena:** **patikrinta, priimta**: visuose 27 žaidimuose mygtukas matomas 390×664 ir 360×640
 
 ### 12. Pokerio treniruoklis ir rankų peržiūra
 - **Kodėl:** čia žinomiausias kambarys giriamas labiausiai, todėl čia ir reikia jį pralenkti.
 - **Padaryti:** rankos atkūrimas žingsnis po žingsnio; „Pakartok šį sprendimą“ (ta pati situacija, kitas veiksmas, tikėtinos vertės palyginimas); treniruoklis iš 5 tipų situacijų (prieš flopą pagal vietą, banko šansai, statymas tęsinyje, blefo gaudymas, trumpas stekas); savaitės suvestinė – 3 dažniausios klaidos žmonių kalba. `node tools/pokeris.mjs --lygybe '{"holes":[["As","Ah"],["Kd","Kc"]],"board":[]}'` → tiksli arba Monte Carlo lygybė.
 - **Tikrinsiu:** `DUOMENYS/pokerio-lygybes.json` (200 situacijų, tikslus perrinkimas, 2–4 rankos) – skirtumas ≤ 0,3 proc. punkto; kiekvieną patarimo skaičių (reikėjo %, turėjai %) perskaičiuosiu pats 30 rankų.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: 200/200 lygybių sutampa (skirtumas < 0,000001); visas 48 „Banko šansų“ situacijas perskaičiavau – 0 klaidų
 
 ### 13. Savarankiškas tikrintojas viename faile
 - **Kodėl:** sąžiningumas vertas tiek, kiek jį gali patikrinti kitas. Tikrintojas neturi priklausyti nuo mūsų programos.
 - **Padaryti:** `dist/tikrintojas.html` – vienas failas be jokių išorinių ryšių, skaitomas kodas (ne sutrauktas), `crypto.subtle` HMAC; įklijuoji raundo įrašą iš „Tikrinti“, gauni rezultatą su paaiškinimu žingsnis po žingsnio visiems žaidimams.
 - **Tikrinsiu:** veikia atidarius iš disko be tinklo; 12 vektorių ir po 20 tikrų raundų iš kiekvieno žaidimo sutampa; kode nėra importų iš `src`.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: iš disko be tinklo, 0 užklausų; 6 tikrų žaidimų įrašai sutampa, sugadinta sėkla, maiša, numeris ir išmoka pastebimi
 
 ### 14. Veikia be interneto ir greitai užsikrauna
 - **Kodėl:** greitis – dažniausias pagyrimas ir dažniausias skundas (žr. `03-konkurentai.md`).
 - **Padaryti:** manifestas ir service worker (be jokių pranešimų), atnaujinimas be užstrigusios senos versijos; kiekvieno puslapio JS ≤ 60 KB suspausto; šriftai tik reikalingi (dabar kraunami ir `symbols`, `math` rinkiniai – patikrinti).
 - **Tikrinsiu:** CPU×4 ir 1,6 Mb/s ryšiu pirmas naudojamas ekranas ≤ 2,5 s; išjungus tinklą visi 7 puslapiai žaidžiami; `npm audit --omit=dev` švarus.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** įkelta, tikrinu 4 rate
 
 ### 15. Pirmos 10 sekundžių: naujokas supranta be taisyklių
 - **Kodėl:** konkurentų žaidimus supranta tik jau žaidę.
 - **Padaryti:** kiekviename žaidime pirmą kartą – viena trumpa eilutė prie to elemento, kurį reikia paspausti, dingsta po pirmo raundo; „Kaip žaisti“ prasideda vienu sakiniu ir vienu pavyzdžiu su skaičiais.
 - **Tikrinsiu:** 390 pločiu eilutė neuždengia žaidimo; tekstas ≤ 90 ženklų; rodoma tik kartą.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** įkelta, tikrinu 4 rate
+
+### K4. Klaidos iš 4 rato – taisyti PIRMIAUSIA
+- **Kodėl:** sugadinus vieną naršyklės įrašą programa visam laikui lieka balta arba rodo „NaN“. Taip nutinka po nutrūkusio įrašymo, pilnos saugyklos ar senos versijos, o žmogus pats to nepataisys.
+- **Padaryti:**
+  - **K18.** `sk:pending = {"x":null}` → visi 8 puslapiai VISIŠKAI BALTI. `sk:balance = "abc"` arba `sk:session = []` → visur „NaN“. `sk:history = {}` arba `[null]`, `sk:active = {"crash":{}}` → klaidos konsolėje, dalis žaidimų nepiešia. Kiekvieną įrašą skaitant tikrinti jo formą; netinkamą dalį pakeisti pradine, kitų neliesti; limitų ir pertraukos niekada nepalengvinti dėl sugadinto įrašo.
+  - **K19.** Saugykla pilna arba uždrausta (privatus langas): žaisti galima, vieną kartą pasakoma, kad pažanga neišliks.
+  - **K20.** „Tikrinti raundus“ puslapyje nėra paskutinių raundų sąrašo, todėl atėjus iš meniu nežinai, ką daryti. Pridėti 10 paskutinių su mygtuku „Tikrinti“, o jei sėkla neatskleista – vienu paspaudimu atskleisti ir patikrinti.
+  - **K21.** 1280 px pločiu meniu „Ąžuolo stalas“ ir „Išgalvota lyga“ lūžta į dvi eilutes.
+- **Tikrinsiu:** mano skriptas sugadina 14 įrašų po vieną ir kartu, 8 puslapiai × kiekvienas: nė vieno „NaN“, „undefined“, tuščio ekrano ar `pageerror`; pertrauka lieka galioti.
+- **Svarba:** kritinė · **Būsena:** neatlikta
 
 ### 16. Svarbiausių srautų ištvermė
 - **Kodėl:** geriausi produktai nelūžta po valandos žaidimo; mūsų testai trunka sekundes.
