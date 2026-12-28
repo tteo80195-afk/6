@@ -1,0 +1,84 @@
+# UZDUOTYS – „Septyni kiemai“
+
+Šį failą rašo tik vadovas (šaka `uzduotys`). Code dirba savo šakoje `claude/…`, šio failo nekeičia, o savo pažangą rašo `EIGA.md` savo šakoje.
+**Code, po kiekvienos užduoties:** `git fetch origin uzduotys && git show origin/uzduotys:UZDUOTYS.md`, imk aukščiausią neatliktą, commit + push po kiekvienos užduoties. Duomenis pasiimk `git checkout origin/uzduotys -- DUOMENYS` (tik skaitymui). Klausimų neužduok, spręsk pats ir sprendimą su priežastimi įrašyk į `EIGA.md`.
+
+## Griežtos ribos (pažeidimas = viskas stabdoma, kol ištaisyta)
+1. Kreditai neturi piniginės vertės. Jokių įnešimų, išėmimų, kriptovaliutų, kreditų pirkimo, dovanų kortelių, prizų, kreditų siuntimo kitam. **Jokių tam paruoštų vietų**: nei tuščių funkcijų, nei `TODO`, nei „netrukus“, nei `currency` lauko, nei mokėjimo bibliotekų.
+2. 18+: vartai prieš bet kurį žaidimą, žymuo „18+ · žaidimo kreditai be piniginės vertės“ matomas visuose 7 puslapiuose.
+3. Savas prekės ženklas. Jokių svetimų vardų (nei kode, nei tekstuose, nei komentaruose), logotipų, nukopijuoto išdėstymo, žaidimų ginklų ar jų apvalkalų, tikrų komandų, lygų, žaidėjų.
+4. Kreditai baigiasi – nemokamai papildoma iki pradinės sumos, be laukimo ir be reklamos. Jokio spaudimo grįžti (serijų, „liko 5 min.“, pranešimų).
+5. Jokių klaidinančių efektų: grąža mažesnė už statymą nešvenčiama kaip laimėjimas; „beveik laimėjai“ nekuriama dirbtinai; tikras RTP visada matomas.
+6. Repozicija vieša: jokių raktų ir asmens duomenų. Niekur nepublikuoti.
+
+## Vadovo sprendimai (su priežastimi)
+- **Vardas „Septyni kiemai“**, puslapiai: 1 „Blyksnis“, 2 „Ąžuolo stalas“, 3 „Skrynios“, 4 „Būgnai“, 5 „Aksomas“, 6 „Išgalvota lyga“, 7 „Dvikova“. Kiekvienas – savo spalvos, tipografija, nuotaika, kad tai būtų 7 skirtingi puslapiai, ne vienas šablonas. Priežastis: užsakovas prašė 7 *skirtingų* puslapių.
+- **Techninis pagrindas:** TypeScript (strict), Vite, 7 atskiri HTML įėjimai + pradžia, statinis `dist/`, veikiantis be interneto. Priklausomybių minimaliai. Priežastis: greitis ir galima atidaryti be serverio.
+- **Variklis atskirai nuo vaizdo:** `src/core/**` – grynos funkcijos be DOM. Žaidimo rezultatas apskaičiuojamas PRIEŠ animaciją, animacija jį tik parodo. Priežastis: galiu tikrinti nepriklausomai.
+- **Kreditai – sveikieji skaičiai**, 1 kreditas = 10 000 vienetų; išmoka `floor(statymas × daugiklis)`. Priežastis: jokių slankaus kablelio nuotėkių. Viena bendra piniginė visiems puslapiams (localStorage, sinchronizuojama tarp skirtukų, statymas nurašomas iškart; perkrovus puslapį raundas arba tęsiamas, arba užbaigiamas pagal tą patį seed'ą – ne atšaukiamas).
+- **Kalba:** lietuvių, taisyklinga, su visomis raidėmis ir linksniais („1 kreditas, 2 kreditai, 10 kreditų“).
+- **Tikri žmonės 7 puslapyje** – vėliau per mažą Node WebSocket serverį; pirma viskas veikia su aiškiai pažymėtais botais. Botas niekada neapsimeta žmogumi, netikrų „online: 12 483“ skaitiklių nėra.
+
+## Privalomi tikrinimo įrankiai (be jų užduotis nelaikoma atlikta)
+- `npm ci && npm run build && npm test` praeina švariai.
+- `node tools/raundas.mjs <žaidimas> '<json: serverSeed, clientSeed, nonce, parametrai>'` → stdout vienas JSON su rezultatu ir daugikliu. Naudoja tą patį `src/core` kodą kaip sąsaja.
+- `node tools/raundas.mjs --partija <žaidimas> '<json>' --nuo 0 --kiek N` → JSON eilutė kiekvienam nonce.
+- `dist/matematika.json` – visos išmokų lentelės ir teoriniai RTP, eksportuoti iš kodo.
+
+---
+
+## Eilė
+
+### 1. Karkasas, sąžiningumo branduolys SG1, piniginė, 18+ vartai
+- **Kodėl:** visi 7 puslapiai stovi ant to; klaida čia sugadina viską.
+- **Padaryti:** projekto karkasas; `src/core/sg1` tiksliai pagal `DUOMENYS/01-saziningumas-SG1.md`; piniginė; 18+ vartai; atsakingo žaidimo juosta (sesijos laikas, grynas rezultatas, priminimas kas 30 min., pertrauka 1 d./7 d./30 d., kurios atšaukti negalima anksčiau); `Tikrinti` langas: statymų istorija, commit, seed keitimas, bet kurio raundo perskaičiavimas; įrankiai iš skyriaus viršuje; `EIGA.md`.
+- **Tikrinsiu:** visi 12 įrašų iš `DUOMENYS/sg1-vektoriai.json` sutampa bitas į bitą; piniginė po 100 000 atsitiktinių statymų = pradžia − statymai + išmokos tiksliai; atidarius bet kurį iš 7 adresų tiesiogiai, be 18+ patvirtinimo žaisti negalima; pertraukos neapeina puslapio perkrovimas.
+- **Svarba:** kritinė · **Būsena:** neatlikta
+
+### 2. „Blyksnis“ I: dice, limbo, mines, crash
+- **Kodėl:** tai dažniausiai žaidžiami greitieji žaidimai; jų pojūtis nulems įspūdį.
+- **Padaryti:** pagal `DUOMENYS/02-greituju-zaidimu-formules.md`. Vienodas statymo skydelis (½, 2×, min, maks., klaviatūra: tarpas = statyti, telefone nykščio zonoje). Crash: kreivė Canvas 60 k/s, automatinis atsiėmimas, rankinis, istorija. Mines: 1–24 minos, atsiėmimas bet kada, po raundo parodomos visos. Automatinis žaidimas: raundų skaičius, sustoti ties laimėjimu/pralaimėjimu – pralaimėjimo riba privaloma.
+- **Tikrinsiu:** tos pačios įvestys = tas pats rezultatas kaip mano Python etalone 10 000 raundų kiekvienam žaidimui; RTP iš partijos per 2 mln. raundų telpa į 3σ; nuo paspaudimo iki rezultato dice/limbo greituoju režimu ≤ 150 ms; 390×844 ekrane statymo mygtukas matomas be slinkimo; dvigubas paspaudimas nenurašo dviejų statymų.
+- **Svarba:** kritinė · **Būsena:** neatlikta
+
+### 3. „Blyksnis“ II: plinko, hi-lo, keno, ratas
+- **Kodėl:** užbaigia pirmą puslapį; plinko ir ratas – animacijų egzaminas.
+- **Padaryti:** lentelės TIK iš `DUOMENYS/lenteles-greitieji.json`. Plinko: kamuoliukas krenta fiziškai įtikinamai, bet tiksliai pagal iš anksto išvestą kelią `u_i`; vienu metu iki 50 kamuoliukų. Ratas stoja tiksliai ant išvesto segmento.
+- **Tikrinsiu:** kamuoliuko duobutė = `plinko_bin` iš vektorių 200 iš 200 metimų; tikrasis lentelės RTP matomas ekrane; 30 kamuoliukų vienu metu telefono dydžiu su 4× CPU lėtinimu – p95 kadro trukmė ≤ 20 ms.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 4. „Aksomas“: blackjack, ruletė, bakara
+- **Kodėl:** taisyklės tikslios ir žinomos, todėl kiekviena klaida bus matoma.
+- **Padaryti:** Blackjack: 6 kaladės, maišoma kiekvienam raundui, dalytojas stovi ties visais 17 (S17), blackjack 3:2, dubliuoti bet kurias 2 kortas ir po skaidymo (DAS), skaidyti iki 4 rankų, tūzus vieną kartą ir po vieną kortą, vėlyvo pasidavimo nėra, dalytojas tikrina blackjack (peek), draudimas 2:1. Mygtukas „Ką daryti?“ su bazine strategija ir paaiškinimu kodėl. Ruletė: vienas nulis, visi vidiniai ir išoriniai statymai, kelių žetonų dėjimas, atšaukti/pakartoti. Bakara: 8 kaladės, standartinė trečios kortos lentelė, bankininkas −5 % komisinis, lygiosios 8:1; lygiosiomis žaidėjo/bankininko statymas grąžinamas.
+- **Tikrinsiu:** ruletės kiekvieno statymo RTP = 36/37 tiksliai; bakara: P(bankininkas) 45,86 %, P(žaidėjas) 44,62 %, P(lygiosios) 9,52 % ±3σ; blackjack su bazine strategija RTP 99,5–99,7 % per 10 mln. rankų ir sutampa su mano C simuliacija; skaidymo ir A+10 po skaidymo (tai 21, ne blackjack) atvejai.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 5. „Ąžuolo stalas“: pokerio variklis ir stalas su botais
+- **Kodėl:** sudėtingiausios taisyklės; be teisingų šoninių bankų puslapis bevertis.
+- **Padaryti:** No-limit Texas Hold'em, 2–9 vietos, botai ≥ 6 skirtingų stilių, pavadinti botais. Šoniniai bankai, grąžinama neatsakyta statymo dalis, nepilnas all-in raise iš naujo neatidaro lažybų jau veikusiems, min. raise = paskutinis pilnas pakėlimas, dviese mygtukas = mažasis blindas ir pirmas veikia prieš flopą, nelyginis žetonas pirmam laimėtojui į kairę nuo mygtuko. Botai nemato svetimų kortų (variklis jiems paduoda tik viešą būseną). `tools/pokeris.mjs`: iš JSON (stekai, kortos, veiksmai) → bankai ir išmokos.
+- **Tikrinsiu:** rankų vertintojas sutampa su mano nepriklausomu per 1 mln. rankų; mano kraštinių atvejų rinkinys `DUOMENYS/pokerio-atvejai.json` (įkelsiu iki 2 rato) praeina 100 %; žetonų suma nekinta per 100 000 botų rankų.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 6. „Skrynios“: dėžės ir dėžių dvikovos
+- **Kodėl:** trečias puslapis; rinkoje dažniausiai slepiami šansai – čia būsim skaidrūs.
+- **Padaryti:** ≥ 12 dėžių su savais, išgalvotais daiktais (gintaras, senoviniai raktai, mechaniniai paukščiai…), savos SVG iliustracijos, ne žaidimų ginklai. Kiekvieno daikto šansas `iš 1 000 000` ir tikėtina vertė matomi PRIEŠ atidarant. RTP 96 %. Juosta sustoja ant išvesto daikto; gretimi daiktai parenkami pagal tikras tikimybes (jokio dirbtinio „beveik“). Dvikovos 2–4 dalyviai, 1–10 raundų, prieš botus, režimai: didžiausia suma, mažiausia suma. Daiktas iškart virsta kreditais, daiktų rinkos ar mainų nėra.
+- **Tikrinsiu:** svoriai sumuojasi į 1 000 000, RTP iš svorių = rodomam; 1 mln. atidarymų χ² p > 0,001; dvikovos suma tiksliai pereina laimėtojui, lygiųjų taisyklė aprašyta.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 7. „Būgnai“: 6 teminiai automatai
+- **Kodėl:** animacijų ir garso kokybė čia matomiausia.
+- **Padaryti:** 6 temos su SKIRTINGA mechanika (ne perdažytos): pvz. 10 linijų; 243 būdai; krentantys simboliai su augančiu daugikliu; grupės 7×7; laikomi simboliai su pakartotiniais sukimais; nemokami sukimai su plintančiu simboliu. Savos SVG iliustracijos. RTP 96,0 % ±0,3, kintamumas parašytas.
+- **Tikrinsiu:** juostos ir išmokos `matematika.json`; perrašysiu C kalba ir palyginsiu RTP per 100 mln. sukimų (skirtumas ≤ 0,15 proc. punkto); grąža < statymo rodoma neutraliai, be fanfarų.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 8. „Išgalvota lyga“: sporto spėjimai
+- **Kodėl:** simuliuotos rungtynės leidžia parodyti tai, ko tikri lažybų puslapiai nerodo – tikrą maržą ir modelį.
+- **Padaryti:** ≥ 3 sporto šakos su išgalvotomis lygomis ir komandomis (sutikrinti, kad pavadinimai nesutampa su tikrais klubais); rungtynės simuliuojamos per 60–120 s su gyva eiga; rinkos 1X2, suma, handikapas, abi įmuša; spėjimų kortelė, kombinuoti spėjimai (tų pačių rungtynių susijusios rinkos nedaugiamos kaip nepriklausomos – draudžiama arba skaičiuojama iš bendro skirstinio); atsiėmimas prieš laiką pagal tikrą tikimybę.
+- **Tikrinsiu:** koeficientas = `0,95/p` iš to paties modelio, kuris simuliuoja; 200 000 rungtynių kalibracija: spėta ir tikra dalis skiriasi ≤ 0,5 proc. punkto kiekvienai rinkai.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 9. „Dvikova“: žaidėjas prieš žaidėją ir turnyrai
+- **Kodėl:** septintas puslapis; vienintelis, kur namai neturi pranašumo.
+- **Padaryti:** ≥ 4 dvikovų žaidimai (pvz. kauliukų dvikova, monetos serija iš 5, kortų karas, minų lenktynės), 0 % namų dalis; turnyrai 4/8/16 su tinkleliu, botai aiškiai pažymėti; paskui Node WebSocket kambariai pagal kodą.
+- **Tikrinsiu:** 1 mln. dvikovų – kiekvieno dalyvio laimėjimas 50 % ±3σ; į turnyrą įėjusi kreditų suma = išėjusiai; du Playwright langai sužaidžia raundą per serverį; vieno dingimas raundo nesustabdo.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
