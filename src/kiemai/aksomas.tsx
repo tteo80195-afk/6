@@ -7,12 +7,14 @@ import { mount } from '../app/shell';
 import { Blackjack } from '../aksomas/BlackjackView';
 import { Roulette } from '../aksomas/RouletteView';
 import { Baccarat } from '../aksomas/BaccaratView';
+import { BjTrainer } from '../aksomas/BjTrainer';
 import '../aksomas/aksomas.css';
 
 const LIST: { id: string; name: Text; C: ComponentType }[] = [
   { id: 'blackjack', name: ['Blackjack', 'Blackjack'], C: Blackjack },
   { id: 'rulete', name: ['Ruletė', 'Roulette'], C: Roulette },
   { id: 'bakara', name: ['Bakara', 'Baccarat'], C: Baccarat },
+  { id: 'treniruoklis', name: ['Treniruoklis', 'Trainer'], C: BjTrainer },
 ];
 function Aksomas({ sub }: { sub: string[] }) {
   const g = LIST.find((x) => x.id === sub[0]) ?? LIST[0];

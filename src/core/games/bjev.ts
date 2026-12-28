@@ -80,7 +80,21 @@ export function solver(cnt: Cnt, up: number, policy: Policy | null) {
     });
     return 2 * one;
   };
-  return { stand, hit, dbl, two, split };
+  /**
+   * Skaidymas pagal lentelę su tikra 4 rankų riba (treniruokliui). Riba bendra visoms rankoms, todėl skaičiuojama eilė:
+   * `more` – kiek dar skaidymų galima, `wait` – kiek rankų dar laukia antros kortos. Poros, kurių lentelė neskaido, pakartotinai neskaidomos.
+   */
+  const splitChart = (v: number): number => {
+    if (v === 1) return split(1, 1);
+    const rec = (more: number, wait: number): number => {
+      if (!wait) return 0;
+      const pv = cnt[v] ? nextP(cnt, up, v) : 0; let e = (1 - pv) * rec(more, wait - 1);
+      e += draw((x) => (x !== v ? two(v + x, x === 1) : more ? rec(more - 1, wait + 1) : two(2 * v, false) + rec(0, wait - 1)));
+      return e;
+    };
+    return rec(STRATEGY.PAIR[v]?.[up === 1 ? 9 : up - 2] === 'P' ? 2 : 0, 2);
+  };
+  return { stand, hit, dbl, two, split, splitChart };
 }
 
 export const fullCount = () => { const c = new Int32Array(11).fill(24); c[0] = 0; c[10] = 96; return c; };
