@@ -1,7 +1,9 @@
+import { lid } from '../app/moments';
+import { reduced } from '../ui/canvas';
 import { Intro } from '../ui/first';
 import { useState } from 'preact/hooks';
 import { L, T, cr, crs, num, pct, signed } from '../app/i18n';
-import { begin, history, resolve, type Played } from '../app/bank';
+import { begin, history, resolve, settings, type Played } from '../app/bank';
 import { sfx } from '../app/audio';
 import { MainBtn, RecTable, RtpStrip, Seg, SimTable, Tabs, useKeys } from '../ui/bits';
 import { TOTAL, skrynia, type Chest } from '../core/games/chests';
@@ -28,7 +30,7 @@ export function Open({ c }: { c: Chest }) {
   const go = () => {
     if (busy || !begin(total, 2500)) return;
     const rs = Array.from({ length: many }, () => resolve(skrynia, { chest: c.id }, c.price, 9000)); let left = many;
-    setBusy(true); setGot(null); sfx.snap(); setSpins(rs.map((r, k) => ({ id: ids++, item: r.o.item, ms: 3600 + k * 450 })));
+    setBusy(true); setGot(null); if (settings.value.fast || reduced()) sfx.snap(); else lid(); setSpins(rs.map((r, k) => ({ id: ids++, item: r.o.item, ms: 3600 + k * 450, wait: 340 })));
     ends.current = () => { if (--left) return; rs.forEach((r) => r.finish()); const net = rs.reduce((s, r) => s + r.net, 0); setGot(rs); setBusy(false); if (net > 0) sfx.win(1 + net / total); else sfx.lose(); };
   };
   const [ends] = useState<{ current: () => void }>({ current: () => {} });

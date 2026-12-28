@@ -1,3 +1,4 @@
+import { reelStop } from '../app/moments';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { L, T, cr, crs, mul, num, pct, plural, signed } from '../app/i18n';
 import { play, settings } from '../app/bank';
@@ -17,7 +18,7 @@ interface Say { kind: 'idle' | 'run' | 'end'; sum: number; note: string; left?: 
 export function SlotView({ slot }: { slot: Slot }) {
   const m = useMemo(() => new Machine(slot), [slot.id]), [busy, setBusy] = useState(false), [say, setSay] = useState<Say>({ kind: 'idle', sum: 0, note: '' }), [res, setRes] = useState<{ o: SlotO; bet: number; payout: number } | null>(null);
   const alive = useRef(true), tumble = slot.reels.length < 2, sk = SKINS[slot.id];
-  useEffect(() => { alive.current = true; m.sound = { stop: () => sfx.tick(1), pop: () => sfx.drop(0.8), grow: () => sfx.whoosh(0.35), comb: () => sfx.chip() }; return () => { alive.current = false; m.skip = true; }; }, [m]);
+  useEffect(() => { alive.current = true; m.sound = { stop: reelStop, pop: () => sfx.drop(0.8), grow: () => sfx.whoosh(0.35), comb: () => sfx.chip() }; return () => { alive.current = false; m.skip = true; }; }, [m]);
   const value = (pay: number, b: number) => Math.floor((b * pay) / ONE);
   const describe = (w: Win, b: number, mult = 1) => { const x = `${w.n} × ${T(slot.syms[w.sym])}`, v = cr(value(w.pay * mult, b)); return (w.line !== undefined ? L(`${w.line + 1} linija: `, `Line ${w.line + 1}: `) : w.ways ? L(`${w.ways} ${plural(w.ways, 'būdas', 'būdai', 'būdų')}: `, `${w.ways} ${w.ways > 1 ? 'ways' : 'way'}: `) : '') + x + ', ' + v; };
 

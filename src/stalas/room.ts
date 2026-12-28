@@ -3,6 +3,8 @@ import { active, balance, inPot, closeRound, drawStream, fromTable, setActive, s
 import { each, persisted, syncAll } from '../app/store';
 import { L, crs } from '../app/i18n';
 import { sfx } from '../app/audio';
+import { buzz, chips as clink, slide, turn } from '../app/moments';
+import { reduced as calm } from '../ui/canvas';
 import { UNIT } from '../core/units';
 import { STREET_CARDS, alive, apply, deal, options, settle, type Hand, type Result } from '../core/poker/engine';
 import { evalCards } from '../core/poker/eval';
@@ -36,6 +38,12 @@ export function dealOf(ref: SeedRef, n: number): PokerDeal { const k = ref.hash 
 export function handOf(l: Live): Hand { const h = deal({ stacks: l.start, button: l.button, sb: l.sb, bb: l.bb }); for (const m of l.moves) apply(h, { seat: m[0], kind: m[1], to: m[2] }); return h; }
 /** Kiek lentos kortų jau matoma, kai visi all-in ir lenta dalijama iki galo. */
 export const boardShown = signal(0);
+/** Kelinta ranka dalijama šiame apsilankyme: 0 – perkrauta ranka, jos kortos nebeskrenda. */
+export const dealNo = signal(0);
+/** Dalinimo tvarka nuo mygtuko, po vieną kortą du ratus. Tie patys laikai naudojami vaizdui ir garsui. */
+export const GAP = 0.085, FLY = 0.3;
+export const dealAt = (button: number, stacks: number[], i: number, round: number) => { const n = stacks.length, order = Array.from({ length: n }, (_, k) => (button + 1 + k) % n).filter((k) => stacks[k] > 0); return (round * order.length + order.indexOf(i)) * GAP; };
+const dealEnd = (stacks: number[]) => 2 * stacks.filter((x) => x > 0).length * GAP + FLY;
 export interface View { hand: Hand; cards: PokerDeal; board: number[]; result: Result | null; shown: number[]; live: boolean }
 const finished = signal<View | null>(null);
 export const view = computed<View | null>(() => {
@@ -58,11 +66,11 @@ export function pump() {
     if (!h.over) {
       if (h.toAct === r.me) return;
       const quick = h.folded[r.me];
-      timer = setTimeout(botMove, quick ? 170 : fast ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0)) as unknown as number;
+      timer = setTimeout(botMove, quick ? 170 : fast ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0) + (dealNo.value && !l.moves.length ? dealEnd(l.start) * 1000 : 0)) as unknown as number;
       return;
     }
     const target = alive(h).length > 1 ? 5 : STREET_CARDS[h.street], from = Math.max(boardShown.value, STREET_CARDS[h.log.length ? h.log[h.log.length - 1].street : 0]);
-    if (from < target) { timer = setTimeout(() => { boardShown.value = from < 3 ? 3 : from + 1; sfx.flip(); pump(); }, fast || h.folded[r.me] ? 320 : 950) as unknown as number; return; }
+    if (from < target) { timer = setTimeout(() => { boardShown.value = from < 3 ? 3 : from + 1; pump(); }, fast || h.folded[r.me] ? 320 : 950) as unknown as number; return; }
     boardShown.value = target; timer = setTimeout(finish, fast || h.folded[r.me] ? 150 : 700) as unknown as number;
     return;
   }
@@ -117,7 +125,7 @@ function finish() {
     if (r.mode === 'cash' && bet > 0) tableRound({ game: 'pokeris', bet, payout: res.win[me], text: pokeris.show({ n: h.n, me }, c), seed: l.ref, p: { n: h.n, me } });
     if (done) closeRound('turnyras', { bet: r.buyin, payout: done.prize, text: [`${done.place}-a vieta iš ${h.n}`, `place ${done.place} of ${h.n}`] });
   });
-  if (net > 0) sfx.win(1 + net / Math.max(1, bet)); else if (net < 0) sfx.lose();
+  if (!settings.value.fast) clink(0.12, Math.min(8, 3 + Math.round(Math.log2(1 + res.win.reduce((a, x) => a + x, 0) / h.bb)))); if (net > 0) sfx.win(1 + net / Math.max(1, bet)); else if (net < 0) sfx.lose();
   pump();
 }
 export function newHand() {
@@ -134,7 +142,10 @@ export function newHand() {
     room.value = { ...r, seats, button, sb, bb }; finished.value = null; boardShown.value = 0; waiting.value = 0;
     setActive('pokeris', { ref: drawStream().ref, start: seats.map((s) => s.stack), button, sb, bb, moves: [] } satisfies Live);
   });
-  sfx.card(); pump();
+  if (settings.value.fast || calm()) { dealNo.value = 0; sfx.card(); } else {
+    dealNo.value++; const st = seats.map((s) => s.stack); st.forEach((x, i) => { if (x) for (const k of [0, 1]) slide(dealAt(button, st, i, k) + FLY * 0.8, i === r.me ? 1 : 0.55); }); turn(dealEnd(st)); buzz(8, dealEnd(st) + 0.17);
+  }
+  pump();
 }
 
 /* ---------- Atsisėsti ir atsistoti ---------- */

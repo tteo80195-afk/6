@@ -75,6 +75,50 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - Kiekviename iš 29 ekranų pirmą kartą virš mygtuko yra viena eilutė iki 60 ženklų. Dingsta po pirmo raundo, antrą kartą nerodoma (testas `naujokui`).
 - „Kaip žaisti“ prasideda vienu sakiniu ir vienu pavyzdžiu. Pavyzdžių skaičius unit testas perskaičiuoja iš tikrų išmokų lentelių. Kur išmoka mažesnė už statymą, taip ir parašyta.
 
+### 16 užduotis: ištvermė
+`node tools/istverme.mjs --min 5`: du „chaoso“ žaidėjai (visi puslapiai, du skirtukai, perkrovimai, keturi dydžiai, kalba) ir po vieną žaidėją kiekviename kieme be perkrovimo. Piniginės lygybė tikrinama iki vieneto kas penkis žingsnius.
+Pirmi paleidimai rado tikrų klaidų, visos pataisytos:
+- iš kito skirtuko gauta reikšmė buvo rašoma atgal ir galėjo užkloti naujesnę (piniginė nesutapo);
+- du skirtukai vienu metu įskaitydavo lygos kuponus ir vienas kito statistiką nutrindavo; dabar įskaito tik matomas skirtukas, o automatinis žaidimas sustoja, kai puslapio nematai;
+- automatas lūždavo gulsčiame telefone (844×390);
+- uždarius skrynią vidury ridenimo atsirasdavo klaida;
+- sugadinta naršyklės saugykla kai kuriuose puslapiuose palikdavo baltą ekraną. Dabar netinkamos reikšmės atmetamos, o jei puslapis vis tiek nepasileidžia, rodomas mygtukas „Atkurti“ (kreditai ir limitai lieka). Patikrinta 192 atvejais;
+- pilna saugykla: žaisti galima, puslapis apie tai įspėja.
+
+Galutinis 5 min. paleidimas dar vyksta.
+
+### 16:15 patikros radiniai
+- „Transition was aborted“: pranešimas sugautas. Kartu paaiškėjo, kad perėjimo animacija dažnai apskritai neįvykdavo, nes stilius ateidavo per vėlai; dabar įvyksta.
+- Kupono „×“ – 44×44 px.
+- Pirmas vaizdas (1,6 Mb/s, 150 ms delsa, procesorius ×4 lėtesnis): 0,26–0,30 s, buvo 0,8–1,2 s (mano matavimas; tavo 2,1 s matuota kitaip). Didžiausias elementas – iki 1,5 s, naudotis galima po 1,5–2,0 s.
+
+### Jutimas: vienas momentas kiekvienam kiemui
+Viršuje – prieš, apačioje – po. Kadrai iš tikros naršyklės, 390 px.
+
+| Kiemas | Kas pasikeitė |
+|---|---|
+| Blyksnis | Siūlas dreba ir dūzgia tuo aukščiau, kuo labiau įtemptas. Tai priklauso tik nuo aukščio, todėl trūkimo neišduoda. Trūkęs susiraito ir nukrenta, o aitvaras ramiai nusklendžia |
+| Ąžuolo stalas | Kortos dalijamos po vieną nuo mygtuko, slysta ir atsigula su garsu; tavosios atverčiamos išdalijus visas. Žetonai nukeliauja laimėtojui |
+| Skrynios | Skrynia pritūpia, spragteli skląstis, dangtis girgžda ir atsiremia. Šviesa visada vienoda, radinio neišduoda |
+| Būgnai | Būgnas atvažiuoja greitai ir atsitrenkia į fiksatorių. Visi penki sustoja ir skamba vienodai, paskutinis nepristabdomas |
+| Aksomas | Telefone ratas sukimo metu priartėja. Ritimosi garsas žemėja kartu su rutuliuku, tada penki vis tylesni stuktelėjimai |
+| Išgalvota lyga | Smūgis, kamuolys tinkle, tik tada užrašas ir minios garsas. Vienodai abiem komandoms, nesvarbu, už ką spėta |
+| Dvikova | Moneta pakyla, krenta su svoriu ir du kartus atšoka. Taškas užsidega tik jai nukritus |
+
+![Aitvaras](eiga/jutimas-aitvaras.webp)
+![Kortos](eiga/jutimas-kortos.webp)
+![Skrynia](eiga/jutimas-skrynia.webp)
+![Būgnai](eiga/jutimas-bugnai.webp)
+![Ruletė](eiga/jutimas-rulete.webp)
+![Įvartis](eiga/jutimas-ivartis.webp)
+![Moneta](eiga/jutimas-moneta.webp)
+
+- Garsas ir vaizdas: testas `jutimas` matuoja Web Audio ir animacijų laiką, riba 50 ms. Tikro telefono garsiakalbio delsos (ypač „Bluetooth“) taip išmatuoti negalima.
+- Vibracija: smūgių metu, vienoda laimint ir pralaimint, išjungiama profilyje. iPhone „Safari“ vibracijos puslapiams neleidžia.
+- Garsų ausimis neklausiau – to čia padaryti negaliu, tikrinau tik laiką, aukštį ir garsumą skaičiais.
+
+Kadrų dažnis lėtame telefone dar matuojamas.
+
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - Kambariai veikia tik paleidus serverį (`npm run kambariai`); be jo puslapis tai aiškiai parašo. Serveris niekur neskelbiamas, internete nebandytas.

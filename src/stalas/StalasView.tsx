@@ -1,5 +1,6 @@
+import { settings } from '../app/bank';
 import { First, Intro } from '../ui/first';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useRef, useEffect, useMemo, useState } from 'preact/hooks';
 import { L, T, cr, crs, num, plural, signed } from '../app/i18n';
 import { balance } from '../app/bank';
 import { sfx } from '../app/audio';
@@ -13,7 +14,8 @@ import { Felt, Mark, botName } from './Felt';
 import { Trainer } from './Trainer';
 import { Week, syncWeek } from './Week';
 import { HandLine, Replay, verdictOf } from './Review';
-import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitSng, table, topUp, view, waiting } from './room';
+import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitSng, table, topUp, view, waiting, FLY, GAP, dealAt, dealNo } from './room';
+import { turn } from '../app/moments';
 
 const useUp = () => { const [up, set] = useState(innerWidth < 860); useEffect(() => { const f = () => set(innerWidth < 860); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return up; };
 
@@ -56,7 +58,8 @@ function Play() {
   const odds = useMemo(() => { if (!table.value.odds || !h || !my || !inHand || h.over) return null; const s = viesa(h, v!.board, r.seen), o = h.folded.flatMap((f, j) => (f || j === me ? [] : [j])); return equity(my, v!.board, o.map((j) => rangeOf(s, j)), 3000, new FairStream('sansai', 'x', h.log.length)); }, [table.value.odds, h?.log.length, h?.street, v?.live, r.hands]);
   const best = v?.result && v.shown.length ? (() => { const w = v.result!.win.findIndex((x, i) => x > 0 && v.shown.includes(i)); return w < 0 ? [] : bestFive([...v.cards.holes[w], ...v.board]); })() : [];
   const winners = v?.result ? v.result.win.flatMap((x, i) => (x > 0 ? [i] : [])) : [];
-  const lev = levelOf(r.hands);
+  const lev = levelOf(r.hands), shownCards = v?.board.length ?? 0, before = useRef(shownCards);
+  useEffect(() => { const from = before.current; before.current = shownCards; if (shownCards > from) for (let k = from; k < shownCards; k++) turn(k < 3 && !settings.value.fast ? k * 0.11 : 0); }, [shownCards]);
   useEffect(() => { if (up) document.querySelector('.play')?.scrollIntoView({ block: 'start' }); }, []);
   return (
     <section class="play">
@@ -66,7 +69,7 @@ function Play() {
         <button class="btn slim" onClick={leave}>{leaving.value ? L('Lieku', 'Stay') : v?.live && !up ? L('Atsistoti po rankos', 'Leave after hand') : L('Atsistoti', 'Leave')}</button>
       </div>
       <div class="stage oak">
-        <Felt hand={h} me={me} bots={bots} stacks={h ? h.stacks : r.seats.map((s) => s.stack)} board={v?.board ?? []} pot={pot} fmt={fmt} up={up} best={best} win={v?.result?.win} places={r.seats.map((s) => s.place)}
+        <Felt deal={h && !settings.value.fast ? dealNo.value : 0} at={(i, k) => dealAt(h!.button, h!.start, i, k)} flip={h ? 2 * h.start.filter((x) => x > 0).length * GAP + FLY : 0} hand={h} me={me} bots={bots} stacks={h ? h.stacks : r.seats.map((s) => s.stack)} board={v?.board ?? []} pot={pot} fmt={fmt} up={up} best={best} win={v?.result?.win} places={r.seats.map((s) => s.place)}
           cards={(i) => (!v || !h || !h.start[i] ? undefined : i === me ? (h.folded[me] && !v.result ? undefined : v.cards.holes[me]) : v.shown.includes(i) ? v.cards.holes[i] : h.folded[i] || v.result ? undefined : null)}>
           <div class="say" aria-live="polite">{v?.result ? L('Laimi ', '') + winners.map((w) => (w === me ? L('tu', 'You') : botName(bots, w))).join(L(' ir ', ' and ')) + L('', winners.length > 1 || winners[0] === me ? ' win' : ' wins') + (v.shown.length && winners.length === 1 ? ': ' + T(CATS[evalCards([...v.cards.holes[winners[0]], ...v.board]) >> 20]) : '') : cat ? T(cat) : ''}</div>
         </Felt>

@@ -63,7 +63,7 @@ function Events({ m }: { m: Match }) {
 function Centre({ m }: { m: Match }) {
   const st = stepOf(m), d = dist(m, st), s = score(m, st), A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], ms = markets(info(m).p).map((k) => ({ ...k, q: k.picks.map(([id]) => prob(m.s, d, [id])) })), left = ms.filter((k) => k.q.some((v) => v > 0 && v < 1)), settled = ms.length - left.length;
   return <div class="centre">
-    <header class="board" style={`--a:${A.col};--b:${B.col}`}><div class="sideA"><Crest t={A} /><h1><small>{m.s === 't' ? '\u00a0' : A.place}</small>{A.name}</h1></div><div class="sc"><strong>{s.a || '–'}<i>:</i>{s.b || '–'}</strong><span class={s.live ? 'live' : ''}>{s.when}</span></div><div class="sideB"><h1><small>{m.s === 't' ? '\u00a0' : B.place}</small>{B.name}</h1><Crest t={B} /></div>{s.sub && <p>{s.sub}</p>}</header>
+    <header class="board" style={`--a:${A.col};--b:${B.col}`}><div class="sideA"><Crest t={A} /><h1><small>{m.s === 't' ? '\u00a0' : A.place}</small>{A.name}</h1></div><div class="sc"><strong key={s.a + s.b}>{s.a || '–'}<i>:</i>{s.b || '–'}</strong><span class={s.live ? 'live' : ''}>{s.when}</span></div><div class="sideB"><h1><small>{m.s === 't' ? '\u00a0' : B.place}</small>{B.name}</h1><Crest t={B} /></div>{s.sub && <p>{s.sub}</p>}</header>
     <div class={'pitch ' + m.s}><Field key={m.hash} m={m} /></div>
     <Curve m={m} /><Events m={m} />
     {openFor(m) && <First gone={cart.value.length > 0} />}

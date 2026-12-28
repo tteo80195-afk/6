@@ -56,6 +56,7 @@ export function ChestArt({ g, p, body, open }: { g: string; p: string; body: [st
       <g class="inner"><path d="M22 58h116v14H22z" fill="#1a0f0a" /><path d="M30 60h100l-8 10H38z" fill={m} opacity="0.55" /></g>
       <path d="M16 62h128v52a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill={a} /><path d="M16 79h128v3H16zM16 98h128v3H16z" fill={b} /><path d="M16 62h128v6H16z" fill={b} opacity="0.6" />
       <path d="M30 62h12v56H30zM118 62h12v56h-12z" fill={m} /><path d="M33 72a3 3 0 1 0 6 0 3 3 0 1 0-6 0zM33 108a3 3 0 1 0 6 0 3 3 0 1 0-6 0zM121 72a3 3 0 1 0 6 0 3 3 0 1 0-6 0zM121 108a3 3 0 1 0 6 0 3 3 0 1 0-6 0z" fill={b} />
+      <path class="glow" d="M32 62 4 4h152l-28 58z" fill="url(#sviesa)" /><defs><linearGradient id="sviesa" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.85" /><stop offset="1" stop-color="#ffe9a8" stop-opacity="0" /></linearGradient></defs>
       <g class="lid"><path d="M14 62V46C14 24 32 12 52 12h56c20 0 38 12 38 34v16z" fill={a} /><path d="M14 47h132v3H14z" fill={b} /><path d="M20 30h120l-3-4H23z" fill={b} /><path d="M30 62V19q6-4 12-6v49zM118 62V13q6 2 12 6v43z" fill={m} /><path d="M14 56h132v6H14z" fill={m} /><path d="M52 15h56v3H52z" fill="#fff" opacity="0.25" /></g>
       <path class="lock" d="M66 54h28v24q0 10-14 14-14-4-14-14z" fill={m} /><g class="lock" transform="translate(68.500 56) scale(0.48)">{GLYPH[g].map(([d, i], k) => (d.includes('z') ? <path key={k} d={d} fill={c[i]} /> : <path key={k} d={d} stroke={c[i]} stroke-width="1.6" fill="none" />))}</g>
     </svg>

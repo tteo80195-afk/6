@@ -1,4 +1,5 @@
-import { useRef, useState } from 'preact/hooks';
+import { knock, pocket, roll, type Drone } from '../app/moments';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, cr, crs, num, pct, signed } from '../app/i18n';
 import { history, play, settings } from '../app/bank';
 import { sfx } from '../app/audio';
@@ -12,7 +13,9 @@ const GAP = 5000, TAU = Math.PI * 2, STEP = TAU / 37;
 const COL = { z: '#1f7a4d', r: '#c22f35', j: '#17090c' };
 
 /* ---------- Ratas ---------- */
-const spin = { from: 0, to: 0, ball: 0, turns: 0, t0: -1, dur: 4.2, landed: null as number | null };
+const spin = { from: 0, to: 0, ball: 0, turns: 0, t0: -1, dur: 4.2, landed: null as number | null, hit: 0, sound: null as Drone | null };
+/** Rutuliukas palieka ratlankį ir atsitrenkia šiais ėjimo momentais; tarp smūgių šokteli vis žemiau. */
+const DROP = 0.66, HITS = [0.745, 0.83, 0.895, 0.94, 0.972, 1], HOP = [0, 0.085, 0.06, 0.036, 0.018, 0.007];
 /** Kampas, kuriame rate stovi skaičius (nuo rato nulio). */
 const at = (n: number) => WHEEL_ORDER.indexOf(n) * STEP;
 const angleNow = (t: number) => { const k = clamp((t - spin.t0) / (spin.dur + 0.6)), e = 1 - (1 - k) ** 2; return spin.from + (spin.to - spin.from) * e; };
@@ -44,8 +47,12 @@ function drawWheel({ c, w, h, t }: Frame) {
   // Rutuliukas: sukasi priešinga kryptimi, nusileidžia ir lieka savo laukelyje
   if (spin.landed !== null) {
     const k = spin.t0 < 0 ? 1 : clamp((t - spin.t0) / spin.dur), home = rot + at(spin.landed), slow = 1 - (1 - k) ** 2.2;
-    const a = home - Math.PI / 2 - spin.turns * TAU * (1 - slow), fall = clamp((k - 0.62) / 0.38), hop = k < 1 && fall > 0 ? Math.abs(Math.sin(fall * Math.PI * 3)) * (1 - fall) * R * 0.07 : 0;
-    const r = R * 0.88 + (R * 0.59 - R * 0.88) * (1 - (1 - fall) ** 3) + hop;
+    const a = home - Math.PI / 2 - spin.turns * TAU * (1 - slow), j = HITS.findIndex((x) => k < x), a0 = j > 0 ? HITS[j - 1] : DROP, hp = j < 0 ? 0 : clamp((k - a0) / (HITS[j] - a0)), hop = j > 0 ? 4 * hp * (1 - hp) * HOP[j] * R : 0;
+    const base = k < DROP ? 0.88 : j === 0 ? 0.88 - 0.17 * hp * hp : j < 0 ? 0.59 : 0.71 - 0.12 * clamp((k - HITS[0]) / (HITS[2] - HITS[0])), r = R * base + hop;
+    if (spin.t0 >= 0) { // garsas seka tą patį kadrą: ritimasis lėtėja kartu su rutuliuku, smūgis – kai jis paliečia ratą
+      if (k < DROP) { spin.sound ??= roll(); spin.sound?.set((1 - k) ** 1.2); } else if (spin.sound) { spin.sound.stop(); spin.sound = null; }
+      while (spin.hit < HITS.length && k >= HITS[spin.hit]) { if (spin.hit === HITS.length - 1) pocket(); else knock(1 - spin.hit / 5); spin.hit++; }
+    }
     c.fillStyle = 'rgba(0,0,0,0.4)'; c.beginPath(); c.arc(Math.cos(a) * r + 2, Math.sin(a) * r + 3, R * 0.036, 0, TAU); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, R * 0.036, 0, TAU); c.fill();
   }
@@ -116,6 +123,7 @@ export function Roulette() {
   const [res, setRes] = useState<{ n: number; net: number } | null>(null);
   const [pick, setPick] = useState('n17');
   const wake = useRef<(() => void) | null>(null);
+  useEffect(() => () => { spin.sound?.stop(); spin.sound = null; }, []);
   const bets = book.bets.value, total = sumBets(bets), up = innerWidth < 860;
   const go = async () => {
     const b = Object.fromEntries(Object.entries(book.bets.value).filter((x) => x[1] > 0)), all = sumBets(b);
@@ -124,9 +132,9 @@ export function Roulette() {
     if (up) document.querySelector('.rl')?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     setBusy(true); setRes(null); book.last.value = b; sfx.bet();
     const quick = settings.value.fast || reduced(), t = performance.now() / 1000;
-    Object.assign(spin, { landed: r.o.number, from: spin.to % TAU, to: (spin.to % TAU) + TAU * (quick ? 0.4 : 1.1), turns: quick ? 2 : 7, dur: quick ? 1 : 3.6, t0: reduced() ? -1 : t });
+    Object.assign(spin, { landed: r.o.number, from: spin.to % TAU, to: (spin.to % TAU) + TAU * (quick ? 0.4 : 1.1), turns: quick ? 2 : 7, dur: quick ? 1 : 4, hit: 0, t0: reduced() ? -1 : t });
     wake.current?.();
-    if (!reduced()) { if (!quick) sfx.whoosh(2.4); await sleep(spin.dur * 1000 * 0.65); for (let i = 0; i < 3; i++) { sfx.tick(i); await sleep(spin.dur * 90); } await sleep(spin.dur * 80); }
+    if (!reduced()) { await sleep(spin.dur * 1000 + 160); }
     r.finish(); setRes({ n: r.o.number, net: r.net }); setBusy(false);
     if (r.net > 0) sfx.win(r.mult); else sfx.lose();
   };
@@ -135,7 +143,7 @@ export function Roulette() {
   const name = (n: number) => (n === 0 ? L('nulis', 'zero') : isRed(n) ? L('raudona', 'red') : L('juoda', 'black'));
   return (
     <>
-      <div class="stage velvet rl">
+      <div class={'stage velvet rl' + (busy ? ' busy' : '')}>
         <div class="rl-wheel">
           <Canvas draw={drawWheel} wake={wake} label={L('Ruletės ratas', 'Roulette wheel')} />
         </div>

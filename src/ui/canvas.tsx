@@ -29,8 +29,8 @@ export function Canvas(props: { draw: (f: Frame) => boolean | void; wake?: { cur
     const wake = () => { if (!raf && !dead) raf = requestAnimationFrame(run); };
     kick.current = wake;
     if (props.wake) props.wake.current = wake;
-    const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect();
+    const ro = new ResizeObserver(([entry]) => {
+      const r = entry.contentRect; // be transformacijų: priartinta drobė lieka ryški
       w = r.width; h = r.height;
       const dpr = Math.min(devicePixelRatio || 1, 2);
       el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);

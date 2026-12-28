@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
 import { L, T } from '../app/i18n';
 import { Card } from '../ui/cards';
 import { styleOf } from '../core/poker/bots';
@@ -28,14 +29,16 @@ export interface FeltProps {
   hand: Hand | null; me: number; bots: (string | null)[]; stacks: number[]; board: number[]; fmt: (x: number) => string;
   /** Matomos kortos: null – užverstos, undefined – jokių. */
   cards: (i: number) => number[] | null | undefined; best?: number[]; win?: number[]; eq?: (number | null)[]; places?: (number | undefined)[]; up: boolean; children?: ComponentChildren; pot: number; small?: boolean;
+  /** Dalijamos rankos numeris (0 – kortos jau guli) ir kada kuri korta išskrenda, sekundėmis. */ deal?: number; at?: (i: number, round: number) => number; flip?: number;
 }
 export function Felt(p: FeltProps) {
-  const n = p.bots.length, pos = (p.up ? UP : POS)[n], h = p.hand, lit = new Set(p.best ?? []), over = !h || h.over;
+  const n = p.bots.length, pos = (p.up ? UP : POS)[n], h = p.hand, lit = new Set(p.best ?? []), over = !h || h.over, box = useRef<HTMLDivElement>(null), W = box.current?.clientWidth ?? (p.up ? 360 : 900), H = box.current?.clientHeight ?? 440;
+  const off = (x: number, y: number) => `--dx:${Math.round((W * (50 - x)) / 100)}px;--dy:${Math.round((H * (44 - y)) / 100)}px`;
   return (
-    <div class={'felt' + (p.up ? ' up' : '') + (n > 6 ? ' full' : '') + (p.small ? ' small' : '')}>
+    <div ref={box} class={'felt' + (p.deal ? ' alive' : '') + (p.up ? ' up' : '') + (n > 6 ? ' full' : '') + (p.small ? ' small' : '')}>
       <div class="oval" />
       <div class="mid">
-        <div class="board">{[0, 1, 2, 3, 4].map((k) => (p.board[k] === undefined ? <span key={k} class="slot" /> : <Card key={k + '-' + p.board[k]} c={p.board[k]} w={0} dim={lit.size > 0 && !lit.has(p.board[k])} />))}</div>
+        <div class="board">{[0, 1, 2, 3, 4].map((k) => (p.board[k] === undefined ? <span key={k} class="slot" /> : <Card key={k + '-' + p.board[k]} c={p.board[k]} w={0} style={k < 3 ? `--at:${k * 0.11}s` : ''} dim={lit.size > 0 && !lit.has(p.board[k])} />))}</div>
         <div class="pot">{p.pot > 0 && <>{L('Bankas', 'Pot')} <b>{p.fmt(p.pot)}</b></>}</div>
         {p.children}
       </div>
@@ -47,7 +50,7 @@ export function Felt(p: FeltProps) {
         return (
           <div key={i}>
             <div class={'seat' + (turn ? ' turn' : '') + (folded ? ' gone' : '') + (won ? ' won' : '') + (i === p.me ? ' me' : '')} style={`left:${x}%;top:${y}%`}>
-              <div class="hole">{c === null ? <><Card c={null} w={0} /><Card c={null} w={0} /></> : c ? c.map((k) => <Card key={k} c={k} w={0} dim={lit.size > 0 && !lit.has(k) && !!won} />) : null}</div>
+              <div key={p.deal} class={'hole' + (p.deal && p.at ? (i === p.me ? ' fly mine' : c ? ' show' : ' fly') : '')} style={p.deal && p.at ? `${off(x, y)};--a0:${p.at(i, 0)}s;--a1:${p.at(i, 1)}s;--flip:${p.flip}s` : undefined}>{c === null ? <><Card c={null} w={0} /><Card c={null} w={0} /></> : c ? c.map((k) => <Card key={k} c={k} w={0} dim={lit.size > 0 && !lit.has(k) && !!won} />) : null}</div>
               <div class="plate">
                 <span class="who">{b && <Mark id={b} />}{botName(p.bots, i)}{b && <small>{L('botas', 'bot')}</small>}</span>
                 <span class="stk">{p.places?.[i] ? L(`${p.places[i]}-a vieta`, `place ${p.places[i]}`) : out ? '–' : p.fmt(p.stacks[i])}{p.eq?.[i] != null && <em>{Math.round(p.eq[i]! * 100)} %</em>}</span>
@@ -55,6 +58,7 @@ export function Felt(p: FeltProps) {
               </div>
               {h && h.button === i && <i class="dealer" title={L('mygtukas', 'button')}>D</i>}
             </div>
+            {won > 0 && !!p.deal && <div class="sweep" aria-hidden="true" style={`left:${x}%;top:${y}%;${off(x, y)}`}><i /><i /><i /><i /></div>}
             {bet > 0 && <div class="stake" style={`left:${bx}%;top:${by}%`}><i />{p.fmt(bet)}</div>}
           </div>
         );

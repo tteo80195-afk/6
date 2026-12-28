@@ -3,7 +3,7 @@ import { clamp, easeOut, lerp, rr, type Frame } from '../ui/canvas';
 import { ART } from './art';
 import { SKINS } from './scenes';
 
-interface Reel { reel: number[]; a: number; d: number; t0: number; ms: number }
+interface Reel { reel: number[]; a: number; d: number; t0: number; ms: number; hit?: boolean }
 interface Bit { x: number; y: number; vx: number; vy: number; c: string; t0: number; r: number }
 const evenodd = (id: string, s: number) => id === 'gintaras' && s === 3;
 
@@ -35,8 +35,8 @@ export class Machine {
         for (let k = 0; k < s.rows; k++) target[c * s.rows + k] = st.grid[c * s.rows + k];
       });
       const stops = cols.map((_, i) => (st.kind === 'free' ? 520 : 680) + i * (st.kind === 'free' ? 110 : 165)); let at = 0;
-      for (const [i, c] of cols.entries()) { await this.wait(stops[i] - at); at = stops[i]; if (!this.skip) this.sound?.stop(); void c; }
-      this.grid = target; if (st.values) this.values = st.values; await this.wait(90); this.spins.fill(null);
+      for (const [i, c] of cols.entries()) { await this.wait(stops[i] - at); at = stops[i]; void c; }
+      this.grid = target; if (st.values) this.values = st.values; await this.wait(230); this.spins.fill(null);
       const grow = (st.grown ?? []).filter((c) => !keep.includes(c));
       if (grow.length && s.id === 'gintaras') { grow.forEach((c) => this.grown.set(c, { sym: 6, t0: this.now() })); if (!this.skip) this.sound?.grow(); await this.wait(430); }
     } else if (st.kind === 'hold') {
@@ -105,9 +105,11 @@ export class Machine {
     for (let k = 0; k < s.cols; k++) {
       const cx = x0 + (k + 0.5) * S, sp = this.spins[k];
       if (sp) {
-        busy = true; const p = clamp((t - sp.t0) / sp.ms), e = p < 0.12 ? (p * p) / 0.0144 * 0.06 : 0.06 + 0.94 * (1 - (1 - (p - 0.12) / 0.88) ** 2.1), v = p < 0.12 ? p * 8.3 : 2.24 * (1 - (p - 0.12) / 0.88) ** 1.1;
-        const speed = (v * sp.d) / (sp.ms / 1000), over = p >= 1 ? 0.07 * Math.sin(clamp((t - sp.t0 - sp.ms) / 110) * Math.PI) : 0, pos = sp.a + sp.d * (1 - e) - over, i0 = Math.floor(pos), L = sp.reel.length;
-        for (let r = -1; r <= s.rows; r++) put(sp.reel[(((i0 + r) % L) + L) % L], cx, y0 + (r - (pos - i0) + 0.5) * S, 1, speed > 17); continue;
+        busy = true; const p = clamp((t - sp.t0) / sp.ms), w = (p - 0.12) / 0.88, e = p < 0.12 ? (p * p) / 0.0144 * 0.06 : 0.06 + 0.94 * (0.6 * w + 0.4 * (1 - (1 - w) ** 2)), v = p < 0.12 ? p * 8.3 : 1.068 * (0.6 + 0.8 * (1 - w));
+        // Būgnas atvažiuoja greitai ir atsitrenkia į fiksatorių: garsas paleidžiamas tame pačiame kadre
+        if (p >= 1 && !sp.hit) { sp.hit = true; if (!this.skip) this.sound?.stop(); }
+        const speed = (v * sp.d) / (sp.ms / 1000), q = (t - sp.t0 - sp.ms) / 1000, over = p >= 1 && q < 0.4 ? 0.2 * Math.exp(-q * 13) * Math.sin(q * 30) : 0, pos = sp.a + sp.d * (1 - e) - over, i0 = Math.floor(pos), L = sp.reel.length;
+        for (let r = -1; r <= s.rows; r++) put(sp.reel[(((i0 + r) % L) + L) % L], cx, y0 + (r - (pos - i0) + 0.5) * S, 1, p < 1 && speed > 20); continue;
       }
       const g = this.grown.get(k); const gp = g ? clamp((t - g.t0) / (380 * this.fast)) : 0;
       for (let r = 0; r < s.rows; r++) {

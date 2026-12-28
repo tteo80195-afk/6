@@ -27,3 +27,6 @@
   .slip { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--nav); top: auto; border-radius: 12px 12px 0 0; max-height: 72svh; box-shadow: 0 -6px 24px rgb(0 0 0 / 0.28); } .slip:not(.up) .slip-in { display: none; } .slip h2:first-child { display: none; } .grab { width: 100%; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 16px; background: var(--strip); color: var(--onstrip); font: 700 20px/1 var(--display); position: sticky; top: 0; z-index: 2; } .grab b { font-weight: 900; font-size: 23px; } main { padding-bottom: 130px; } .cal { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) { .markets .n3 { gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .markets .n3 .odd { padding: 6px 7px 10px; gap: 0 3px; grid-template-columns: minmax(0, 1fr) auto; } .markets .n3 .odd span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; } .markets .n3 .odd b { font-size: 21px; } }
+
+.board .sc strong { animation: scored 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) 0.3s backwards; } @keyframes scored { from { scale: 1; } 35% { scale: 1.22; } }
+@media (prefers-reduced-motion: reduce) { .board .sc strong { animation: none; } }

@@ -1,3 +1,4 @@
+import { coin } from '../app/moments';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { L, T, cr, signed } from '../app/i18n';
@@ -10,7 +11,7 @@ import { BOMBS, DUEL_DEFS, ROUTE, TILES, power, type CardsO, type CoinO, type Di
 import { BotTag, Die, Locks, Moon, Say, Sign, Sun, nameOf } from './parts';
 import { last, note, playDuel, someBots } from './state';
 
-const STEP: Record<DuelId, number> = { moneta: 760, kauliukai: 800, kortos: 620, minos: 330 };
+const STEP: Record<DuelId, number> = { moneta: 1050, kauliukai: 800, kortos: 620, minos: 330 };
 /** Kiek animacijos žingsnių turi jau žinoma baigtis. */
 export const stepsOf = (g: DuelId, o: DuelO) => (g === 'moneta' ? (o as CoinO).flips.length : g === 'kauliukai' ? (o as DiceO).rolls.length * 2 : g === 'kortos' ? (o as CardsO).pairs.length * 2 : Math.max(...o.score) + 1);
 export interface Run { o: DuelO; k: number; over: boolean; nr: number }
@@ -29,13 +30,13 @@ export function Ring({ g, run, foe, route, pick, left, right, bot = true, foeNam
 }
 function CoinMid({ run }: { run: Run | null }) {
   const o = run?.o as CoinO | undefined, k = run?.k ?? 0, f = o && k > 0 ? o.flips[k - 1] : 0;
-  return <div class="coinbox"><div key={(run?.nr ?? 0) + '/' + k} class={'coin' + (k ? ' go' : '')} style={`--end:${1440 + f * 180}deg`} role="img" aria-label={f ? L('mėnulis', 'moon') : L('saulė', 'sun')}><i class="f"><Sun /></i><i class="r"><Moon /></i></div></div>;
+  return <div class={'coinbox' + (k ? ' go' : '')} key={(run?.nr ?? 0) + '/' + k}><b class="shade" /><div class="coin" style={`--end:${1440 + f * 180}deg`} role="img" aria-label={f ? L('mėnulis', 'moon') : L('saulė', 'sun')}><i class="f"><Sun /></i><i class="r"><Moon /></i></div></div>;
 }
 function Side({ g, run, j, route, pick }: { g: DuelId; run: Run | null; j: 0 | 1; route?: number[]; pick?: (t: number) => void }) {
   const k = run?.k ?? 0;
   if (g === 'moneta') {
-    const o = run?.o as CoinO | undefined, sc = o ? o.flips.slice(0, run!.over ? undefined : Math.max(0, k - 1)).filter((f) => f === j).length : 0;
-    return <div class="pips" role="img" aria-label={`${sc} / 3`}>{[0, 1, 2].map((i) => <i key={i} class={i < sc ? 'on' : ''}>{j ? <Moon /> : <Sun />}</i>)}</div>;
+    const o = run?.o as CoinO | undefined, sc = o ? o.flips.slice(0, run!.over ? undefined : k).filter((f) => f === j).length : 0, fresh = o && !run!.over && !(settings.value.fast || reduced()) && o.flips[k - 1] === j ? sc - 1 : -1;
+    return <div class="pips" role="img" aria-label={`${sc} / 3`}>{[0, 1, 2].map((i) => <i key={i} class={i < sc ? (i === fresh ? 'on new' : 'on') : ''}>{j ? <Moon /> : <Sun />}</i>)}</div>;
   }
   if (g === 'kauliukai') {
     const o = run?.o as DiceO | undefined, i = Math.max(0, Math.ceil(k / 2) - 1), r = o && k ? o.rolls[i] : null, roll = !!r && k % 2 === 1, v = r ? [r[j * 2], r[j * 2 + 1]] : j ? [3, 4] : [4, 3];
@@ -61,7 +62,7 @@ export function lineOf(g: DuelId, r: Run, foe: string): string {
   if (g === 'kortos' && k % 2 === 0 && k > 0 && i < (o as CardsO).pairs.length - 1) { const x = (o as CardsO).pairs[i]; return power(x[0]) === power(x[1]) ? L('Lygios kortos, traukiama kita pora.', 'Equal cards, the next pair is drawn.') : ''; }
   return '';
 }
-const sound = (g: DuelId, r: Run) => { if (g === 'moneta') sfx.flip(); else if (g === 'kauliukai') (r.k % 2 ? sfx.whoosh(0.3) : sfx.chip()); else if (g === 'kortos') sfx.card(); else (r.k > Math.min(...r.o.score) ? sfx.snap() : sfx.step(r.k)); };
+const sound = (g: DuelId, r: Run) => { if (g === 'moneta') (settings.value.fast || reduced() ? sfx.flip : coin)(); else if (g === 'kauliukai') (r.k % 2 ? sfx.whoosh(0.3) : sfx.chip()); else if (g === 'kortos') sfx.card(); else (r.k > Math.min(...r.o.score) ? sfx.snap() : sfx.step(r.k)); };
 /** Parodo jau nulemtą baigtį žingsnis po žingsnio. */
 export async function reveal(g: DuelId, o: DuelO, nr: number, set: (r: Run) => void, quick: boolean) {
   const n = stepsOf(g, o), ms = quick ? 140 : STEP[g];

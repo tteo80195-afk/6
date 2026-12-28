@@ -33,6 +33,7 @@ export default function Profile() {
           <div class="field"><span class="lab">{L('Kalba', 'Language')}</span><Seg value={lang.value} onChange={(v) => (lang.value = v)} options={[['lt', 'Lietuvių'], ['en', 'English']]} /></div>
           <div class="field"><span class="lab">{L('Tema', 'Theme')}</span><Seg value={settings.value.theme} onChange={(v) => (settings.value = { ...settings.value, theme: v })} options={[['day', L('Diena', 'Day')], ['night', L('Naktis', 'Night')]]} /></div>
           <Switch on={settings.value.sound} set={(v) => (settings.value = { ...settings.value, sound: v })}>{L('Garsai', 'Sounds')}</Switch>
+          {!!navigator.vibrate && <Switch on={settings.value.vibro} set={(v) => (settings.value = { ...settings.value, vibro: v })}>{L('Vibracija telefone', 'Vibration on phones')}</Switch>}
           {settings.value.sound && <label class="field"><span>{L('Garsumas', 'Volume')}</span><input type="range" min={0} max={1} step={0.05} value={settings.value.volume} onInput={(e) => (settings.value = { ...settings.value, volume: +e.currentTarget.value })} /></label>}
           <Switch on={settings.value.fast} set={(v) => (settings.value = { ...settings.value, fast: v })}>{L('Be animacijų', 'Skip animations')}</Switch>
         </section>

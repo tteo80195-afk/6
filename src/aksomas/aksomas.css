@@ -113,3 +113,7 @@
 @media (max-width: 860px) and (max-height: 760px) { .first .acts { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 5px; } .first .acts .btn { grid-column: auto !important; min-height: 56px; padding: 0 2px; font-size: 14px; line-height: 1.15; white-space: normal; } }
 @media (max-width: 400px) { .bac .verdict { font-size: 19px; padding-inline: 6px; } }
 @media (max-width: 860px) and (max-height: 760px) { .bac:has(.first-tip) .verdict { display: none; } }
+
+/* Telefone ratas sukimo metu priartėja: rutuliuką matyti, o stalas tuo metu vis tiek nenaudojamas */
+@media (max-width: 860px) { .rl-wheel { position: relative; z-index: 3; } .rl-wheel canvas { width: 250px !important; height: 250px !important; max-width: none; position: absolute; left: 0; top: 0; transform: scale(var(--mini, 0.56)); transform-origin: 0 0; transition: transform 0.45s cubic-bezier(0.3, 0.9, 0.3, 1); filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.45)); } .rl.busy .rl-wheel canvas { transform: scale(1); } .rl .rl-res { transition: opacity 0.2s; } .rl.busy .rl-res { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rl-wheel canvas { transition: none; } }

@@ -80,3 +80,11 @@
 - Žemuose ekranuose aukštis skaičiuojamas `svh`, ne `dvh`. `svh` yra mažiausias matomas aukštis, todėl mygtukas telpa ir su išskleista naršyklės juosta, o laukas slenkant nešokinėja.
 - Tikrintojas naudoja tas pačias viešas išmokų lenteles, kaip `matematika.json` (jos įdedamos kompiliuojant). Taisyklės jame parašytos atskirai, kad klaida žaidimo kode nepasikartotų patikroje.
 - Seni minų, aukštyn žemyn, aitvaro ir blackjack įrašai (iki šio pakeitimo) neturi visų ėjimų, todėl jų suma tikrintojuje gali nesutapti arba būti netikrinama.
+
+## Jutimas ir ištvermė (16:00–17:00)
+- Siūlo garsas ir drebėjimas priklauso tik nuo daugiklio. Įspėti prieš trūkimą būtų arba melas, arba baigties nutekinimas.
+- Smūgių garsai ir vibracija aprašo daiktą (dangtį, būgną, monetą), ne rezultatą, todėl laimint ir pralaimint vienodi.
+- Paskutinis būgnas nelėtinamas, kad ir kas būtų iškritę: lėtinimas ir būtų „beveik laimėjai“.
+- Automatinis žaidimas sustoja, kai skirtukas nematomas. Taip pat sąžiningiau: nežiūrint niekas nestatoma.
+- Jei žmogus tą pačią milisekundę žaidžia dviejuose greta atvertuose languose, naršyklės saugykla vis dar gali prarasti vieną įrašą. Tai būtų sprendžiama tik serveriu; kreditai vertės neturi, todėl palikta.
+- Stiliai įdėti į patį HTML: puslapis didesnis apie 8 KB, bet pirmas vaizdas ateina viena užklausa anksčiau.

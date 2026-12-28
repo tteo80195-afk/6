@@ -271,7 +271,7 @@ export function setActive(game: string, v: unknown | null) {
 }
 
 export const profile = persisted('profile', { name: L('Svečias', 'Guest') + ' ' + (1000 + Math.floor(Math.random() * 9000)), adult: false });
-export const settings = persisted('settings', { sound: false, volume: 0.5, theme: 'day' as 'day' | 'night', fast: false });
+export const settings = persisted('settings', { sound: false, vibro: true, volume: 0.5, theme: 'day' as 'day' | 'night', fast: false });
 
 /** Uždaro pradėtą raundą ir išmoka. Jei jį jau uždarė kitas skirtukas – nieko nedaro. */
 export function closeRound(game: string, r: Omit<Rec, 'id' | 'at' | 'game'>): boolean {

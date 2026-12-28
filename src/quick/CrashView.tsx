@@ -1,3 +1,4 @@
+import { string, twang, type Drone } from '../app/moments';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, cr, mul, num, signed } from '../app/i18n';
 import { active, begin, closeRound, drawStream, setActive, settings, streamOf, type SeedRef } from '../app/bank';
@@ -23,7 +24,8 @@ export function Crash() {
   const live = useRef(fl); live.current = fl;
   const point = useRef(0);
   const snapAt = useRef(0);
-  const trail = useRef(1);
+  const trail = useRef(1), hum = useRef<Drone | null>(null);
+  useEffect(() => () => hum.current?.stop(), []);
 
   if (fl && !point.current) { const s = streamOf(fl.ref); point.current = s ? crashFrom(s.next()) : 1; }
   const mNow = (f: Flight) => Math.floor(100 * Math.exp((K * (Date.now() - f.t0)) / 1000)) / 100;
@@ -40,7 +42,7 @@ export function Crash() {
       : [`siūlas trūko ×${seen}${f.half ? `, pusė sustabdyta ×${f.half.toFixed(2)}` : ''}`, `snapped at ×${seen}${f.half ? `, half stopped ×${f.half.toFixed(2)}` : ''}`] });
     const net = payout - f.bet;
     if (!mine) { setFl(null); done.current?.(0); done.current = null; return; }
-    if (net > 0) sfx.win(payout / f.bet); else sfx.snap();
+    if (net > 0) sfx.win(payout / f.bet); else twang();
     setFl(null); setEnd({ point: p, out, net });
     done.current?.(net); done.current = null;
   };
@@ -107,26 +109,28 @@ export function Crash() {
     c.fillStyle = '#0f2a30'; c.fillRect(0, y0 + 14, w, h);
     c.fillStyle = 'rgba(255,255,255,0.12)'; for (let i = 0; i < w; i += 46) c.fillRect(i, y0 + 14, 2, 60);
     c.fillStyle = '#0f2a30'; c.fillRect(x0 - 5, y0 - 16, 10, 34);
-    // Siūlas
+    // Siūlas. Skrendant dreba tuo tankiau ir smulkiau, kuo labiau įtemptas; tai priklauso tik nuo aukščio, ne nuo būsimo trūkimo.
     const Tm = Math.log(Math.max(m, 1.0001)) / K, n = 60, gone = !f && end && !end.out ? (performance.now() - snapAt.current) / 1000 : 0;
-    const fall = calm && gone ? 9 : gone;
+    if (f && !hum.current) hum.current = string(); if (f) hum.current?.set(m); else if (hum.current) { hum.current.stop(); hum.current = null; }
+    const fall = calm && gone ? 9 : gone, cut = fall ? 0.82 : 1, tense = calm || !f ? 0 : 2.6 / (1 + Math.log(m)), Hz = 34 + 26 * Math.log(m), whip = Math.exp(-fall * 3.6);
     c.strokeStyle = '#fff'; c.lineWidth = small ? 3 : 4; c.lineJoin = 'round'; c.lineCap = 'round';
     let kx = x0, ky = y0 - 14;
     if (Tm > 0.05) {
-      c.globalAlpha = clamp(1 - fall / 0.9);
+      c.globalAlpha = clamp(1.25 - fall / 0.8);
       c.beginPath();
-      for (let i = 0; i <= n; i++) {
-        const s = (Tm * i) / n, x = X(s), y = Y(Math.exp(K * s)) - 14 * (1 - i / n) + fall * fall * 700 * (i / n) + Math.sin(i * 0.5) * fall * 18;
+      for (let i = 0; i <= n * cut; i++) {
+        const q = i / n, s = Tm * q, arc = Math.sin(q * Math.PI);
+        const x = X(s) - fall * 120 * q * q + (fall ? Math.sin(i * 0.5 + fall * 30) * 15 * q * whip : 0), y = Math.min(y0 + 10, Y(Math.exp(K * s)) - 14 * (1 - q) + arc * tense * Math.sin(t * Hz + q * 9) + fall * fall * 900 * q + (fall ? Math.cos(i * 0.5 + fall * 30) * 11 * q * whip : 0));
         if (i) c.lineTo(x, y); else c.moveTo(x, y);
       }
       c.stroke(); c.globalAlpha = 1;
       kx = X(Tm); ky = Y(Math.exp(K * Tm));
     }
-    // Aitvaras
-    const wob = calm ? 0 : Math.sin(t * 5) * 0.07;
-    kx += fall * 160; ky -= fall * 130;
-    c.save(); c.translate(kx, ky); c.rotate(0.6 + wob + fall * 2.2);
-    const z = small ? 0.8 : 1.15; c.scale(z, z); c.globalAlpha = clamp(1.5 - fall);
+    // Aitvaras: trūkus trūkteli aukštyn, o tada ramiai nusklendžia lyg lapas
+    const wob = calm ? 0 : Math.sin(t * 5) * 0.07, up = Math.min(1, fall / 0.42);
+    kx += fall * (small ? 38 : 120) + Math.sin(fall * 4.6) * 14; ky += -46 * (1 - (1 - up) ** 2) + 46 * Math.max(0, fall - 0.42) ** 1.5;
+    c.save(); c.translate(kx, ky); c.rotate(0.6 + wob - 0.5 * Math.exp(-fall * 7) * Math.sin(fall * 26) + Math.sin(fall * 4.6) * 0.42 * Math.min(1, fall * 2));
+    const z = small ? 0.8 : 1.15; c.scale(z, z); c.globalAlpha = clamp((1.75 - fall) / 0.6);
     c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 34);
     for (let i = 1; i <= 14; i++) c.lineTo(Math.sin(i * 0.8 - t * (calm ? 0 : 7)) * (3 + i * 0.7), 34 + i * 5);
     c.stroke();
@@ -134,7 +138,7 @@ export function Crash() {
     tri('#0f2a30', [0, -34, 24, -6, 0, -6]); tri('#fff', [0, -34, -24, -6, 0, -6]); tri('#fff', [24, -6, 0, 34, 0, -6]); tri('#e8a11d', [-24, -6, 0, 34, 0, -6]);
     c.restore();
     if (big.current?.firstChild && f) big.current.firstChild.nodeValue = mul(Math.floor(m * 100) / 100);
-    return !!f || (!!gone && gone < 1.6) || !calm;
+    return !!f || (!!gone && gone < 1.8) || !calm;
   };
 
   const cashNow = fl ? fl.bet * (fl.half ? 0.5 : 1) : 0;
