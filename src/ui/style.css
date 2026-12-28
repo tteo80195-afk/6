@@ -246,7 +246,7 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
   .rtp { padding: 12px 14px; gap: 6px 18px; }
   .rtp a { margin-left: 0; }
   .dialog { padding: 20px; }
-  .toasts { bottom: 76px; }
+  .toasts { bottom: calc(var(--nav) + 10px); }
 }
 @media (min-width: 861px) { .only-m { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
@@ -265,8 +265,12 @@ code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; 
 /* Sesijos laikas ir rezultatas matomi visada; telefone slenkant lieka antra juostos eilutė. */
 .strip { position: sticky; top: 65px; z-index: 29; }
 @media (max-width: 860px) {
-  .strip { top: 29px; } .strip-in { gap: 0 16px; } .strip .tag { width: 100%; line-height: 25px; } .strip .sp { display: none; } .strip a { margin-left: auto; }
+  :root { --nav: calc(80px + env(safe-area-inset-bottom)); }
+  .strip { top: 57px; } .strip-in { gap: 0 16px; } .strip .tag, .strip .sp { display: none; } .strip a { margin-left: auto; }
+  .tagbar { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); height: 20px; font: 600 12px/20px var(--body); text-align: center; background: var(--strip); color: var(--onstrip); z-index: 40; white-space: nowrap; overflow: hidden; } body { padding-bottom: 20px; }
 }
 header:has(> .top) { display: contents; }
 
 .rtp em, .cab-say em { font-style: normal; }
+.gate .row .btn { white-space: nowrap; padding-inline: 14px; }
+.soon { opacity: 0.6; cursor: default; }

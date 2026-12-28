@@ -43,5 +43,5 @@ export function Replay({ r, up }: { r: HandRec; up: boolean }) {
 }
 export function HandLine({ r }: { r: HandRec }) {
   const s = r.shown.length ? CATS[evalCards([...r.holes[r.me], ...r.board]) >> 20] : null, id = history.value.find((x) => x.game === 'pokeris' && x.seed?.nonce === r.ref.nonce && x.seed.hash === r.ref.hash)?.id;
-  return <p class="soft small">{r.mode === 'cash' ? L('Grynųjų stalas', 'Cash table') : L('Turnyras', 'Tournament')}, {L('blindai', 'blinds')} {chips(r.sb, r)}/{chips(r.bb, r)}. {L('Rezultatas', 'Result')} {r.mode === 'cash' ? signed(r.net) : (r.net > 0 ? '+' : r.net < 0 ? '−' : '') + chips(Math.abs(r.net), r)}.{s && ' ' + L('Tavo ranka: ', 'Your hand: ') + T(s) + '.'} {id && <a href={home('tikrinti/' + id)}>{L('Patikrinti dalijimą', 'Verify the deal')}</a>}</p>;
+  return <p class="soft small">{r.mode === 'cash' ? L('Laisvas stalas', 'Open table') : L('Turnyras', 'Tournament')}, {L('blindai', 'blinds')} {chips(r.sb, r)}/{chips(r.bb, r)}. {L('Rezultatas', 'Result')} {r.mode === 'cash' ? signed(r.net) : (r.net > 0 ? '+' : r.net < 0 ? '−' : '') + chips(Math.abs(r.net), r)}.{s && ' ' + L('Tavo ranka: ', 'Your hand: ') + T(s) + '.'} {id && <a href={home('tikrinti/' + id)}>{L('Patikrinti dalijimą', 'Verify the deal')}</a>}</p>;
 }

@@ -58,3 +58,4 @@
 - Preact + signalai, Vite. Kiekvienas puslapis – atskiras HTML su vienu įprastu (ne modulio) scenarijumi, todėl `dist/` veikia ir atidarius failą be serverio.
 - Vadovo užduotyse nurodyta lietuvių kalba, bet pradinis prašymas – LT ir EN, todėl abi kalbos lieka.
 - Pradžios scena – WebGL šešėliuoklė su atspindžiais, žaidimai – Canvas 2D. Kai niekas nejuda, piešimo ciklas sustoja.
+- **Žodžiai crash žaidime:** vadovas siūlė „Atsiimti“, užsakovas – „sustok“. Laikausi užsakovo: „Sustoti“, „Sustabdyti pusę“. Kituose žaidimuose – „Atsiimti“.

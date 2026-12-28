@@ -30,7 +30,7 @@ export const crs = (u: number) => num(Math.trunc(u / 100) / 100, u % UNIT ? 2 : 
 export const kred = (n: number) => num(n) + ' ' + (lang.value === 'lt' ? plural(n, 'kreditas', 'kreditai', 'kreditų') : n === 1 ? 'credit' : 'credits');
 export const signed = (u: number) => (u > 0 ? '+' : u < 0 ? '−' : '') + cr(Math.abs(u));
 export const pct = (x: number, d = 2) => num(x * 100, d) + (lang.value === 'lt' ? ' %' : '%');
-export const mul = (m: number) => '×' + (m >= 1000 ? num(m, 0) : num(Math.trunc(m * 100 + 1e-6) / 100, 2));
+export const mul = (m: number) => '×' + (m >= 1000 ? num(m, 0) : m < 10 ? num(Math.trunc(m * 10_000 + 1e-6) / 10_000, 4, 2) : num(Math.trunc(m * 100 + 1e-6) / 100, 2));
 export function clock(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s % 60).padStart(2, '0');

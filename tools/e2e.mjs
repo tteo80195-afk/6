@@ -1,7 +1,9 @@
 // Pilni žaidimų eigos patikrinimai tikroje naršyklėje. node tools/e2e.mjs [pavadinimas]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/x.js')('playwright');
-const base = process.env.URL ?? 'http://localhost:4173/';
+// Be URL testai patys paleidžia ir sustabdo savo serverį su dist/
+let server = null, base = process.env.URL;
+if (!base) { const { preview } = await import('vite'); server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }); base = `http://127.0.0.1:${server.httpServer.address().port}/`; }
 const only = process.argv[2];
 const b = await chromium.launch();
 let fail = 0;
@@ -91,5 +93,5 @@ export { it };
 for (const f of (await import('node:fs')).readdirSync(new URL('./e2e', import.meta.url)).sort()) (await import('./e2e/' + f)).default(it);
 // Po 4 lygiagrečiai
 const q = [...T]; await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) { const [n, f] = q.shift(); await test(n, f); } }));
-await b.close();
+await b.close(); await server?.close();
 process.exit(fail ? 1 : 0);

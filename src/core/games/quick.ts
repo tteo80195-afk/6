@@ -77,7 +77,7 @@ export const mines = define<MinesP, { field: number[] }>({
   rtp: (p) => minesMult(p.mines, p.open) * minesP(p.mines, p.open),
   configs: [[3, 3], [1, 10], [5, 5], [24, 1]].map(([m, o]) => ({ key: `${m}-${o}`, label: [`${m} min., ${o} langeliai`, `${m} mines, ${o} tiles`] as const, p: { mines: m, open: o } })),
   show: (_p, o) => [`minos: ${o.field.map((x) => x + 1).sort((a, b) => a - b).join(', ')}`, `mines: ${o.field.map((x) => x + 1).sort((a, b) => a - b).join(', ')}`],
-  note: ['Vienas raundas – atidaryti nurodytą langelių skaičių ir išsiimti.', 'One round is opening the given number of tiles and cashing out.'],
+  note: ['Vienas raundas – atidaryti nurodytą langelių skaičių ir atsiimti.', 'One round is opening the given number of tiles and cashing out.'],
 });
 
 /* ---------- Hi-Lo: begalinė kaladė, rangai 0 (A) … 12 (K) ---------- */

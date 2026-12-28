@@ -33,8 +33,8 @@ export function Limbo() {
   useKeys({ space: () => (auto ? (a.on ? a.stop() : void a.start()) : void go()) });
 
   const draw = ({ c, w, h, dt }: Frame) => {
-    const q = an.current, k = q.t0 < 0 ? 1 : clamp((performance.now() - q.t0) / 500), m = Math.exp(Math.log(q.to) * easeOut(k));
-    if (big.current && (busy || res)) big.current.textContent = mul(m);
+    const q = an.current, k = q.t0 < 0 ? 1 : clamp((performance.now() - q.t0) / 500), m = k < 1 ? Math.exp(Math.log(q.to) * easeOut(k)) : q.to;
+    if (big.current?.firstChild && busy) big.current.firstChild.nodeValue = mul(m);
     // Gylis logaritminis: tikslo riba visada ties 60 % aukščio
     const D = (x: number) => 70 + (Math.log(x) / Math.log(Math.max(q.tg, 1.05))) * (h * 0.6 - 70);
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(15,42,48,0)'); g.addColorStop(1, 'rgba(15,42,48,0.85)');
@@ -71,7 +71,7 @@ export function Limbo() {
           <Canvas draw={draw} wake={wake} label={L('Kibiras leidžiasi į šulinį', 'A bucket descending into a well')} />
           <LastResults game="limbo" fmt={(r) => mul(+(/×([\d.]+)$/.exec(r.text[0])?.[1] ?? 1))} />
           <div class="readout" aria-live="polite">
-            <div class="huge" ref={big}>{res ? mul(res.x) : mul(target)}</div>
+            <div class="huge" ref={big} key={busy ? 'leidziasi' : 'baigta' + (res?.x ?? target)}>{res ? mul(res.x) : mul(target)}</div>
             <p>{res ? (res.net > 0 ? L('Tikslas pasiektas.', 'Target reached.') : L('Tikslas nepasiektas.', 'Target not reached.')) + ' ' + signed(res.net) : L('Laimi, jei kibiras nusileidžia iki tavo tikslo ar giliau.', 'You win if the bucket reaches your target or deeper.')}</p>
           </div>
         </div>

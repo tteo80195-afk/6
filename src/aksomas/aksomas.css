@@ -87,7 +87,7 @@
   .rl-res { min-height: 0; } .rl-res .big { font-size: 40px; height: 54px; min-width: 60px; } .rl-res strong { font-size: 24px; } .nums { flex-wrap: wrap; max-height: 60px; }
   .rboard.up svg { width: min(100%, 330px); margin: 0 auto; } .rboard.up text { font-size: 19px; } .rboard.up g.spot > text { font-size: 15px; }
   .rboard .hov { text-align: center; font-size: 14px; }
-  .dock { bottom: calc(60px + env(safe-area-inset-bottom)); gap: 8px 10px; margin-top: 10px; padding: 10px; }
+  .dock { bottom: var(--nav); gap: 8px 10px; margin-top: 10px; padding: 10px; }
   .chippick { width: 100%; justify-content: space-between; } .chippick .chip { --s: 40px !important; }
   .dock .bookbtns .btn { padding: 0 9px; min-height: 42px; } .dock .total { min-width: 74px; } .total b { font-size: 20px; } .total span { font-size: 12px; } .dock .btn.main { flex: 1 1 90px; min-height: 48px; padding: 0 8px; }
   .bac-hand .fan { --h: 81px; } .bac-bet { min-height: 116px; }

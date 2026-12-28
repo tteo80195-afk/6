@@ -29,7 +29,7 @@ function Lobby() {
         <p>{L('Texas Hold’em prieš šešių stilių botus. Po kiekvienos rankos viename sakinyje sužinosi, kur suklydai ir kiek tai kainavo.', 'Texas Hold’em against bots of six styles. After every hand, one sentence tells you where you went wrong and what it cost.')}</p>
       </div>
       <div class="lob-form stack">
-        <Seg value={mode} onChange={setMode} options={[['cash', L('Grynųjų stalas', 'Cash table')], ['sng', L('Greitas turnyras', 'Quick tournament')]]} />
+        <Seg value={mode} onChange={setMode} options={[['cash', L('Laisvas stalas', 'Open table')], ['sng', L('Greitas turnyras', 'Quick tournament')]]} />
         <div class="field"><span class="lab">{L('Vietų prie stalo', 'Seats')}</span><Seg value={n} onChange={setN} options={[[2, '2'], [6, '6'], [9, '9']]} /></div>
         {mode === 'cash' ? <>
           <div class="field"><span class="lab">{L('Blindai', 'Blinds')} <em>{L('žaidimo kreditai', 'play credits')}</em></span><Seg value={bb} onChange={setBb} options={STAKES.map((x) => [x, `${crs(x / 2)}/${crs(x)}`] as const)} /></div>

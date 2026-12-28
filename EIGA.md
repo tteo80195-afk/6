@@ -14,6 +14,16 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 | 8. „Išgalvota lyga“ | padaryta |
 | 9. „Dvikova“ | daroma |
 
+## Pataisos po patikrų (K1–K9 ir užsakovo pastabos)
+- K1: crash ir limbo didysis skaičius raundo pabaigoje lygus istorijai; e2e tikrina 14 raundų iš eilės.
+- K2: 2, 6 ir 9 vietų stale 360, 390 ir 1440 px pločiu niekas nedengia bendrų kortų; matuojami tikri stačiakampiai visą ranką.
+- K3: 18+ žyma telefone turi savo juostelę virš apatinės navigacijos ir nebenuslenka.
+- K4: „Laisvas stalas“ / „Open table“. K6: „Atsiimti“, o crash žaidime – „Sustoti“ (užsakovo prašymas).
+- K5: po rankos rezultatas keitėsi ir anksčiau, bet per ranką likdavo senas. Dabar statymas matomas juostoje iškart, kaip kituose žaidimuose. Dienos pralaimėjimas keičiasi po rankos, o sėdant tikrinama visa prie stalo nešama suma.
+- K7: `npm run e2e` pats paleidžia ir sustabdo serverį. K8 ir K9 padaryta.
+- Kol kiemo puslapio nėra, jo nuoroda pažymėta „netrukus“ ir niekur neveda.
+- Kreditų tvermė: `node tools/pokeris.mjs --tverme 1000000` – 1 mln. rankų ilgomis sesijomis, 141 491 su šoniniais bankais, suma nepakito nė karto.
+
 ## Kaip patikrinta
 - `npm test`: 12 iš 12 SG1 vektorių bitas į bitą, SHA-256/HMAC sutikrinta su `node:crypto`, lentelių RTP sutampa su duomenimis.
 - `tools/raundas.mjs` palygintas su vadovo Python etalonu: 10 000 iš 10 000 raundų kiekvienam iš 7 išvedimų.
@@ -25,9 +35,10 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - Automatai: 4 iš 6 RTP suskaičiuotas tiksliai, 2 krentančių – iš simuliacijos. Nepriklausoma C programa (`tools/automatai.mjs`) kiekvienam sužaidė po 1 mlrd. sukimų. Ji rado tikrą mano klaidą: „Observatorijoje“ teleskopais prasidedanti linija mokėjo per mažai. Ištaisyta, dabar visi skirtumai iki 1,6 paklaidos.
 - Išgalvota lyga: visi vadovo futbolo ir teniso vektoriai sutampa iki 0,00005. `node tools/lyga.mjs`: po 200 000 rungtynių, didžiausias rodytos ir tikros tikimybės skirtumas prieš rungtynes 0,46 proc. punkto, gyvos kainos taip pat telpa į paklaidas (|z| ≤ 2,2).
 - `npm run e2e`: vartai visuose puslapiuose, balansas = pradžia − statymai + išmokos, dvigubas paspaudimas, raundas po perkrovimo, du skirtukai, tempas, limitai ir pertrauka.
+- Lygos raundų simuliacijose po 10 mln. vienas iš baigtų variantų (futbolas „1“) nukrypo z = −2,51; tarp kelių dešimčių bandymų tai tikėtina, bet stebima. Dalis variantų dar skaičiuojama.
 
 ## Neveikia arba nebaigta
-- 7 kiemo puslapio dar nėra, nuoroda į jį neveikia.
+- 7 kiemo puslapio dar nėra.
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - „p95 kadro trukmė su 30 lašų ir 4× lėtinimu“ dar neišmatuota.
 - Pokerio rankų analizė apytikslė: varžovų diapazonai spėjami iš jų veiksmų. Mano paties 1 mln. naujų rankų porų nelyginta su nepriklausomu vertintoju.

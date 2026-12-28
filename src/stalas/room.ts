@@ -1,5 +1,5 @@
 import { batch, computed, signal } from '@preact/signals';
-import { active, balance, closeRound, drawStream, fromTable, setActive, settings, stopReason, streamOf, tableRound, take, toast, toTable, type SeedRef } from '../app/bank';
+import { active, balance, inPot, closeRound, drawStream, fromTable, setActive, settings, stopReason, streamOf, tableRound, take, toast, toTable, type SeedRef } from '../app/bank';
 import { persisted, syncAll } from '../app/store';
 import { L, crs } from '../app/i18n';
 import { sfx } from '../app/audio';
@@ -42,6 +42,7 @@ export const view = computed<View | null>(() => {
   const l = live.value, r = room.value; if (!r) return null; if (!l) return finished.value;
   const h = handOf(l), c = dealOf(l.ref, h.n); return { hand: h, cards: c, board: c.board.slice(0, h.over ? Math.max(boardShown.value, 0) : STREET_CARDS[h.street]), result: null, shown: h.over && alive(h).length > 1 ? alive(h) : [], live: true };
 });
+inPot.value = () => { const v = view.value, r = room.value; return v?.live && r?.mode === 'cash' ? v.hand.put[r.me] : 0; };
 export const myTurn = computed(() => { const v = view.value, r = room.value; return !!(v && r && v.live && !v.hand.over && v.hand.toAct === r.me); });
 
 const between = (a: number, b: number) => a + Math.random() * (b - a);

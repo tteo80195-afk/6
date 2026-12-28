@@ -42,7 +42,7 @@
   .felt .board { gap: 4px; } .seat { width: 98px; } .seat .plate { padding: 3px 4px 4px; } .seat .who { font-size: 13px; gap: 3px; } .seat .who small { display: none; } .seat .stk { font-size: 15px; } .seat.me { --hw: 60px; width: 112px; } .mark { width: 14px; height: 14px; }
   .seat .did { font-size: 12px; } .stake { font-size: 14px; } .stake i { width: 15px; height: 15px; } .dealer { right: -4px; bottom: -9px; width: 20px; height: 20px; font-size: 11px; line-height: 20px; }
   .felt.full .seat:not(.me) { width: 80px; } .felt.full .seat .who { font-size: 12px; } .felt.full .mark { display: none; }
-  .acts-bar { position: sticky; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 20; min-height: 84px; padding: 10px; } .bets { grid-template-columns: minmax(0, 1fr); gap: 7px; } .mainacts { grid-column: 1; gap: 6px; } .mainacts .btn { min-height: 52px; font-size: 15px; padding: 0 6px; gap: 5px; flex-wrap: wrap; } .presets .btn { font-size: 13px; }
+  .acts-bar { position: sticky; bottom: var(--nav); z-index: 20; min-height: 84px; padding: 10px; } .bets { grid-template-columns: minmax(0, 1fr); gap: 7px; } .mainacts { grid-column: 1; gap: 6px; } .mainacts .btn { min-height: 52px; font-size: 15px; padding: 0 6px; gap: 5px; flex-wrap: wrap; } .presets .btn { font-size: 13px; }
   .acts-bar .btn.main { min-width: 120px; } .verd { font-size: 14px; } .oddsline { font-size: 14px; }
   .replay { grid-template-columns: minmax(0, 1fr); } .replay .felt { margin: 56px 40px 56px; height: 330px; --bw: 36px; } .replay .seat { width: 88px; } .replay .felt.full .seat:not(.me) { width: 72px; }
   .hist td:nth-child(2) { min-width: 200px; }
@@ -55,3 +55,12 @@
 }
 @media (max-width: 860px) { .stage.oak { padding-bottom: 56px; } }
 @media (max-width: 860px) { .felt:not(.small) { --bw: 42px; } .felt.full:not(.small) { --bw: 38px; } .felt .say { font-size: 16px; max-width: 220px; } }
+
+@media (max-width: 860px) {
+  .felt:not(.small) { height: clamp(320px, calc(100svh - 480px), 440px); } .felt.up .mid { align-content: start; padding-top: 0; top: 47%; bottom: auto; }
+  .felt.up .oval { border-radius: 120px; } .seat.me .did { left: 100%; top: 50%; transform: translate(6px, -50%); }
+}
+@media (max-width: 860px) and (max-height: 800px) {
+  .felt:not(.small) { height: 272px; --hw: 28px; --bw: 36px; } .felt:not(.small) .seat.me { --hw: 44px; } .stage.oak { padding-block: 42px 42px; } .felt:not(.small) .mid { gap: 3px; } .felt:not(.small) .seat .stk { font-size: 14px; } .seat .plate { padding-block: 1px 3px; } .bets { gap: 5px; } .presets .btn { min-height: 38px; }
+}
+@media (max-width: 860px) and (max-height: 800px) { .felt.up:not(.small) { height: 288px; } .felt.up:not(.small) .mid { top: 44.5%; } .felt:not(.small) .say { font-size: 15px; min-height: 20px; line-height: 20px; } }

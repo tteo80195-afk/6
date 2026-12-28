@@ -90,12 +90,17 @@ export function Verify({ game }: { game: string }) {
   return <a href={home(last ? 'tikrinti/' + last.id : 'tikrinti')}>{last ? L('Patikrinti paskutinį raundą', 'Verify the last round') : L('Kaip tai patikrinti', 'How to verify')}</a>;
 }
 
+/** Telefone nuslinkus žemyn lenta gali būti nematoma: jei matoma mažiau nei pusė, švelniai parodoma. */
+function showStage() {
+  const el = document.querySelector<HTMLElement>('.table .stage'); if (!el || innerWidth > 860) return; const r = el.getBoundingClientRect(), top = 100, bottom = innerHeight - 82;
+  if (Math.min(r.bottom, bottom) - Math.max(r.top, top) < Math.min(r.height, bottom - top) / 2) scrollTo({ top: scrollY + r.top - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 /** Pagrindinis mygtukas. Kol nepraėjo tempo laikas, paspaudimai ignoruojami, o juostelė rodo likusį laiką. */
 export function MainBtn(p: { onClick: () => void; disabled?: boolean; cool?: boolean; children: ComponentChildren }) {
   void now.value;
   const left = p.cool === false ? 0 : readyAt.value - Date.now();
   return (
-    <button class="btn main wide" disabled={p.disabled} onClick={p.onClick}>
+    <button class="btn main wide" disabled={p.disabled} onClick={() => { p.onClick(); showStage(); }}>
       {p.children}
       {left > 30 && <i key={readyAt.value} class="cool" style={`animation-duration:${gapMs.value}ms;animation-delay:${left - gapMs.value}ms`} />}
     </button>

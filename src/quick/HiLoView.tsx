@@ -63,7 +63,7 @@ export function HiLo() {
       <div class="table">
         <div class="panel controls">
           <div class="first">{st
-            ? <div class="stack" style="gap:8px"><button class="btn cash wide" onClick={cash}>{v!.guesses ? L('Išsiimti ', 'Cash out ') + cr(pay(st.bet, v!.mult)) : L('Atsiimti visą statymą', 'Take the whole bet back')}</button><button class="btn wide" onClick={() => move('skip')}>{L('Praleisti kortą', 'Skip this card')}</button></div>
+            ? <div class="stack" style="gap:8px"><button class="btn cash wide" onClick={cash}>{v!.guesses ? L('Atsiimti ', 'Cash out ') + cr(pay(st.bet, v!.mult)) : L('Atsiimti visą statymą', 'Take the whole bet back')}</button><button class="btn wide" onClick={() => move('skip')}>{L('Praleisti kortą', 'Skip this card')}</button></div>
             : <MainBtn onClick={start}>{L('Dalinti', 'Deal')}</MainBtn>}</div>
           <BetInput disabled={!!st} />
           <dl class="kv small"><dt>{L('Teisingų spėjimų', 'Correct guesses')}</dt><dd>{v?.guesses ?? 0}</dd><dt>{L('Dabartinis daugiklis', 'Current multiplier')}</dt><dd>{v?.guesses ? mul(v.mult) : '–'}</dd></dl>
@@ -82,7 +82,7 @@ export function HiLo() {
       <GameInfo def={hilo} how={<>
         <p>{L('Kiekvienas teisingas spėjimas padaugina statymą iš 1 / tikimybė. Bendras 0,99 koeficientas pritaikomas tik vieną kartą, todėl ilga grandinė grąžos nemažina.', 'Each correct guess multiplies your bet by 1 / chance. The 0.99 factor is applied only once, so a long chain does not reduce the return.')}</p>
         <p>{L('Kortos traukiamos iš begalinės kaladės: kiekviena iš 52 visada vienodai tikėtina.', 'Cards come from an infinite deck: each of the 52 is always equally likely.')}</p>
-        <p class="soft small">{L('Klavišai: ↑ aukštesnė, ↓ žemesnė, → praleisti, tarpas – dalinti arba išsiimti.', 'Keys: ↑ higher, ↓ lower, → skip, Space deals or cashes out.')}</p></>} />
+        <p class="soft small">{L('Klavišai: ↑ aukštesnė, ↓ žemesnė, → praleisti, tarpas – dalinti arba atsiimti.', 'Keys: ↑ higher, ↓ lower, → skip, Space deals or cashes out.')}</p></>} />
     </>
   );
 }

@@ -36,8 +36,8 @@ export function Crash() {
     snapAt.current = performance.now();
     const seen = p.toFixed(2);
     const mine = closeRound('crash', { bet: f.bet, payout, seed: f.ref, p: { target: out || f.auto || 1.01 }, text: out
-      ? [`išsiimta ×${out.toFixed(2)}${f.half ? `, pusė ×${f.half.toFixed(2)}` : ''}; siūlas trūko ×${seen}`, `cashed ×${out.toFixed(2)}${f.half ? `, half ×${f.half.toFixed(2)}` : ''}; snapped at ×${seen}`]
-      : [`siūlas trūko ×${seen}${f.half ? `, pusė išsiimta ×${f.half.toFixed(2)}` : ''}`, `snapped at ×${seen}${f.half ? `, half cashed ×${f.half.toFixed(2)}` : ''}`] });
+      ? [`sustota ×${out.toFixed(2)}${f.half ? `, pusė ×${f.half.toFixed(2)}` : ''}; siūlas trūko ×${seen}`, `stopped ×${out.toFixed(2)}${f.half ? `, half ×${f.half.toFixed(2)}` : ''}; snapped at ×${seen}`]
+      : [`siūlas trūko ×${seen}${f.half ? `, pusė sustabdyta ×${f.half.toFixed(2)}` : ''}`, `snapped at ×${seen}${f.half ? `, half stopped ×${f.half.toFixed(2)}` : ''}`] });
     const net = payout - f.bet;
     if (!mine) { setFl(null); done.current?.(0); done.current = null; return; }
     if (net > 0) sfx.win(payout / f.bet); else sfx.snap();
@@ -133,7 +133,7 @@ export function Crash() {
     const tri = (col: string, p: number[]) => { c.fillStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.fill(); };
     tri('#0f2a30', [0, -34, 24, -6, 0, -6]); tri('#fff', [0, -34, -24, -6, 0, -6]); tri('#fff', [24, -6, 0, 34, 0, -6]); tri('#e8a11d', [-24, -6, 0, 34, 0, -6]);
     c.restore();
-    if (big.current && f) big.current.textContent = mul(Math.floor(m * 100) / 100);
+    if (big.current?.firstChild && f) big.current.firstChild.nodeValue = mul(Math.floor(m * 100) / 100);
     return !!f || (!!gone && gone < 1.6) || !calm;
   };
 
@@ -146,34 +146,34 @@ export function Crash() {
           <div class="first">
             {fl && !a.on ? (
               <div class="stack" style="gap:8px">
-                <button class="btn cash wide" onClick={cash}>{L('Išsiimti', 'Cash out')}</button>
-                <button class="btn wide" onClick={half} disabled={!!fl.half}>{fl.half ? L(`Pusė išimta ties ${mul(fl.half)}`, `Half cashed at ${mul(fl.half)}`) : L(`Išsiimti pusę (${cr(fl.bet / 2)} statymo)`, `Cash out half (${cr(fl.bet / 2)} of bet)`)}</button>
+                <button class="btn cash wide" onClick={cash}>{L('Sustoti', 'Stop')}</button>
+                <button class="btn wide" onClick={half} disabled={!!fl.half}>{fl.half ? L(`Pusė sustabdyta ties ${mul(fl.half)}`, `Half stopped at ${mul(fl.half)}`) : L(`Sustabdyti pusę (${cr(fl.bet / 2)} statymo)`, `Stop half (${cr(fl.bet / 2)} of bet)`)}</button>
               </div>
             ) : auto
               ? <MainBtn onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : L('Pradėti automatinį', 'Start auto')}</MainBtn>
               : <MainBtn onClick={() => launch(useTarget)}>{L('Paleisti aitvarą', 'Launch the kite')}</MainBtn>}
           </div>
           <BetInput disabled={!!fl || a.on} />
-          {!auto && <label class="switch"><input type="checkbox" checked={useTarget} disabled={!!fl} onChange={(e) => setUseTarget(e.currentTarget.checked)} />{L('Išsiimti automatiškai', 'Cash out automatically')}</label>}
-          {(auto || useTarget) && <NumIn label={L('Išsiimti ties ×', 'Cash out at ×')} hint={L('tikimybė', 'chance') + ' ' + num(99 / target, 2) + ' %'} value={target} set={setTarget} min={1.01} max={1e6} disabled={!!fl || a.on} />}
+          {!auto && <label class="switch"><input type="checkbox" checked={useTarget} disabled={!!fl} onChange={(e) => setUseTarget(e.currentTarget.checked)} />{L('Sustoti automatiškai', 'Stop automatically')}</label>}
+          {(auto || useTarget) && <NumIn label={L('Sustoti ties ×', 'Stop at ×')} hint={L('tikimybė', 'chance') + ' ' + num(99 / target, 2) + ' %'} value={target} set={setTarget} min={1.01} max={1e6} disabled={!!fl || a.on} />}
           {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
         <div class="stage">
           <Canvas draw={drawFrame} wake={wake} label={L('Aitvaras kyla virš molo', 'A kite rising above the pier')} />
           <LastResults game="crash" fmt={(r) => mul(+(/trūko ×([\d.]+)/.exec(r.text[0])?.[1] ?? 1))} />
           <div class="readout" aria-live="polite">
-            <div class="huge" ref={big}>{fl ? mul(1) : end ? mul(end.out || end.point) : mul(1)}</div>
-            <p>{fl ? <span>{L('Statymas', 'Bet')} {cr(cashNow)}{fl.auto ? L(`, išsiims ties ${mul(fl.auto)}`, `, cashes out at ${mul(fl.auto)}`) : ''}</span>
-              : end ? (end.out ? L(`Išsiimta. Siūlas trūko ties ${mul(end.point)}.`, `Cashed out. The string snapped at ${mul(end.point)}.`) : L('Siūlas trūko.', 'The string snapped.')) + ' ' + signed(end.net)
-              : L('Paleisk aitvarą ir išsiimk, kol siūlas nenutrūko.', 'Launch the kite and cash out before the string snaps.')}</p>
+            <div class="huge" ref={big} key={fl ? 'skrenda' : 'baigta' + (end ? end.point + '/' + end.out : '')}>{fl ? mul(1) : end ? mul(end.out || end.point) : mul(1)}</div>
+            <p>{fl ? <span>{L('Statymas', 'Bet')} {cr(cashNow)}{fl.auto ? L(`, sustos ties ${mul(fl.auto)}`, `, stops at ${mul(fl.auto)}`) : ''}</span>
+              : end ? (end.out ? L(`Sustota. Siūlas trūko ties ${mul(end.point)}.`, `Stopped. The string snapped at ${mul(end.point)}.`) : L('Siūlas trūko.', 'The string snapped.')) + ' ' + signed(end.net)
+              : L('Paleisk aitvarą ir sustok, kol siūlas nenutrūko.', 'Launch the kite and stop before the string snaps.')}</p>
           </div>
         </div>
       </div>
       <RtpStrip def={crash} p={{ target }} cfg={'' + target} />
       <GameInfo def={crash} how={<>
-        <p>{L('Daugiklis auga, kol laikosi siūlas. Išsiimi laiku – gauni statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas.', 'The multiplier grows while the string holds. Cash out in time and you get your bet times the multiplier shown. If the string snaps first, the bet is lost.')}</p>
-        <p>{L('Tikimybė pasiekti daugiklį m yra lygiai 0,99 / m, todėl grąža vienoda, kad ir kada išsiimtum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching multiplier m is exactly 0.99 / m, so the return is the same whenever you cash out. The snap point is fixed before launch and does not depend on what you do.')}</p>
-        <p class="soft small">{L('Klavišai: tarpas – paleisti arba išsiimti, H – išsiimti pusę.', 'Keys: Space launches or cashes out, H cashes out half.')}</p>
+        <p>{L('Daugiklis auga, kol laikosi siūlas. Sustok laiku ir gausi statymą, padaugintą iš tuo metu rodomo daugiklio. Siūlui trūkus statymas prarandamas.', 'The multiplier grows while the string holds. Stop in time and you get your bet times the multiplier shown. If the string snaps first, the bet is lost.')}</p>
+        <p>{L('Tikimybė pasiekti daugiklį m yra lygiai 0,99 / m, todėl grąža vienoda, kad ir kada sustotum. Trūkimo vieta nulemta prieš skrydį ir nuo tavo veiksmų nepriklauso.', 'The chance of reaching multiplier m is exactly 0.99 / m, so the return is the same whenever you stop. The snap point is fixed before launch and does not depend on what you do.')}</p>
+        <p class="soft small">{L('Klavišai: tarpas – paleisti arba sustoti, H – sustabdyti pusę.', 'Keys: Space launches or stops, H stops half.')}</p>
       </>} />
     </>
   );

@@ -73,7 +73,7 @@ export function Mines() {
           <ManualAuto auto={auto} set={(v) => { setAuto(v); setEnd(null); }} disabled={!!st || a.on} />
           <div class="first">{auto
             ? <MainBtn disabled={!a.on && !picks.length} onClick={() => (a.on ? a.stop() : void a.start())}>{a.on ? L('Sustabdyti', 'Stop') : picks.length ? L('Pradėti automatinį', 'Start auto') : L('Pažymėk langelius', 'Mark some tiles')}</MainBtn>
-            : st ? <div class="stack" style="gap:8px"><button class="btn cash wide" disabled={!n} onClick={cash}>{n ? L('Išsiimti ', 'Cash out ') + cr(pay(st.bet, cur)) : L('Atidaryk pirmą langelį', 'Open your first tile')}</button><button class="btn wide" onClick={random}>{L('Atidaryti atsitiktinį', 'Open a random tile')}</button></div>
+            : st ? <div class="stack" style="gap:8px"><button class="btn cash wide" disabled={!n} onClick={cash}>{n ? L('Atsiimti ', 'Cash out ') + cr(pay(st.bet, cur)) : L('Atidaryk pirmą langelį', 'Open your first tile')}</button><button class="btn wide" onClick={random}>{L('Atidaryti atsitiktinį', 'Open a random tile')}</button></div>
             : <MainBtn onClick={start}>{L('Pradėti', 'Start')}</MainBtn>}</div>
           <BetInput disabled={!!st || a.on} />
           <NumIn label={L('Minų skaičius', 'Mines')} hint="1–24" value={count} set={(v) => { setCount(v); setEnd(null); setPicks((x) => x.slice(0, TILES - v)); }} min={1} max={24} d={0} disabled={!!st || a.on} />
@@ -95,16 +95,16 @@ export function Mines() {
             })}
           </div>
           <div class="side" aria-live="polite">
-            {end ? <><div><b>{signed(end.net)}</b>{end.hit >= 0 ? L('Pataikei ant minos', 'You hit a mine') : L('Išsiimta ', 'Cashed out ') + mul(end.mult)}</div></>
-              : <><div><b>{n ? mul(cur) : '×0'}</b>{L('dabar', 'now')}</div><div><b>{n < TILES - m ? mul(next) : '–'}</b>{L('po kito saugaus', 'after next safe')}</div></>}
+            {end ? <><div><b>{signed(end.net)}</b>{end.hit >= 0 ? L('Pataikei ant minos', 'You hit a mine') : L('Atsiimta ', 'Cashed out ') + mul(end.mult)}</div></>
+              : <><div><b>{n ? mul(cur) : '–'}</b>{L('dabar', 'now')}</div><div><b>{n < TILES - m ? mul(next) : '–'}</b>{L('po kito saugaus', 'after next safe')}</div></>}
           </div>
         </div>
       </div>
       <RtpStrip def={mines} p={{ mines: m, open: 1 }} />
       <GameInfo def={mines} how={<>
-        <p>{L('Atidarinėk langelius ir venk minų. Po kiekvieno saugaus langelio daugiklis auga; išsiimti gali bet kada.', 'Open tiles and avoid the mines. The multiplier grows with every safe tile; cash out whenever you like.')}</p>
+        <p>{L('Atidarinėk langelius ir venk minų. Po kiekvieno saugaus langelio daugiklis auga; atsiimti gali bet kada.', 'Open tiles and avoid the mines. The multiplier grows with every safe tile; cash out whenever you like.')}</p>
         <p>{L('Daugiklis lygus 0,99 / tikimybė išlikti iki šios vietos, todėl grąža vienoda, kad ir kada sustotum. Minos padėtos prieš pirmą paspaudimą ir nejuda.', 'The multiplier equals 0.99 / the chance of getting this far, so the return is the same wherever you stop. Mines are placed before your first tap and never move.')}</p>
-        <p class="soft small">{L('Klavišai: tarpas – pradėti arba išsiimti, R – atsitiktinis langelis.', 'Keys: Space starts or cashes out, R opens a random tile.')}</p>
+        <p class="soft small">{L('Klavišai: tarpas – pradėti arba atsiimti, R – atsitiktinis langelis.', 'Keys: Space starts or cashes out, R opens a random tile.')}</p>
       </>} />
     </>
   );

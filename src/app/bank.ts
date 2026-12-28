@@ -51,7 +51,9 @@ const newSession = (): Session => ({ start: Date.now(), last: Date.now(), from: 
 export const session = persisted<Session>('session', newSession());
 export const endSession = () => { session.value = newSession(); };
 if (Date.now() - session.value.last > 30 * 60_000) session.value = newSession();
-export const sessionNet = computed(() => session.value.returned - session.value.wagered);
+/** Kiek kreditų jau įdėta į dar nebaigtą pokerio ranką (kituose žaidimuose statymas nurašomas iškart). */
+export const inPot = signal<() => number>(() => 0);
+export const sessionNet = computed(() => session.value.returned - session.value.wagered - inPot.value());
 
 export interface Rec {
   id: number; game: string; at: number; bet: number; payout: number; text: Text;

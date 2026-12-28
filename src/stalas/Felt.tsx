@@ -17,10 +17,13 @@ const POS: Record<number, [number, number][]> = {
   2: [[50, 100], [50, 0]], 6: [[50, 100], [6, 74], [6, 24], [50, 0], [94, 24], [94, 74]],
   9: [[50, 100], [19, 97], [2, 66], [6, 24], [33, 0], [67, 0], [94, 24], [98, 66], [81, 97]],
 };
+/** Telefone vietos tik virš ir po bendrų kortų juosta, kad jų niekas neuždengtų. */
 const UP: Record<number, [number, number][]> = {
-  2: [[50, 100], [50, 0]], 6: [[50, 100], [7, 76], [7, 22], [50, 0], [93, 22], [93, 76]],
-  9: [[50, 100], [9, 90], [3, 66], [3, 21], [27, 0], [73, 0], [97, 21], [97, 66], [91, 90]],
+  2: [[50, 100], [50, 0]], 6: [[50, 100], [8, 88], [5, 24], [50, 0], [95, 24], [92, 88]],
+  9: [[50, 100], [6, 88], [4, 24], [4, 0], [35, 0], [65, 0], [96, 0], [96, 24], [94, 88]],
 };
+/** Statymų žetonai telefone: atskirai nuo bendrų kortų, banko ir vietų. */
+const CHIP: Record<string, [number, number]> = { '50,100': [73, 81], '8,88': [14, 72], '6,88': [14, 72], '92,88': [86, 72], '94,88': [86, 72], '5,24': [33, 36], '4,24': [33, 36], '95,24': [67, 36], '96,24': [67, 36], '50,0': [50, 21], '4,0': [27, 25], '35,0': [41, 18], '65,0': [59, 18], '96,0': [73, 25] };
 export interface FeltProps {
   hand: Hand | null; me: number; bots: (string | null)[]; stacks: number[]; board: number[]; fmt: (x: number) => string;
   /** Matomos kortos: null – užverstos, undefined – jokių. */
@@ -39,7 +42,7 @@ export function Felt(p: FeltProps) {
       {p.bots.map((b, i) => {
         const [x, y] = pos[(i - p.me + n) % n], c = p.cards(i), out = !p.stacks[i] && (!h || h.folded[i]) , last = h && [...h.log].reverse().find((l) => l.seat === i && l.street === h.street), won = p.win?.[i] ?? 0;
         const bet = h && !over ? h.bet[i] : 0, turn = h && !over && h.toAct === i, folded = h?.folded[i];
-        const bx = 50 + (x - 50) * (p.up ? 0.5 : 0.62), by = 50 + (y - 50) * (p.up ? 0.62 : 0.5);
+        const [bx, by] = (p.up && CHIP[x + ',' + y]) || [50 + (x - 50) * 0.62, y ? 50 + (y - 50) * 0.5 : 19.5];
         const did = won ? '+' + p.fmt(won) : last && !over ? (last.allIn ? L('viskas', 'all in') : ({ fold: L('metė', 'folded'), check: L('nestatė', 'checked'), call: L('atsakė', 'called'), raiseTo: h!.log.filter((l) => l.street === last.street && l.raise).length > 1 || last.street === 0 ? L('kėlė', 'raised') : L('statė', 'bet') })[last.kind]) : folded && !p.places?.[i] && h ? L('metė', 'folded') : null;
         return (
           <div key={i}>
