@@ -1,4 +1,5 @@
 /** Stalo gylis: ėjimas iš anksto, tikslus statymo dydis, rankos eiga ir varžovo įpročiai prie stalo. */
+import { readFileSync } from 'node:fs';
 const SIZES = [[320, 640], [360, 640], [360, 740], [390, 844], [1440, 900]];
 /** Ne greitasis režimas: botai galvoja, todėl spėjama pasirinkti iš anksto. */
 const seat = async ({ p, go }, w, h, n = '6') => {
@@ -19,7 +20,15 @@ const fits = (p, sel, touch) => p.evaluate(([sel, touch]) => {
   for (const [i, x] of b.entries()) for (const y of b.slice(i + 1)) { if (x.contains(y)) continue; const a = x.getBoundingClientRect(), c = y.getBoundingClientRect(); if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 0.5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0.5) out.push(`dengiasi: ${x.textContent} ir ${y.textContent}`); }
   if (document.documentElement.scrollWidth > innerWidth) out.push('horizontalus perteklius'); return out;
 }, [sel, touch]);
+/** Kontrastas, vardai ir ARIA prie gyvo stalo (prieinamumo testas tikrina tik lobį). */
+const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+const clean = async (p, at) => { await p.waitForTimeout(400); await p.evaluate(axe); return (await p.evaluate(async () => (await axe.run(document.querySelector('.play'), { resultTypes: ['violations'] })).violations.filter((v) => ['serious', 'critical'].includes(v.impact)).flatMap((v) => v.nodes.map((n) => v.id + ' ' + n.target.join(' '))))).map((x) => at + ': ' + x); };
 export default (it) => {
+  it('stalo gylis: prieinamumas prie gyvo stalo', async (t) => {
+    const { p, ok } = t; await seat(t, 390, 844); await p.emulateMedia({ reducedMotion: 'reduce' }); const bad = [], a = p.locator('.ahead .btn').first();
+    ok(await until(p, () => a.isVisible()), 'nebuvo progos rinktis'); await a.click(); bad.push(...await clean(p, 'pasirinkta')); ok(await until(p, async () => (await p.locator('.bets').isVisible()) && (await p.locator('.board .card').count()) > 0), 'nėra flopo'); bad.push(...await clean(p, 'statymas'));
+    await p.locator('.tapseat').nth(2).click(); bad.push(...await clean(p, 'eiga')); ok(!bad.length, bad.slice(0, 5).join('; '));
+  });
   for (const [w, h] of SIZES) it(`stalo gylis ${w}×${h}: dydis, eiga ir ėjimas iš anksto telpa`, async (t) => {
     const { p, ok } = t, touch = w < 860; await seat(t, w, h, w === 320 ? '9' : '6'); const bad = [];
     ok(await until(p, () => p.locator('.stp').first().isVisible()), 'nebuvo progos kelti'); bad.push(...await fits(p, '.bets button, .bets .exact', touch));
