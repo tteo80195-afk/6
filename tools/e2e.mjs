@@ -37,7 +37,7 @@ it('dice: balansas, istorija ir raundo atkūrimas', async ({ p, go, ok, ls }) =>
   ok(h.length === 6, 'raundų ' + h.length);
   ok(bal === 100_000_000 + h.reduce((s, r) => s + r.payout - r.bet, 0), 'balansas nesutampa');
   await go('index/tikrinti'); await p.getByRole('button', { name: /Atskleisti serverio/ }).click();
-  for (const r of h) { await go('index/tikrinti/' + r.id); const t = await p.locator('main').innerText(); ok(t.includes('Baigtis: ' + r.text[0]), 'neatkurta: ' + r.text[0]); }
+  for (const r of h) { await go('index/tikrinti/' + r.id); const t = await p.locator('main').innerText(); ok(t.includes('Baigtis: ' + r.text[0].replace(/(\d)\.(?=\d)/g, '$1,')), 'neatkurta: ' + r.text[0]); }
 });
 it('minos: raundas išlieka perkrovus, išsiėmimas teisingas', async ({ p, go, ok, ls }) => {
   await go('blyksnis/mines');
@@ -84,7 +84,7 @@ it('visi puslapiai: be 18+ patvirtinimo žaidimo nėra, juosta matoma', async ({
 it('du skirtukai: bendra piniginė, raundas neišmokamas dukart', async ({ p, go, ok, ls, ctx }) => {
   await go('blyksnis/mines'); await p.locator('.first .btn.main').click(); await p.waitForTimeout(100);
   const q = await ctx.newPage(); await q.goto(base + 'blyksnis.html#/mines'); await q.waitForTimeout(400);
-  for (const x of [p, q]) { await x.locator('.sea button').nth(3).click(); await x.waitForTimeout(80); }
+  for (const x of [p, q]) { const t = x.locator('.sea button').nth(3); if (await t.isEnabled()) await t.click(); await x.waitForTimeout(80); } // antrame skirtuke langelis jau atverstas
   for (const x of [p, q]) if (await x.locator('.btn.cash').count()) { await x.locator('.btn.cash').click({ timeout: 800 }).catch(() => {}); await x.waitForTimeout(80); }
   const h = await ls('history'); ok(h.length === 1, 'įrašų ' + h.length); ok(await ls('balance') === 100_000_000 - 100_000 + h[0].payout, 'balansas');
   ok((await q.locator('.bal strong').innerText()) === (await p.locator('.bal strong').innerText()), 'skirtingi balansai');

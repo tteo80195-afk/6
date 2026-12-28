@@ -45,6 +45,7 @@ npm run e2e                              # žaidimų eiga tikroje naršyklėje
 npm run sim                              # po 10 mln. raundų kiekvienam nustatymui → src/data/rtp.json
 node tools/raundas.mjs --pagalba         # vieno raundo perskaičiavimas
 node tools/pokeris.mjs --lygybe '{"holes":[["As","Ah"],["Kd","Kc"]],"board":[]}'
+node tools/pokeris.mjs '{"variantas":"omaha","stacks":[…],…}'   # Pot-limit Omaha: rankos po 4 kortas, maxRaiseTo riboja bankas
 node tools/treniruoklis.mjs --rodyti     # visos treniruoklio situacijos su skaičiais
 ```
 

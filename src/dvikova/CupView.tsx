@@ -1,3 +1,4 @@
+import { syncAll } from '../app/store';
 import { First } from '../ui/first';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, cr, signed } from '../app/i18n';
@@ -30,7 +31,7 @@ export function CupView() {
   const mine = o && cur ? o.rounds[seen]?.[0] : undefined;
   useEffect(() => { const el = box.current?.querySelector('.now') as HTMLElement | null; if (el && box.current) box.current.scrollTo({ left: el.offsetLeft - 20, behavior: 'smooth' }); }, [seen]);
   const enter = () => {
-    if (cur || !take(p.fee)) return; const k = next.value, s = k.s.slice(0, p.n), hash = commit(jointSeed(s)); sfx.horn();
+    syncAll(); if (active.value[key] || !take(p.fee)) return; const k = next.value, s = k.s.slice(0, p.n), hash = commit(jointSeed(s)); sfx.horn();
     // Skaičiai jau užrakinti; įrašomi iškart, kad perkrovus puslapį turnyras tęstųsi tas pats
     const e: Opened = { hash, code: k.code, nonce: k.nonce, s }; opened.value = [e, ...opened.value].slice(0, 300); next.value = { ...k, nonce: k.nonce + 1, s: k.s.map((_, i) => commit(k.s[i] + 'x' + crypto.getRandomValues(new Uint32Array(8)).join())) };
     setDone(null); setRun(null); setActive(key, { p, bots: someBots(p.n - 1), s, ref: { hash, client: k.code, nonce: k.nonce }, seen: 0 } satisfies Cup);
@@ -43,6 +44,7 @@ export function CupView() {
   const step = async () => {
     if (busy || !cur || !mine || !o) return; nr.current++; setFoe(who(mine.b));
     await reveal(p.game, mine.o, nr.current, (x) => alive.current && setRun(x), settings.value.fast || reduced()); if (!alive.current) return;
+    syncAll(); const at = active.value[key] as Cup | undefined; if (at?.ref.nonce !== cur.ref.nonce || at.seen !== cur.seen) return; // kitas skirtukas jau žengė šį žingsnį
     const x = { ...cur, seen: cur.seen + 1 }; if (mine.win === 0) { sfx.bell(); if (x.seen === o.rounds.length) finish(x); else setActive(key, x); } else finish(x);
     await sleep(50);
   };

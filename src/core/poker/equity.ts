@@ -1,5 +1,6 @@
 import type { Rng } from '../sg1';
-import { evalCards, pr, ps, score } from './eval';
+import { evalHand, evalOmaha, pr, ps, score } from './eval';
+import { equityOmaha, pctOmaha } from './omaha';
 import { ORDER } from './order';
 
 /** 169 pradinių rankų klasė: poros įstrižainėje, tos pačios spalvos virš jos. */
@@ -8,6 +9,8 @@ export const klass = (a: number, b: number) => { const x = pr(a), y = pr(b), hi 
 export const PCT = new Float64Array(169);
 { let n = 0; for (const k of ORDER) { const x = Math.floor(k / 13), y = k % 13, c = x === y ? 6 : x > y ? 4 : 12; PCT[k] = (n + c / 2) / 1326; n += c; } }
 export const pctOf = (a: number, b: number) => PCT[klass(a, b)];
+/** Ta pati dalis pagal kortų skaičių: Omahos keturioms – apytikslė. */
+export const pctHand = (h: readonly number[]) => (h.length > 2 ? pctOmaha(h) : pctOf(h[0], h[1]));
 
 /** Tikėtinas varžovo diapazonas: rankos tarp from ir to (pagal PCT) ir kiek jis atkaklus lentoje. */
 export interface Range { from: number; to: number; /** 0 – bet kas, 1 – tik porą ar traukimą turinčios rankos */ made: number }
@@ -28,6 +31,7 @@ export function connects(a: number, b: number, board: readonly number[]) {
 
 /** Monte Carlo: tikimybė laimėti banką prieš kiekvieną iš varžovų diapazonų (lygiosios dalijamos). */
 export function equity(hero: readonly number[], board: readonly number[], opps: readonly Range[], iters: number, r: Rng): number {
+  if (hero.length > 2) return equityOmaha(hero, board, opps, iters, r);
   const used = new Uint8Array(52), b = new Int32Array(4), k = opps.length, hole = new Int32Array(2 * k);
   let win = 0, n = 0;
   for (let t = 0; t < iters; t++) {
@@ -55,7 +59,7 @@ export function equity(hero: readonly number[], board: readonly number[], opps: 
 /** Tikslios tikimybės žinant visas kortas (nuo flopo – visos likusios lentos; prieš flopą – atranka). */
 export function showdownEquity(holes: readonly (readonly number[])[], board: readonly number[], r: Rng, iters = 20000): number[] {
   const out = holes.map(() => 0), used = new Set([...holes.flat(), ...board]), left = Array.from({ length: 52 }, (_, i) => i).filter((c) => !used.has(c)), need = 5 - board.length; let n = 0;
-  const add = (b: readonly number[]) => { const s = holes.map((h) => evalCards([...h, ...b])), m = Math.max(...s), w = s.filter((x) => x === m).length; s.forEach((x, i) => { if (x === m) out[i] += 1 / w; }); n++; };
+  const add = (b: readonly number[]) => { const s = holes.map((h) => evalHand(h, b)), m = Math.max(...s), w = s.filter((x) => x === m).length; s.forEach((x, i) => { if (x === m) out[i] += 1 / w; }); n++; };
   if (need === 0) add(board);
   else if (need === 1) for (const c of left) add([...board, c]);
   else if (need === 2) for (let i = 0; i < left.length; i++) for (let j = i + 1; j < left.length; j++) add([...board, left[i], left[j]]);
@@ -65,9 +69,15 @@ export function showdownEquity(holes: readonly (readonly number[])[], board: rea
 
 /** Visos likusios lentos be atrankos: prieš flopą dviem – 1 712 304, trims – 1 370 754. */
 export function exactEquity(holes: readonly (readonly number[])[], board: readonly number[] = [], dead: readonly number[] = []) {
+  if (holes[0].length > 2) return exactOmaha(holes, board, dead);
   const k = holes.length, win = holes.map(() => 0), tie = holes.map(() => 0), eq = holes.map(() => 0), used = new Set([...holes.flat(), ...board, ...dead]), left = Array.from({ length: 52 }, (_, i) => i).filter((c) => !used.has(c)), b = new Int32Array(4), sc = new Int32Array(k); let n = 0;
   const hb = holes.map((h) => { const m = new Int32Array(4); bits(h, m); return m; }); bits(board, b);
   const show = () => { let m = -1, w = 0; for (let i = 0; i < k; i++) { const h = hb[i], s = (sc[i] = score(b[0] | h[0], b[1] | h[1], b[2] | h[2], b[3] | h[3])); if (s > m) { m = s; w = 1; } else if (s === m) w++; } for (let i = 0; i < k; i++) if (sc[i] === m) { eq[i] += 1 / w; if (w === 1) win[i]++; else tie[i]++; } n++; };
   const go = (from: number, need: number) => { if (!need) return show(); for (let i = from; i <= left.length - need; i++) { const c = left[i], s = ps(c), x = 1 << pr(c); b[s] |= x; go(i + 1, need - 1); b[s] &= ~x; } }; go(0, 5 - board.length);
+  return { equity: eq.map((x) => x / n), win: win.map((x) => x / n), tie: tie.map((x) => x / n), boards: n };
+}
+function exactOmaha(holes: readonly (readonly number[])[], board: readonly number[], dead: readonly number[]) {
+  const win = holes.map(() => 0), tie = holes.map(() => 0), eq = holes.map(() => 0), used = new Set([...holes.flat(), ...board, ...dead]), left = Array.from({ length: 52 }, (_, i) => i).filter((c) => !used.has(c)), b = [...board]; let n = 0;
+  const go = (from: number) => { if (b.length === 5) { const s = holes.map((h) => evalOmaha(h, b)), m = Math.max(...s), w = s.filter((x) => x === m).length; s.forEach((x, i) => { if (x === m) { eq[i] += 1 / w; (w === 1 ? win : tie)[i]++; } }); n++; return; } for (let i = from; i < left.length; i++) { b.push(left[i]); go(i + 1); b.pop(); } }; go(0);
   return { equity: eq.map((x) => x / n), win: win.map((x) => x / n), tie: tie.map((x) => x / n), boards: n };
 }

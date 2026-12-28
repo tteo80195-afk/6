@@ -1,3 +1,4 @@
+import { useRound } from '../app/useround';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, cr, num, pct, signed } from '../app/i18n';
 import { active, begin, closeRound, drawStream, setActive, settings, streamOf, take, type SeedRef } from '../app/bank';
@@ -45,15 +46,18 @@ export function Blackjack() {
     if (payout > all) sfx.win(payout / all); else sfx.lose();
   };
   const go = (x: St) => { live.current = x; setActive('blackjack', x); setSt(x); setShown(2); const r = replay(x); if (r.phase === 'done') void finish(x, r); };
-  useEffect(() => { const x = live.current; if (x) { const r = replay(x); if (r.phase === 'done') void finish(x, r); } }, []);
+  // Kitame skirtuke baigta dalinti ranka užbaigiama čia, jei anas skirtukas to nespėjo
+  const wrap = useRef(() => {}); wrap.current = () => { const x = live.current; if (!x || busy || document.hidden) return; const r = replay(x); if (r.phase === 'done') void finish(x, r); };
+  const fresh = useRound<St>('blackjack', live, (x) => { setSt(x); setEnd(null); setTip(null); setMiss(null); setShown(2); setTimeout(() => wrap.current(), 3000); });
+  useEffect(() => { const f = () => wrap.current(); f(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
 
   const deal = () => {
-    if (live.current || !begin(bet.value)) return;
+    fresh(); if (live.current || !begin(bet.value)) return;
     setEnd(null); setTip(null); setMiss(null); sfx.card();
     go({ ref: drawStream().ref, bet: bet.value, actions: [] });
   };
   const move = (a: Act) => {
-    const x = live.current; if (!x || busy) return;
+    fresh(); const x = live.current; if (!x || busy) return;
     const cur = replay(x); if (!legal(cur).includes(a)) return;
     const more = extra(a, x.bet); if (more && !take(more)) return;
     const adv = tip ?? advise(cur), good = adv.best === a;

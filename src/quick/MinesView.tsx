@@ -1,3 +1,4 @@
+import { useRound } from '../app/useround';
 import { useRef, useState } from 'preact/hooks';
 import { L, cr, mul, num, signed } from '../app/i18n';
 import { active, drawStream, closeRound, setActive, settings, streamOf, begin, type SeedRef } from '../app/bank';
@@ -20,10 +21,11 @@ export function Mines() {
   const [picks, setPicks] = useState<number[]>([]);
   const live = useRef(st); live.current = st;
   const field = useRef<number[]>([]);
+  const fresh = useRound<St>('mines', live, (x) => { const s = x && streamOf(x.ref); field.current = s ? minesField(s, x!.mines) : []; if (x) setCount(x.mines); setSt(x); setEnd(null); });
   if (st && !field.current.length) { const s = streamOf(st.ref); field.current = s ? minesField(s, st.mines) : []; }
 
   const start = (): St | null => {
-    if (live.current || !begin(bet.value)) return null;
+    fresh(); if (live.current || !begin(bet.value)) return null;
     const { ref, stream } = drawStream();
     field.current = minesField(stream, count);
     const s = { ref, bet: bet.value, mines: count, open: [] };
@@ -43,13 +45,13 @@ export function Mines() {
     return net;
   };
   const open = (i: number) => {
-    const s = live.current; if (!s || s.open.includes(i)) return;
+    fresh(); const s = live.current; if (!s || s.open.includes(i)) return;
     if (field.current.includes(i)) return void finish(s, i);
     const n = { ...s, open: [...s.open, i] };
     live.current = n; setActive('mines', n); setSt(n); sfx.step(n.open.length - 1);
     if (n.open.length === TILES - n.mines) finish(n, -1);
   };
-  const cash = () => { const s = live.current; if (s?.open.length) finish(s, -1); };
+  const cash = () => { fresh(); const s = live.current; if (s?.open.length) finish(s, -1); };
   const random = () => { const s = live.current; if (!s) return; const left = [...Array(TILES).keys()].filter((i) => !s.open.includes(i)); open(left[Math.floor(Math.random() * left.length)]); };
 
   const a = useAuto(async () => {

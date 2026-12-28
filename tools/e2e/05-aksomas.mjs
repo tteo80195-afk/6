@@ -15,7 +15,7 @@ export default (it) => {
     ok(await ls('balance') === START + h.reduce((s, r) => s + r.payout - r.bet, 0), 'balansas');
     const sk = await ls('bjskill'); ok(sk === null || sk.n === sk.good, 'patarėjas nesutampa su strategija');
     await go('index/tikrinti'); await p.getByRole('button', { name: /Atskleisti serverio/ }).click();
-    for (const r of h) { await go('index/tikrinti/' + r.id); ok((await p.locator('main').innerText()).includes('Baigtis: ' + r.text[0]), 'neatkurta ' + r.text[0]); }
+    for (const r of h) { await go('index/tikrinti/' + r.id); ok((await p.locator('main').innerText()).includes('Baigtis: ' + r.text[0].replace(/(\d)\.(?=\d)/g, '$1,')), 'neatkurta ' + r.text[0]); }
   });
   it('blackjack: sėklos keisti raundo metu neleidžiama', async ({ p, go, ok, ls }) => {
     await go('aksomas/blackjack');

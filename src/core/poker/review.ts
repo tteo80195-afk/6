@@ -1,17 +1,17 @@
 import type { Text } from '../game';
 import type { Rng } from '../sg1';
-import { apply, deal, options, STREET_CARDS, type ActKind, type Hand } from './engine';
-import { equity, pctOf, showdownEquity } from './equity';
+import { apply, deal, options, STREET_CARDS, type ActKind, type Hand, type Variant } from './engine';
+import { equity, pctHand, showdownEquity } from './equity';
 import { rangeOf, viesa, type Seen } from './bots';
 
 export type Move = [seat: number, kind: ActKind, to?: number];
 /** Sužaista ranka: iš jos atkuriama viskas – ir atkūrimas, ir analizė. */
-export interface Played { n: number; me: number; start: number[]; button: number; sb: number; bb: number; ante: number; holes: number[][]; board: number[]; moves: Move[]; seen?: Seen[] }
+export interface Played { n: number; me: number; start: number[]; button: number; sb: number; bb: number; ante: number; holes: number[][]; board: number[]; moves: Move[]; seen?: Seen[]; /** Senuose įrašuose nėra – tai Holdem. */ variant?: Variant }
 
 export interface Step { hand: Hand; move: Move | null; board: number[] }
 /** Būsena po kiekvieno veiksmo (0 – ką tik išdalyta). */
 export function steps(p: Played): Step[] {
-  const out: Step[] = [], h = deal({ stacks: p.start, button: p.button, sb: p.sb, bb: p.bb, ante: p.ante }), snap = (move: Move | null) => out.push({ hand: structuredClone(h), move, board: p.board.slice(0, STREET_CARDS[h.street]) });
+  const out: Step[] = [], h = deal({ stacks: p.start, button: p.button, sb: p.sb, bb: p.bb, ante: p.ante, variant: p.variant }), snap = (move: Move | null) => out.push({ hand: structuredClone(h), move, board: p.board.slice(0, STREET_CARDS[h.street]) });
   snap(null); for (const m of p.moves) { apply(h, { seat: m[0], kind: m[1], to: m[2] }); snap(m); }
   return out;
 }
@@ -30,7 +30,7 @@ export function review(p: Played, r: Rng, fmt: (chips: number) => string, iters 
     if (move[0] !== p.me) return;
     const { hand: h, board } = st[k], o = options(h), v = viesa(h, board, p.seen), i = p.me, hole = p.holes[i];
     const opps = h.folded.flatMap((f, j) => (f || j === i ? [] : [j])), cap = h.put[i] + o.toCall, pot = h.put.reduce((a, b) => a + Math.min(b, cap), 0), need = o.toCall / (pot + o.toCall); // varžovo perteklius, kurio atsakyti neturi iš ko, grįžta jam
-    const eq = equity(hole, board, opps.map((j) => rangeOf(v, j)), iters, r), pc = pctOf(hole[0], hole[1]), raised = h.log.some((l) => l.raise && l.street === 0);
+    const eq = equity(hole, board, opps.map((j) => rangeOf(v, j)), iters, r), pc = pctHand(hole), raised = h.log.some((l) => l.raise && l.street === 0);
     // Kiek iš tos tikimybės realiai pavyksta realizuoti, kai dar bus lažybų
     const real = [pc < 0.25 ? 0.95 : 0.78, 0.9, 0.95, 1][h.street], S = STREET[h.street], call = eq * (pot + o.toCall) - o.toCall;
     let level: Decision['level'] = 'ok', loss = 0, text: Text, code: Leak | null = null;
@@ -71,6 +71,6 @@ export function verdict(d: readonly Decision[], bb: number, num: (x: number) => 
 }
 /** Tikros visų nepasidavusiųjų tikimybės tuo metu (atkūrimui). */
 export function trueEquity(p: Played, s: Step, r: Rng): (number | null)[] {
-  const live = s.hand.folded.flatMap((f, i) => (f ? [] : [i])), e = live.length > 1 ? showdownEquity(live.map((i) => p.holes[i]), s.board, r, 6000) : [1];
+  const live = s.hand.folded.flatMap((f, i) => (f ? [] : [i])), e = live.length > 1 ? showdownEquity(live.map((i) => p.holes[i]), s.board, r, p.variant === 'omaha' ? 3000 : 6000) : [1];
   return s.hand.folded.map((f, i) => (f ? null : e[live.indexOf(i)]));
 }

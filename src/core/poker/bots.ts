@@ -1,7 +1,7 @@
 import type { Text } from '../game';
 import type { Rng } from '../sg1';
 import { options, type Action, type Hand, type Log } from './engine';
-import { equity, pctOf, type Range } from './equity';
+import { equity, pctHand, type Range } from './equity';
 
 /** Viskas, ką prie stalo mato kiekvienas. Svetimų kortų, kaladės ir sėklos čia nėra – botas jų gauti negali. */
 export interface VieszaBusena {
@@ -54,7 +54,7 @@ export function rangeOf(s: Pick<VieszaBusena, 'log' | 'seen' | 'bbSeat'>, i: num
   return { from, to, made: Math.min(0.92, Math.max(0, made)) };
 }
 
-/** Sprendimas iš viešos būsenos ir savo dviejų kortų. */
+/** Sprendimas iš viešos būsenos ir savo kortų: dviejų arba, Omahoje, keturių (tada diapazonai ir lygybė skaičiuojami keturioms). */
 export function decide(s: VieszaBusena, hole: readonly number[], z: Style, r: Rng): Action {
   const i = s.toAct, pot = s.put.reduce((a, b) => a + b, 0), me = s.stacks[i], mine = s.bet[i], rivals = s.folded.flatMap((f, j) => (f || j === i ? [] : [j]));
   const fold = (): Action => ({ seat: i, kind: s.toCall ? 'fold' : 'check' }), flat = (): Action => ({ seat: i, kind: s.toCall ? 'call' : 'check' });
@@ -64,7 +64,7 @@ export function decide(s: VieszaBusena, hole: readonly number[], z: Style, r: Rn
     return { seat: i, kind: 'raiseTo', to: Math.max(s.minRaiseTo, Math.min(s.maxRaiseTo!, to)) };
   };
   if (s.street === 0) {
-    const p = pctOf(hole[0], hole[1]), pre = s.log.filter((l) => l.street === 0), raises = pre.filter((l) => l.raise).length, callers = pre.filter((l) => l.kind === 'call').length;
+    const p = pctHand(hole), pre = s.log.filter((l) => l.street === 0), raises = pre.filter((l) => l.raise).length, callers = pre.filter((l) => l.kind === 'call').length;
     // Kiek žaidėjų dar veiks po manęs (be blindų) – kuo mažiau, tuo laisviau
     let behind = 0; for (let k = 1; k < s.n; k++) { const j = (i + k) % s.n; if (j === s.sbSeat) break; if (!s.folded[j]) behind++; }
     if (i === s.sbSeat || i === s.bbSeat) behind = 0;

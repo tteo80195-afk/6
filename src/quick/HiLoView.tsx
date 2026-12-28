@@ -1,3 +1,4 @@
+import { useRound } from '../app/useround';
 import { useRef, useState } from 'preact/hooks';
 import { L, cr, mul, num, signed } from '../app/i18n';
 import { active, drawStream, closeRound, setActive, streamOf, begin, type SeedRef } from '../app/bank';
@@ -25,10 +26,11 @@ export function HiLo() {
   const [st, setSt] = useState<St | null>(() => active.value.hilo ?? null);
   const [end, setEnd] = useState<{ cards: number[]; net: number; mult: number; moves: Mv[] } | null>(null);
   const live = useRef(st); live.current = st;
+  const fresh = useRound<St>('hilo', live, (x) => { setSt(x); setEnd(null); });
   const v = st ? replay(st) : null;
 
   const start = () => {
-    if (live.current || !begin(bet.value)) return;
+    fresh(); if (live.current || !begin(bet.value)) return;
     const { ref } = drawStream(); const s: St = { ref, bet: bet.value, moves: [] };
     live.current = s; setActive('hilo', s); setSt(s); setEnd(null); sfx.card();
   };
@@ -42,14 +44,14 @@ export function HiLo() {
     if (payout > s.bet) sfx.win(mult); else sfx.lose();
   };
   const move = (g: Mv['g']) => {
-    const s = live.current; if (!s || s.moves.length >= HILO_MAX - 1) return;
+    fresh(); const s = live.current; if (!s || s.moves.length >= HILO_MAX - 1) return;
     const n = { ...s, moves: [...s.moves, { g }] }, r = replay(n);
     sfx.card();
     if (r.dead) return finish(n, r);
     live.current = n; setActive('hilo', n); setSt(n);
     if (g !== 'skip') sfx.step(r.guesses - 1);
   };
-  const cash = () => { const s = live.current; if (!s) return; const r = replay(s); finish(s, r); };
+  const cash = () => { fresh(); const s = live.current; if (!s) return; const r = replay(s); finish(s, r); };
   useKeys({ space: () => (live.current ? cash() : start()), arrowup: () => move('hi'), arrowdown: () => move('lo'), arrowright: () => move('skip') });
 
   const cards = v?.cards ?? end?.cards ?? [], cur = cards.length ? cards[cards.length - 1] : null, rank = cur === null ? 5 : cur % 13;

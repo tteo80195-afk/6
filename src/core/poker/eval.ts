@@ -59,3 +59,32 @@ export function bestFive(cards: readonly number[]): number[] {
 const RT = '23456789TJQKA', ST = 'shdc';
 export const parseCard = (t: string) => { const r = RT.indexOf(t[0].toUpperCase()), s = ST.indexOf(t[1].toLowerCase()); if (r < 0 || s < 0 || t.length !== 2) throw new Error('bloga korta: ' + t); return s * 13 + ((r + 1) % 13); };
 export const fmtCard = (c: number) => RT[pr(c)] + ST[ps(c)];
+
+/* ---------- Omaha: lygiai dvi savos ir trys lentos kortos ---------- */
+const HP = new Int32Array(24), BT = new Int32Array(40);
+/** Lentos trejetų kaukės (iki 10) į out; grąžina, kiek jų. Mažiau nei trys kortos – nėra. */
+export function triples(b: ArrayLike<number>, n: number, out: Int32Array): number {
+  let k = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let l = j + 1; l < n; l++) {
+    const o = 4 * k++; out[o] = out[o + 1] = out[o + 2] = out[o + 3] = 0;
+    out[o + ps(b[i])] |= 1 << pr(b[i]); out[o + ps(b[j])] |= 1 << pr(b[j]); out[o + ps(b[l])] |= 1 << pr(b[l]);
+  }
+  return k;
+}
+/** Geriausia iš visų porų ir trejetų; h – rankos kortos nuo vietos at, cnt kortų. */
+export function scoreOmaha(h: ArrayLike<number>, at: number, cnt: number, t: Int32Array, k: number): number {
+  let m = 0, best = 0;
+  for (let i = 0; i < cnt; i++) for (let j = i + 1; j < cnt; j++) { const o = 4 * m++, x = h[at + i], y = h[at + j]; HP[o] = HP[o + 1] = HP[o + 2] = HP[o + 3] = 0; HP[o + ps(x)] |= 1 << pr(x); HP[o + ps(y)] |= 1 << pr(y); }
+  for (let i = 0; i < m; i++) for (let j = 0; j < k; j++) { const a = 4 * i, b = 4 * j, s = score(HP[a] | t[b], HP[a + 1] | t[b + 1], HP[a + 2] | t[b + 2], HP[a + 3] | t[b + 3]); if (s > best) best = s; }
+  return best;
+}
+export const evalOmaha = (hole: readonly number[], board: readonly number[]) => scoreOmaha(hole, 0, hole.length, BT, triples(board, board.length, BT));
+/** Rankos įvertis pagal kortų skaičių: keturios – Omaha, dvi – Holdem. */
+export const evalHand = (hole: readonly number[], board: readonly number[]) => (hole.length > 2 ? evalOmaha(hole, board) : evalCards([...hole, ...board]));
+/** Penkios kortos, iš kurių sudaryta geriausia ranka. */
+export function bestHand(hole: readonly number[], board: readonly number[]): number[] {
+  if (hole.length <= 2) return bestFive([...hole, ...board]);
+  const s = evalOmaha(hole, board), n = board.length;
+  for (let a = 0; a < hole.length; a++) for (let b = a + 1; b < hole.length; b++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) { const f = [hole[a], hole[b], board[i], board[j], board[k]]; if (evalCards(f) === s) return f; }
+  return [];
+}

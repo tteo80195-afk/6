@@ -1,3 +1,4 @@
+import { useRound } from '../app/useround';
 import { string, twang, type Drone } from '../app/moments';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, cr, mul, num, signed } from '../app/i18n';
@@ -26,6 +27,7 @@ export function Crash() {
   const snapAt = useRef(0);
   const trail = useRef(1), hum = useRef<Drone | null>(null);
   useEffect(() => () => hum.current?.stop(), []);
+  const fresh = useRound<Flight>('crash', live, (x) => { const s = x && streamOf(x.ref); point.current = s ? crashFrom(s.next()) : 0; setFl(x); setEnd(null); if (!x) { done.current?.(0); done.current = null; } });
 
   if (fl && !point.current) { const s = streamOf(fl.ref); point.current = s ? crashFrom(s.next()) : 1; }
   const mNow = (f: Flight) => Math.floor(100 * Math.exp((K * (Date.now() - f.t0)) / 1000)) / 100;
@@ -48,6 +50,7 @@ export function Crash() {
   };
 
   const step = () => {
+    if (document.hidden) return; // baigtis jau nulemta: užbaigiama grįžus, kad du skirtukai nekeistų piniginės vienu metu
     const f = live.current; if (!f) return;
     const m = mNow(f), p = point.current;
     if (f.auto && f.auto <= p && m >= f.auto) finish(f, f.auto);
@@ -56,16 +59,16 @@ export function Crash() {
   useEffect(() => { const id = setInterval(step, 40); wake.current?.(); return () => clearInterval(id); }, []);
 
   const launch = (withAuto: boolean): Flight | null => {
-    if (live.current || !begin(bet.value)) return null;
+    fresh(); if (live.current || !begin(bet.value)) return null;
     const { ref, stream } = drawStream();
     point.current = crashFrom(stream.next());
     const f: Flight = { ref, bet: bet.value, auto: withAuto ? target : 0, t0: Date.now(), half: 0 };
     setActive('crash', f); live.current = f; setEnd(null); setFl(f); sfx.bet(); wake.current?.();
     return f;
   };
-  const cash = () => { const f = live.current; if (!f) return; const m = mNow(f); if (m >= point.current) finish(f, 0); else finish(f, Math.max(1, m)); };
+  const cash = () => { fresh(); const f = live.current; if (!f) return; const m = mNow(f); if (m >= point.current) finish(f, 0); else finish(f, Math.max(1, m)); };
   const half = () => {
-    const f = live.current; if (!f || f.half) return;
+    fresh(); const f = live.current; if (!f || f.half) return;
     const m = mNow(f); if (m >= point.current) return finish(f, 0);
     const n = { ...f, half: m }; live.current = n; setActive('crash', n); setFl(n); sfx.bell(3);
   };

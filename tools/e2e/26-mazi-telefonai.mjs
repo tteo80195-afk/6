@@ -1,0 +1,14 @@
+/** Žemas telefonas: visi statymo laukai matomi ir paspaudžiami be slinkimo; meniu vardai nuo 1100 px. */
+const cut = (p, sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !h || !(e === h || e.contains(h) || h.contains(e)) || r.left < 0 || r.right > innerWidth + 0.5; }).map((e) => (e.textContent || e.className.baseVal || e.className).slice(0, 20)), sel);
+export default (it) => {
+  for (const [w, h] of [[390, 664], [360, 640]]) it(`maži telefonai ${w}×${h}: statymo laukai neuždengti`, async ({ p, go, ok }) => {
+    await p.setViewportSize({ width: w, height: h }); const bad = [], look = async (r, sel, n) => { const c = await p.locator(sel).count(); if (c < n) bad.push(`${r}: rasta ${c}`); const x = await cut(p, sel); if (x.length) bad.push(`${r}: ${x.join(', ')}`); };
+    await go('aksomas/bakara'); await look('bakara', '.bac-bet, .bac-bet strong', 6);
+    await go('aksomas/rulete'); const r = await p.evaluate(() => { const t = [...document.querySelectorAll('.rboard text')]; return ['0', '1', '6', '9', '12', 'raud.', 'juoda'].filter((n) => { const e = t.find((x) => x.textContent === n), b = e?.getBoundingClientRect(), hit = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !hit?.closest('.rboard') || hit.closest('.dock'); }); }); if (r.length) bad.push('ruletė: ' + r.join(', '));
+    await go('dvikova/minos'); await look('minos', '.g-minos .half.a h2, .g-minos .half.a .sign, .g-minos .half.a .total', 3); ok(await p.evaluate(() => { const f = document.querySelector('.g-minos .half.a .field5 > div').getBoundingClientRect(), d = document.querySelector('.dv-dock').getBoundingClientRect(); return f.bottom <= d.top + 1; }), 'minų laukas po juosta');
+    await go('skrynios/dvikova'); await look('skrynių dvikova', '.arena .reel, .arena .sum', 4); await p.locator('.dock .btn.main').click(); await p.waitForTimeout(250); await look('skrynių dvikova vyksta', '.arena .reel, .arena .sum', 4); ok(!bad.length, bad.join('; '));
+  });
+  it('meniu vardai matomi nuo 1100 px vienoje eilutėje', async ({ p, go, ok }) => {
+    for (const w of [1100, 1181, 1280, 1366]) for (const y of ['stalas', 'lyga']) { await p.setViewportSize({ width: w, height: 700 }); await go(y); const r = await p.evaluate(() => { const a = [...document.querySelectorAll('.pier a')]; return { n: a.filter((e) => [...e.querySelectorAll('span')].some((s) => s.getBoundingClientRect().width > 20)).length, all: a.length, rows: new Set(a.map((e) => Math.round(e.getBoundingClientRect().top))).size, over: a[a.length - 1].getBoundingClientRect().right > document.querySelector('.wallet').getBoundingClientRect().left || document.documentElement.scrollWidth > innerWidth }; }); ok(r.n === r.all && r.rows === 1 && !r.over, `${y} ${w}: ${JSON.stringify(r)}`); }
+  });
+};

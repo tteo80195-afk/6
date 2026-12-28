@@ -9,12 +9,14 @@ import { UNIT } from '../core/units';
 import { FairStream } from '../core/sg1';
 import { STYLES, rangeOf, viesa } from '../core/poker/bots';
 import { equity } from '../core/poker/equity';
-import { CATS, bestFive, evalCards } from '../core/poker/eval';
+import { CATS, bestHand, evalHand } from '../core/poker/eval';
+import type { Variant } from '../core/poker/engine';
+import { OMAHA, OmahaRules } from './omaha';
 import { Felt, Mark, botName } from './Felt';
 import { Trainer } from './Trainer';
 import { Week, syncWeek } from './Week';
 import { HandLine, Replay, verdictOf } from './Review';
-import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitMtt, sitSng, table, topUp, view, waiting, FLY, GAP, dealAt, dealNo, type Room } from './room';
+import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitMtt, sitSng, table, topUp, view, waiting, FLY, GAP, dealAt, dealNo, handSize, type Room } from './room';
 import { turn } from '../app/moments';
 
 const useUp = () => { const [up, set] = useState(innerWidth < 860); useEffect(() => { const f = () => set(innerWidth < 860); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return up; };
@@ -25,17 +27,18 @@ export function Stalas() {
 }
 
 function Lobby() {
-  const [mode, setMode] = useState<'cash' | 'sng'>('cash'), [n, setN] = useState(6), [bb, setBb] = useState(STAKES[1]), [fee, setFee] = useState(50 * UNIT);
+  const [mode, setMode] = useState<'cash' | 'sng'>('cash'), [n, setN] = useState(6), [bb, setBb] = useState(STAKES[1]), [fee, setFee] = useState(50 * UNIT), [va, setVa] = useState<Variant>(hands.value[0]?.variant ?? 'holdem'), omaha = va === 'omaha';
   const buy = 100 * bb, poor = balance.value < (mode === 'cash' ? 40 * bb : fee), sit = Math.min(buy, balance.value);
   return (
     <section class="lobby">
       <div class="lob-text">
         <h1>{L('Sėsk prie stalo', 'Take a seat')}</h1>
-        <p>{L('Texas Hold’em prieš šešių stilių botus. Po kiekvienos rankos viename sakinyje sužinosi, kur suklydai ir kiek tai kainavo.', 'Texas Hold’em against bots of six styles. After every hand, one sentence tells you where you went wrong and what it cost.')}</p>
+        <p>{omaha ? L('Pot-limit Omaha prieš šešių stilių botus: keturios kortos, iš jų žaidžia lygiai dvi, o kelti galima iki banko dydžio.', 'Pot-limit Omaha against bots of six styles: four cards, exactly two of them play, and raises are capped at the size of the pot.') : L('Texas Hold’em prieš šešių stilių botus. Po kiekvienos rankos viename sakinyje sužinosi, kur suklydai ir kiek tai kainavo.', 'Texas Hold’em against bots of six styles. After every hand, one sentence tells you where you went wrong and what it cost.')}</p>
       </div>
       <div class="lob-form stack">
         <Seg value={mode} onChange={(m) => { setMode(m); if (m === 'cash' && n > 9) setN(6); }} options={[['cash', L('Laisvas stalas', 'Open table')], ['sng', L('Turnyras', 'Tournament')]]} />
-        <div class="field"><span class="lab">{mode === 'cash' ? L('Vietų prie stalo', 'Seats') : L('Žaidėjų turnyre', 'Players')}</span><Seg value={n} onChange={setN} options={(mode === 'cash' ? [2, 6, 9] : [2, 6, 9, 18, 27]).map((x) => [x, '' + x] as const)} /></div>
+        <div class="lob-two"><div class="field"><span class="lab">{mode === 'cash' ? L('Vietų prie stalo', 'Seats') : L('Žaidėjų turnyre', 'Players')}</span><Seg value={n} onChange={setN} options={(mode === 'cash' || omaha ? [2, 6, 9] : [2, 6, 9, 18, 27]).map((x) => [x, '' + x] as const)} /></div>
+          <div class="field"><span class="lab">{L('Žaidimas', 'Game')}</span><Seg value={va} onChange={(v) => { setVa(v); if (v === 'omaha' && n > 9) setN(9); }} options={[['holdem', 'Holdem'], ['omaha', 'Omaha']]} /></div></div>
         {mode === 'cash' ? <>
           <div class="field"><span class="lab">{L('Blindai', 'Blinds')} <em>{L('žaidimo kreditai', 'play credits')}</em></span><Seg value={bb} onChange={setBb} options={STAKES.map((x) => [x, `${crs(x / 2)}/${crs(x)}`] as const)} /></div>
           <p class="soft small">{L(`Prie stalo atsineši ${cr(sit)}. Atsistojus viskas, kas liko, grįžta į balansą. Banko mokesčio nėra.`, `You bring ${cr(sit)}. Whatever is left returns to your balance when you leave. No fee is taken from pots.`)}</p>
@@ -43,8 +46,8 @@ function Lobby() {
           <div class="field"><span class="lab">{L('Įnašas', 'Entry')} <em>{L('žaidimo kreditai', 'play credits')}</em></span><Seg value={fee} onChange={setFee} options={[10, 50, 200, 1000].map((x) => [x * UNIT, num(x)] as const)} /></div>
           <p class="soft small">{L('Visi įnašai padalijami: ', 'All entries are paid out: ')}{PAYS[n].map((_, i) => L(`${i + 1}-a vieta ${cr(prizeOf(fee, n, i + 1))}`, `place ${i + 1} gets ${cr(prizeOf(fee, n, i + 1))}`)).join(', ')}. {L(`Blindai auga kas ${LEVEL_HANDS} rankas.`, `Blinds rise every ${LEVEL_HANDS} hands.`)}{n > 9 && L(` Pradedama prie ${Math.ceil(n / 6)} stalų. Kol sužaidi ranką, kiti stalai irgi sužaidžia po vieną.`, ` It starts at ${Math.ceil(n / 6)} tables. While you play a hand, every other table plays one too.`)}</p>
         </>}
-        <First />
-        <button class="btn main wide" disabled={poor} onClick={() => { sfx.bet(); if (mode === 'cash') sitCash(n, bb, sit); else if (n > 9) sitMtt(n, fee); else sitSng(n, fee); }}>{mode === 'cash' ? L('Sėsti prie stalo', 'Sit down') : L('Pradėti turnyrą', 'Start the tournament')}</button>
+        {omaha ? <First key="omaha" id="stalas/omaha" row={OMAHA} /> : <First key="holdem" />}
+        <button class="btn main wide" disabled={poor} onClick={() => { sfx.bet(); if (mode === 'cash') sitCash(n, bb, sit, va); else if (n > 9) sitMtt(n, fee); else sitSng(n, fee, va); }}>{mode === 'cash' ? L('Sėsti prie stalo', 'Sit down') : L('Pradėti turnyrą', 'Start the tournament')}</button>
         {poor && <p class="small">{L('Neužtenka kreditų. Juos nemokamai papildysi paspaudęs balansą.', 'Not enough credits. Tap your balance for a free top-up.')}</p>}
       </div>
     </section>
@@ -54,9 +57,9 @@ function Lobby() {
 function Play() {
   const r = room.value!, v = view.value, up = useUp(), me = r.me, h = v?.hand ?? null, bots = r.seats.map((s) => s.bot), last = hands.value[0], done = r.done;
   const fmt = (x: number) => chips(x, r), my = v?.cards.holes[me], pot = h && !v!.result ? h.put.reduce((a, b) => a + b, 0) : 0, stack = r.seats[me].stack, broke = r.mode === 'cash' && !v?.live && stack < r.bb;
-  const inHand = h && !h.folded[me], cat = inHand && my && v!.board.length ? CATS[evalCards([...my, ...v!.board]) >> 20] : null;
-  const odds = useMemo(() => { if (!table.value.odds || !h || !my || !inHand || h.over) return null; const s = viesa(h, v!.board, r.seen), o = h.folded.flatMap((f, j) => (f || j === me ? [] : [j])); return equity(my, v!.board, o.map((j) => rangeOf(s, j)), 3000, new FairStream('sansai', 'x', h.log.length)); }, [table.value.odds, h?.log.length, h?.street, v?.live, r.hands]);
-  const best = v?.result && v.shown.length ? (() => { const w = v.result!.win.findIndex((x, i) => x > 0 && v.shown.includes(i)); return w < 0 ? [] : bestFive([...v.cards.holes[w], ...v.board]); })() : [];
+  const inHand = h && !h.folded[me], cat = inHand && my && v!.board.length ? CATS[evalHand(my, v!.board) >> 20] : null;
+  const odds = useMemo(() => { if (!table.value.odds || !h || !my || !inHand || h.over) return null; const s = viesa(h, v!.board, r.seen), o = h.folded.flatMap((f, j) => (f || j === me ? [] : [j])); return equity(my, v!.board, o.map((j) => rangeOf(s, j)), my.length > 2 ? 1200 : 3000, new FairStream('sansai', 'x', h.log.length)); }, [table.value.odds, h?.log.length, h?.street, v?.live, r.hands]);
+  const best = v?.result && v.shown.length ? (() => { const w = v.result!.win.findIndex((x, i) => x > 0 && v.shown.includes(i)); return w < 0 ? [] : bestHand(v.cards.holes[w], v.board); })() : [];
   const winners = v?.result ? v.result.win.flatMap((x, i) => (x > 0 ? [i] : [])) : [];
   const lev = levelOf(r.hands), shownCards = v?.board.length ?? 0, before = useRef(shownCards);
   useEffect(() => { const from = before.current; before.current = shownCards; if (shownCards > from) for (let k = from; k < shownCards; k++) turn(k < 3 && !settings.value.fast ? k * 0.11 : 0); }, [shownCards]);
@@ -64,15 +67,15 @@ function Play() {
   return (
     <section class="play">
       <div class="room-top">
-        <span>{r.mode === 'cash' ? L('Blindai', 'Blinds') : L('Turnyras, blindai', 'Tournament, blinds')} <b>{fmt(v?.live ? h!.sb : r.sb)}/{fmt(v?.live ? h!.bb : r.bb)}</b>{r.mode === 'sng' && LEVELS[lev + 1] && !done && <em class="soft"> {L(`kitas lygis po ${LEVEL_HANDS - (r.hands % LEVEL_HANDS)} ${plural(LEVEL_HANDS - (r.hands % LEVEL_HANDS), 'rankos', 'rankų', 'rankų')}`, `next level in ${LEVEL_HANDS - (r.hands % LEVEL_HANDS)} hands`)}</em>}</span>
+        <span>{r.variant === 'omaha' && 'Omaha, '}{r.variant === 'omaha' ? L(r.mode === 'cash' ? 'blindai' : 'turnyras, blindai', r.mode === 'cash' ? 'blinds' : 'tournament, blinds') : r.mode === 'cash' ? L('Blindai', 'Blinds') : L('Turnyras, blindai', 'Tournament, blinds')} <b>{fmt(v?.live ? h!.sb : r.sb)}/{fmt(v?.live ? h!.bb : r.bb)}</b>{r.mode === 'sng' && LEVELS[lev + 1] && !done && <em class="soft"> {L(`kitas lygis po ${LEVEL_HANDS - (r.hands % LEVEL_HANDS)} ${plural(LEVEL_HANDS - (r.hands % LEVEL_HANDS), 'rankos', 'rankų', 'rankų')}`, `next level in ${LEVEL_HANDS - (r.hands % LEVEL_HANDS)} hands`)}</em>}</span>
         <Switch on={table.value.odds} set={(odds) => (table.value = { ...table.value, odds })}>{L('Tikimybės', 'Odds')}</Switch>
         <button class="btn slim" onClick={leave}>{leaving.value ? L('Lieku', 'Stay') : v?.live && !up ? L('Atsistoti po rankos', 'Leave after hand') : L('Atsistoti', 'Leave')}</button>
       </div>
       {r.mtt && !done && <Field r={r} />}
       <div class="stage oak">
-        <Felt deal={h && !settings.value.fast ? dealNo.value : 0} at={(i, k) => dealAt(h!.button, h!.start, i, k)} flip={h ? 2 * h.start.filter((x) => x > 0).length * GAP + FLY : 0} hand={h} me={me} bots={bots} stacks={h ? h.stacks : r.seats.map((s) => s.stack)} board={v?.board ?? []} pot={pot} fmt={fmt} up={up} best={best} win={v?.result?.win} places={r.seats.map((s) => s.place)}
+        <Felt deal={h && !settings.value.fast ? dealNo.value : 0} at={(i, k) => dealAt(h!.button, h!.start, i, k)} flip={h ? handSize(h.variant) * h.start.filter((x) => x > 0).length * GAP + FLY : 0} hand={h} me={me} bots={bots} stacks={h ? h.stacks : r.seats.map((s) => s.stack)} board={v?.board ?? []} pot={pot} fmt={fmt} up={up} best={best} win={v?.result?.win} places={r.seats.map((s) => s.place)}
           cards={(i) => (!v || !h || !h.start[i] ? undefined : i === me ? (h.folded[me] && !v.result ? undefined : v.cards.holes[me]) : v.shown.includes(i) ? v.cards.holes[i] : h.folded[i] || v.result ? undefined : null)}>
-          <div class="say" aria-live="polite">{v?.result ? L('Laimi ', '') + winners.map((w) => (w === me ? L('tu', 'You') : botName(bots, w))).join(L(' ir ', ' and ')) + L('', winners.length > 1 || winners[0] === me ? ' win' : ' wins') + (v.shown.length && winners.length === 1 ? ': ' + T(CATS[evalCards([...v.cards.holes[winners[0]], ...v.board]) >> 20]) : '') : cat ? T(cat) : ''}</div>
+          <div class="say" aria-live="polite">{v?.result ? L('Laimi ', '') + winners.map((w) => (w === me ? L('tu', 'You') : botName(bots, w))).join(L(' ir ', ' and ')) + L('', winners.length > 1 || winners[0] === me ? ' win' : ' wins') + (v.shown.length && winners.length === 1 ? ': ' + T(CATS[evalHand(v.cards.holes[winners[0]], v.board) >> 20]) : '') : cat ? T(cat) : ''}</div>
         </Felt>
       </div>
       <div class="panel acts-bar">
@@ -100,13 +103,13 @@ function Bets({ odds, pot, fmt }: { odds: number | null; pot: number; fmt: (x: n
   const [to, setTo] = useState(() => snap(h.street === 0 ? h.cur * 2.5 : h.cur + (pot + o.toCall) * 0.6));
   useEffect(() => setTo(snap(h.street === 0 ? h.cur * 2.5 : h.cur + (pot + o.toCall) * 0.6)), [h.log.length, h.street]);
   const canRaise = o.minRaiseTo !== null, need = o.toCall / (pot + o.toCall), share = (k: number) => snap(h.cur + (pot + o.toCall) * k);
-  const check = () => act(o.toCall ? 'call' : 'check'), raise = () => canRaise && act('raiseTo', to), all = to === max;
+  const check = () => act(o.toCall ? 'call' : 'check'), raise = () => canRaise && act('raiseTo', to), most = to === max, allIn = max === h.bet[me] + h.stacks[me], all = most && allIn, cap = !!h.variant;
   useKeys({ f: () => (o.toCall ? act('fold') : act('check')), c: check, r: raise, arrowup: () => setTo(snap(to + step * 2)), arrowdown: () => setTo(snap(to - step * 2)) });
   return (
     <div class="bets">
       {odds !== null && <p class="oddsline">{L(`Laimėtum apie ${num(odds * 100)} %`, `You win about ${num(odds * 100)}%`)}{o.toCall ? L(`, o atsakyti verta nuo ${num(need * 100)} %.`, `; calling is worth it from ${num(need * 100)}%.`) : '.'} <span class="soft">{L('Pagal tai, kaip varžovai žaidė šią ranką.', 'Judging by how opponents played this hand.')}</span></p>}
       {canRaise && <div class="sizer">
-        <div class="presets">{h.street === 0 && h.cur <= h.bb ? [2, 2.5, 3, 4].map((k) => <button key={k} class="btn slim" aria-pressed={to === snap(h.bb * k)} onClick={() => setTo(snap(h.bb * k))}>{num(k, 1, 0)} BB</button>) : ([[1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [1, L('bankas', 'pot')]] as [number, string][]).map(([k, l]) => <button key={l} class="btn slim" aria-pressed={to === share(k)} onClick={() => setTo(share(k))}>{l}</button>)}<button class="btn slim" aria-pressed={all} onClick={() => setTo(max)}>{L('viskas', 'all in')}</button></div>
+        <div class="presets">{h.street === 0 && h.cur <= h.bb ? (cap ? [2, 2.5, 3] : [2, 2.5, 3, 4]).map((k) => <button key={k} class="btn slim" aria-pressed={to === snap(h.bb * k)} onClick={() => setTo(snap(h.bb * k))}>{num(k, 1, 0)} BB</button>) : ([[1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [1, L('bankas', 'pot')]] as [number, string][]).slice(0, cap ? 3 : 4).map(([k, l]) => <button key={l} class="btn slim" aria-pressed={to === share(k)} onClick={() => setTo(share(k))}>{l}</button>)}<button class="btn slim" aria-pressed={most} onClick={() => setTo(max)}>{allIn ? L('viskas', 'all in') : L('bankas', 'pot')}</button></div>
         <input type="range" min={min} max={max} step={step} value={to} aria-label={L('Pakėlimo dydis', 'Raise size')} onInput={(e) => setTo(snap(+e.currentTarget.value))} />
       </div>}
       <div class="mainacts">
@@ -120,7 +123,7 @@ function Bets({ odds, pot, fmt }: { odds: number | null; pot: number; fmt: (x: n
 }
 
 function Info() {
-  const up = useUp(), [open, setOpen] = useState<number | null>(null), list = hands.value, cur = list.find((x) => x.id === open) ?? list[0], t = mine.value, per = (a: number, b: number) => (b ? num((100 * a) / b) + ' %' : '–');
+  const omaha = (room.value ?? hands.value[0])?.variant === 'omaha', up = useUp(), [open, setOpen] = useState<number | null>(null), list = hands.value, cur = list.find((x) => x.id === open) ?? list[0], t = mine.value, per = (a: number, b: number) => (b ? num((100 * a) / b) + ' %' : '–');
   const near = [...STYLES].sort((a, b) => Math.hypot(a.target.vpip - (100 * t.vpip) / t.hands, a.target.pfr - (100 * t.pfr) / t.hands) - Math.hypot(b.target.vpip - (100 * t.vpip) / t.hands, b.target.pfr - (100 * t.pfr) / t.hands))[0];
   return <Tabs tabs={[
     ...(list.length ? [{ label: L('Rankų analizė', 'Hand review'), body: () => (
@@ -131,18 +134,18 @@ function Info() {
         <div class="scroll"><table class="hist"><thead><tr><th>{L('Ranka', 'Hand')}</th><th>{L('Pastaba', 'Note')}</th><th class="r">{L('Rezultatas', 'Result')}</th></tr></thead><tbody>{list.slice(0, 20).map((x) => <tr key={x.at} class={x === cur ? 'on' : ''}><td><button class="linkbtn" onClick={() => setOpen(x.id)}>{L('nr.', 'no.')} {x.id}</button></td><td>{x === cur ? L('atidaryta viršuje', 'open above') : <Lazy r={x} />}</td><td class={'r ' + (x.net > 0 ? 'good' : '')}>{x.mode === 'cash' ? signed(x.net) : (x.net > 0 ? '+' : x.net < 0 ? '−' : '') + chips(Math.abs(x.net), x)}</td></tr>)}</tbody></table></div>
         <p class="soft small prose">{L('Vertinimas apytikslis: varžovų diapazonas spėjamas iš jų veiksmų ir ankstesnių rankų, tikrų kortų analizė nenaudoja. Sėkmė vertinimo nekeičia.', 'The assessment is approximate: opponents’ ranges are guessed from their actions and earlier hands, and the real cards are not used. Luck does not change it.')}</p>
       </div>) }] : []),
-    { label: L('Treniruoklis', 'Trainer'), body: () => <Trainer /> },
-    { label: L('Silpnos vietos', 'Weak spots'), body: () => <Week /> },
+    { label: L('Treniruoklis', 'Trainer'), body: () => omaha ? <div class="stack"><p class="soft small prose">{L('Treniruoklyje – tik Texas Hold’em situacijos su dviem kortomis.', 'The trainer covers Texas Hold’em situations with two cards only.')}</p><Trainer /></div> : <Trainer /> },
+    { label: L('Silpnos vietos', 'Weak spots'), body: () => omaha ? <div class="stack"><p class="soft small prose">{L('Čia skaičiuojamos tik Texas Hold’em rankos.', 'Only Texas Hold’em hands are counted here.')}</p><Week /></div> : <Week /> },
     { label: L('Varžovai', 'Opponents'), body: () => (
       <div class="stack"><div class="botlist">{STYLES.map((s) => <div key={s.id}><Mark id={s.id} /><h3>{T(s.name)} <small>{L('botas', 'bot')}</small></h3><p>{T(s.about)}</p><p class="soft small">{L(`žaidžia ${s.target.vpip} % rankų, kelia ${s.target.pfr} %`, `plays ${s.target.vpip}% of hands, raises ${s.target.pfr}%`)}</p></div>)}</div>
-        <p class="soft small prose">{L('Visi varžovai yra botai. Kiekvienas mato tik savo dvi kortas, lentą ir visų statymus – lygiai tiek pat, kiek tu.', 'All opponents are bots. Each sees only its own two cards, the board and everyone’s bets, exactly what you see.')}</p></div>) },
-    { label: L('Tavo stilius', 'Your style'), body: () => t.hands < 1 ? <p class="soft">{L('Sužaisk pirmą ranką.', 'Play your first hand.')}</p> : (
+        <p class="soft small prose">{L('Visi varžovai yra botai. Kiekvienas mato tik savo kortas, lentą ir visų statymus – lygiai tiek pat, kiek tu.', 'All opponents are bots. Each sees only its own cards, the board and everyone’s bets, exactly what you see.')}</p></div>) },
+    { label: L('Tavo stilius', 'Your style'), body: () => t.hands < 1 ? <p class="soft">{omaha ? L('Stilius skaičiuojamas tik iš Texas Hold’em rankų.', 'Your style is measured from Texas Hold’em hands only.') : L('Sužaisk pirmą ranką.', 'Play your first hand.')}</p> : (
       <div class="stack prose"><dl class="kv"><dt>{L('Sužaista rankų', 'Hands played')}</dt><dd>{num(t.hands)}</dd><dt>{L('Įeini į banką savo noru (VPIP)', 'You enter the pot by choice (VPIP)')}</dt><dd>{per(t.vpip, t.hands)}</dd><dt>{L('Keli prieš flopą (PFR)', 'You raise before the flop (PFR)')}</dt><dd>{per(t.pfr, t.hands)}</dd><dt>{L('Keli prieš kėlusį (3-bet)', 'You re-raise (3-bet)')}</dt><dd>{per(t.three, t.threeN)}</dd><dt>{L('Statymai ir pakėlimai vienam atsakymui', 'Bets and raises per call')}</dt><dd>{t.calls ? num(t.agg / t.calls, 1) : '–'}</dd><dt>{L('Rezultatas per 100 rankų', 'Result per 100 hands')}</dt><dd>{(t.net > 0 ? '+' : t.net < 0 ? '−' : '') + num(Math.abs((100 * t.net) / t.hands), 1)} BB</dd></dl>
         <p>{t.hands < 50 ? L(`Stilių galima spręsti maždaug nuo 50 rankų, dabar jų ${t.hands}.`, `Style becomes visible after about 50 hands; you have ${t.hands}.`) : L(`Labiausiai panašus į botą „${near.name[0]}“: ${near.about[0]}.`, `Closest to the bot “${near.name[1]}”: ${near.about[1]}.`)}</p></div>) },
     { label: L('Taisyklės', 'Rules'), body: () => (
-      <div class="prose"><Intro /><p>{L('Gauni dvi kortas, ant stalo atverčiamos penkios. Laimi geriausia penkių kortų ranka arba tas, prieš kurį visi numetė.', 'You get two cards and five are dealt on the table. The best five-card hand wins, or the player everyone folded to.')}</p>
+      <div class="prose"><div class="stack">{omaha ? <OmahaRules /> : <><Intro /><p>{L('Gauni dvi kortas, ant stalo atverčiamos penkios. Laimi geriausia penkių kortų ranka arba tas, prieš kurį visi numetė.', 'You get two cards and five are dealt on the table. The best five-card hand wins, or the player everyone folded to.')}</p></>}</div>
         <ol>{[...CATS].reverse().map((c) => <li key={c[1]}>{T(c)}</li>)}</ol>
-        <ul><li>{L('Mažiausias pakėlimas – paskutinio pilno pakėlimo dydžio. Nepilnas „viskas“ jau veikusiam kelti iš naujo neleidžia.', 'The minimum raise equals the last full raise. An incomplete all-in does not reopen betting for those who already acted.')}</li><li>{L('Kai kas nors stato viską, susidaro šoniniai bankai: iš kiekvieno varžovo gali laimėti tik tiek, kiek pats įdėjai.', 'When someone is all in, side pots form: you can win from each opponent only as much as you put in.')}</li><li>{L('Banko mokesčio nėra, visi žetonai atitenka žaidėjams.', 'There is no fee; every chip goes to the players.')}</li><li>{L('Kaladė kiekvienai rankai maišoma iš tavo sėklos ir rankos numerio, todėl dalijimą gali patikrinti.', 'The deck for every hand comes from your seed and the hand number, so you can verify the deal.')}</li></ul>
+        <ul>{omaha && <li>{L('Didžiausias pakėlimas – banko dydžio: atsakai į statymą ir pridedi tiek, kiek tada būtų banke. „Viskas“ galima tik tada, kai tavo žetonų ne daugiau.', 'The largest raise is the size of the pot: you call the bet and add as much as the pot would then hold. All in is possible only when you have no more than that.')}</li>}<li>{L('Mažiausias pakėlimas – paskutinio pilno pakėlimo dydžio. Nepilnas „viskas“ jau veikusiam kelti iš naujo neleidžia.', 'The minimum raise equals the last full raise. An incomplete all-in does not reopen betting for those who already acted.')}</li><li>{L('Kai kas nors stato viską, susidaro šoniniai bankai: iš kiekvieno varžovo gali laimėti tik tiek, kiek pats įdėjai.', 'When someone is all in, side pots form: you can win from each opponent only as much as you put in.')}</li><li>{L('Banko mokesčio nėra, visi žetonai atitenka žaidėjams.', 'There is no fee; every chip goes to the players.')}</li><li>{L('Kaladė kiekvienai rankai maišoma iš tavo sėklos ir rankos numerio, todėl dalijimą gali patikrinti.', 'The deck for every hand comes from your seed and the hand number, so you can verify the deal.')}</li></ul>
         <p class="soft small">{L('Klavišai: F mesti, C atsakyti arba nestatyti, R kelti, ↑ ↓ keisti dydį.', 'Keys: F fold, C call or check, R raise, ↑ ↓ change the size.')}</p></div>) },
   ]} />;
 }

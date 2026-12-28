@@ -13,7 +13,7 @@ const week = persisted<Day[]>('pokersav', [], each(() => true));
 const WEEK = 7 * 864e5; let timer = 0;
 /** Naujos rankos išanalizuojamos po vieną laisvu metu. */
 export function syncWeek() {
-  clearTimeout(timer); const last = week.value.reduce((a, x) => Math.max(a, x.at), 0), todo = hands.value.filter((h) => h.at > last && h.at > Date.now() - WEEK).sort((a, b) => a.at - b.at)[0]; if (!todo) return;
+  clearTimeout(timer); const last = week.value.reduce((a, x) => Math.max(a, x.at), 0), todo = hands.value.filter((h) => h.variant !== 'omaha' && h.at > last && h.at > Date.now() - WEEK).sort((a, b) => a.at - b.at)[0]; if (!todo) return;
   timer = setTimeout(() => { const d = analyse(todo); week.value = [...week.value.filter((x) => x.at > Date.now() - WEEK), { at: todo.at, n: 1, d: d.length, m: d.flatMap((x) => (x.code && x.level !== 'ok' ? [[x.code, Math.round((10 * x.loss) / todo.bb) / 10] as [Leak, number]] : [])) }].slice(-3000); syncWeek(); }, 400) as unknown as number;
 }
 const LEAKS: Record<Leak, { name: Text; tip: Text; drill: DrillType }> = {

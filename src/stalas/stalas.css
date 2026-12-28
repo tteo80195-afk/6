@@ -106,3 +106,19 @@
 @media (prefers-reduced-motion: reduce) { .hole .card, .hole .card::after, .felt.alive .board .card, .sweep i { animation: none !important; } }
 .field-line { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px; margin: 0 0 6px; } .field-line em { font-style: normal; color: var(--soft); flex-basis: 100%; min-height: 1.4em; }
 @media (max-width: 860px) { .field-line { height: 22px; margin: 0 0 4px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; gap: 0 14px; } .field-line:has(em) span { display: none; } .play:has(.field-line) .felt.up:not(.small) { height: clamp(210px, calc(100svh - 97px - var(--nav) - var(--rt) - var(--dock) - 138px), 440px); } }
+
+/* Lobis: vietos ir žaidimo atmaina vienoje eilutėje, kad telefone mygtukas liktų ekrane */
+.lob-two { display: flex; flex-wrap: wrap; gap: 8px; } .lob-two .field { flex: 1 0 142px; } .lob-two .field + .field { flex: 1.2 0 118px; } .lob-two .seg button { padding: 0 2px; min-width: 44px; }
+/* Omaha: keturios kortos telpa į tą patį plotį – matosi kairys kraštas, todėl rūšis perkeliama po rangu */
+.omaha .seat { grid-template-columns: 100%; } .omaha .seat .hole { justify-self: center; } .omaha .seat .hole .card + .card { margin-left: calc(var(--hw) * -0.5); }
+.omaha .seat.me .hole .card + .card { margin-left: calc(var(--hw) * -0.4); } .omaha .hole .card svg { right: auto; left: calc(var(--cw) * 0.07); bottom: calc(var(--cw) * 0.34); width: calc(var(--cw) * 0.38); }
+.hole.four.fly .card:nth-child(3) { animation-delay: var(--a2); } .hole.four.fly .card:nth-child(4) { animation-delay: var(--a3); }
+.hole.four.mine.fly .card:nth-child(3) { animation-delay: var(--a2), var(--flip); } .hole.four.mine.fly .card:nth-child(4) { animation-delay: var(--a3), var(--flip); }
+.omaha .hole .card b { font-size: calc(var(--cw) * 0.5); letter-spacing: -0.09em; left: calc(var(--cw) * 0.06); } .omaha .hole .card.dim { opacity: 1; filter: brightness(0.62); }
+.omaha .seat.me { z-index: 3; } .omaha.up .pot:empty { display: none; }
+/* 9 vietų stale telefone žaidžiančiojo kortos svarbesnės už virš jo sėdinčio lentelės kraštą */
+.omaha.up.full > div:nth-child(5) .seat:not(.gone), .omaha.up.full > div:nth-child(10) .seat:not(.gone) { z-index: 4; }
+/* 360×640: kairiosios vietos „D“ 1,5 px siekdavo pirmą bendrą kortą */
+@media (max-width: 860px) and (max-height: 700px) { .play .seat:not(.me) .dealer { bottom: 4px; } }
+/* Treniruoklio penkios lentos kortos 320 px ekrane persikelia į antrą eilutę */
+@media (max-width: 350px) { .tr-row { flex-wrap: wrap; } }
