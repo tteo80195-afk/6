@@ -66,7 +66,7 @@ export function lineOf(g: DuelId, r: Run, foe: string): string {
   if (r.over) return g === 'minos' ? L(`Tu nuėjai ${o.score[0]}, ${foe} – ${o.score[1]}.`, `You reached ${o.score[0]}, ${foe} ${o.score[1]}.`) : g === 'moneta' ? L(`Serija ${o.score.join(':')}.`, `Series ${o.score.join(':')}.`) : g === 'kauliukai' ? `${o.score.join(':')}.` : '';
   if (g === 'kauliukai') {
     const n = Math.max(0, Math.ceil(k / DICE_STEPS) - 1), x = (o as DiceO).rolls[n], s = (k - 1) % DICE_STEPS, need = x[0] + x[1] - x[2];
-    if (s === 3 && need >= 1 && need <= 5) return need === 5 ? L(`${foe} laimi tik su 6.`, `${foe} wins only with a 6.`) : L(`${foe} laimi su ${need + 1} ar daugiau.`, `${foe} wins with ${need + 1} or more.`);
+    if (s === 3 && need >= 1 && need <= 5) return need === 5 ? L(`${foe}: reikia šešeto.`, `${foe} needs a 6.`) : L(`${foe}: reikia ${need + 1} ar daugiau.`, `${foe} needs ${need + 1} or more.`);
     return s === 4 && n < (o as DiceO).rolls.length - 1 ? L('Lygu, ridenama dar kartą.', 'A tie, rolling again.') : '';
   }
   if (g === 'kortos' && k % 2 === 0 && k > 0 && i < (o as CardsO).pairs.length - 1) { const x = (o as CardsO).pairs[i]; return power(x[0]) === power(x[1]) ? L('Lygios kortos, traukiama kita pora.', 'Equal cards, the next pair is drawn.') : ''; }
@@ -111,7 +111,7 @@ export function DuelView({ g }: { g: DuelId }) {
   const say = <Say>{run?.over && o ? <><strong>{o.win < 0 ? L('Lygiosios', 'A tie') : o.win ? L(`Laimi ${foeN}`, `${foeN} wins`) : L('Laimėjai', 'You win')}</strong> {lineOf(g, run, foeN)} {res && signed(res.net)}</> : run ? <><span>{lineOf(g, run, foeN) || L('Bankas', 'Pot') + ' ' + cr(bet.value * 2)}</span><Chance v={oddsAt(g, run.o, run.k)} foe={foeN} /></> : <>{L('Bankas', 'Pot')} {cr(bet.value * 2)}{L(', viskas atitenka laimėtojui', ', all of it goes to the winner')}</>}</Say>;
   return (
     <>
-      {g === 'minos' && run ? <>{say}{ring}</> : <>{ring}{say}</>}
+      {g === 'minos' && run && matchMedia('(max-width: 860px)').matches ? <>{say}{ring}</> : <>{ring}{say}</>}
       <div class="panel dock dv-dock">
         <BetInput label={L('Kiekvieno įnašas', 'Stake per player')} disabled={busy} />
         {g === 'minos' && <button class="btn" disabled={busy} onClick={() => { setRun(null); setRes(null); sfx.tap(); setRoute(randomRoute()); }}>{L('Atsitiktinis maršrutas', 'Random route')}</button>}
