@@ -1,3 +1,4 @@
+import { lying, useLayout } from '../ui/kryptis';
 import { knock, pocket, roll, type Drone } from '../app/moments';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, cr, crs, num, pct, signed } from '../app/i18n';
@@ -125,7 +126,7 @@ export function Roulette() {
   const [pick, setPick] = useState('n17');
   const wake = useRef<(() => void) | null>(null);
   useEffect(() => () => { spin.sound?.stop(); spin.sound = null; }, []);
-  const bets = book.bets.value, total = sumBets(bets), up = innerWidth < 860;
+  const bets = book.bets.value, total = sumBets(bets), up = useLayout(() => innerWidth < 600 && !lying());
   const go = async () => {
     const b = Object.fromEntries(Object.entries(book.bets.value).filter((x) => x[1] > 0)), all = sumBets(b);
     if (busy || !all) return;

@@ -7,6 +7,7 @@ import { Glyph } from '../bugnai/art';
 import { SlotView } from '../bugnai/SlotView';
 import { SKINS } from '../bugnai/scenes';
 import '../bugnai/bugnai.css';
+import '../ui/gulscias.css';
 
 /** Kuris simbolis atstovauja automatui juostoje. */
 const SIGN: Record<string, number> = { gintaras: 6, svente: 6, kalve: 3, turgus: 6, koriai: 7, observatorija: 8 };

@@ -1,3 +1,4 @@
+import { lying, useLayout } from '../ui/kryptis';
 import { settings } from '../app/bank';
 import { First, Intro } from '../ui/first';
 import { useRef, useEffect, useMemo, useState } from 'preact/hooks';
@@ -19,7 +20,7 @@ import { HandLine, Replay, verdictOf } from './Review';
 import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitMtt, sitSng, table, topUp, view, waiting, FLY, GAP, dealAt, dealNo, handSize, type Room } from './room';
 import { turn } from '../app/moments';
 
-const useUp = () => { const [up, set] = useState(innerWidth < 860); useEffect(() => { const f = () => set(innerWidth < 860); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return up; };
+const useUp = () => useLayout(() => innerWidth < 860 && !lying());
 
 export function Stalas() {
   useEffect(() => pump(), []); useEffect(() => syncWeek(), [hands.value[0]?.at]);
