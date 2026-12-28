@@ -9,14 +9,16 @@ const cut = () => {
     if (e.matches('button, .pays div, .hl-opt') && e.scrollWidth > e.clientWidth + 1) out.push(`tekstas netelpa „${e.textContent.slice(0, 16)}“`);
   }
   if (document.documentElement.scrollWidth > innerWidth) out.push('puslapis slenka į šoną');
+  const m = [...document.querySelectorAll('.first .btn')].find((e) => e.getBoundingClientRect().width), q = m.getBoundingClientRect();
+  if (scrollY < 1 && !m.contains(document.elementFromPoint(q.left + 8, q.bottom - 3))) out.push(`mygtukas uždengtas (${Math.round(q.top)}–${Math.round(q.bottom)})`);
   return out;
 };
 export default (it) => {
-  for (const lang of ['lt', 'en']) it(`blyksnis: 320 ir 390 px lauke niekas nenukerpama (${lang})`, async ({ p, go, ok }) => {
+  for (const lang of ['lt', 'en']) it(`blyksnis: 320–390 px lauke niekas nenukerpama (${lang})`, async ({ p, go, ok }) => {
     const bad = []; await go('blyksnis/crash'); await p.evaluate((l) => { localStorage['sk:lang'] = JSON.stringify(l); }, lang);
-    for (const [w, h] of [[320, 640], [390, 844]]) { await p.setViewportSize({ width: w, height: h });
+    for (const [w, h] of [[320, 640], [360, 640], [390, 844]]) { await p.setViewportSize({ width: w, height: h });
       for (const g of GAMES) { await go('blyksnis/' + g); await p.reload(); await p.waitForTimeout(250); const see = async (t) => { for (const x of await p.evaluate(cut)) bad.push(`${w} ${g} ${t}: ${x}`); };
-        await see('pradžia'); const m = p.locator('.first .btn.main'); if (await m.count()) await m.click(); await p.waitForTimeout(g === 'mines' || g === 'hilo' ? 120 : 400); if (g === 'mines') await p.locator('.sea button').nth(w === 320 ? 3 : 8).click(); if (g === 'hilo') await p.locator('.hl-opt').first().click(); await p.waitForTimeout(150); await see('žaidžiant'); } }
+        await see('pradžia'); const m = p.locator('.first .btn.main'); if (await m.count()) await m.click(); await p.waitForTimeout(g === 'mines' || g === 'hilo' ? 120 : 400); if (g === 'mines') await p.locator('.sea button').nth(w === 320 ? 3 : w === 360 ? 5 : 8).click(); if (g === 'hilo') await p.locator('.hl-opt').first().click(); await p.waitForTimeout(150); await see('žaidžiant'); } }
     ok(!bad.length, bad.slice(0, 6).join('; '));
   });
   const val = (t) => +t.replace(/[\s\u00a0]/g, '').replace(',', '.').replace(/[^\d.]/g, '');
