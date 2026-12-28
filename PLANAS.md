@@ -28,7 +28,7 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] „Tavo matematika“ ir 1 000 žaidėjų po mėnesio
 - [x] Kambariai dviem: kreditų perduoti neįmanoma
 - [x] README su paleidimu ir pinigų riba
-- [ ] Savarankiškas tikrintojas viename faile
+- [x] Savarankiškas tikrintojas viename faile
 - [ ] Veikia be interneto, puslapio kodas iki 60 KB
 - [ ] Pirmos 10 sekundžių: viena eilutė kiekviename žaidime
 - [ ] Pojūtis: po vieną svarbiausią momentą kiekviename kieme, 60 kadrų/s

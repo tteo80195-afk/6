@@ -58,3 +58,8 @@ describe('treniruoklis ir pakartojimas', () => {
     const r = new Rollout(p, 8, [null, 'tvarkingas'], seeded(5)); r.run(300); const e = r.result; expect(e.find((x) => x.alt.kind === 'fold')!.mean).toBe(0); expect(e.find((x) => x.alt.kind === 'call')!.mean).toBe(48); expect(e.find((x) => x.alt.kind === 'raiseTo')!.mean).toBeGreaterThanOrEqual(48);
   });
 });
+
+test('200 tikslių vadovo lygybių (2–4 rankos)', async () => {
+  const { lygybe } = await import('../src/core/poker/tool'), { readFileSync } = await import('node:fs');
+  for (const e of JSON.parse(readFileSync('tests/vektoriai/pokerio-lygybes.json', 'utf8'))) { const r = lygybe(e) as { equity: number[] }; e.equity.forEach((x: number, i: number) => expect(Math.abs(r.equity[i] - x)).toBeLessThan(1e-5)); }
+});

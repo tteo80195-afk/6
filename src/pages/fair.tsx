@@ -60,6 +60,13 @@ function Seeds() {
   );
 }
 
+/** Įrašas savarankiškam tikrintojui (tikrintojas.html). */
+function copyRecord(r: (typeof history.value)[number], serverSeed: string, secrets?: string[]) {
+  const text = JSON.stringify({ game: r.game, params: r.p, serverSeed, hash: r.seed!.hash, clientSeed: r.seed!.client, nonce: r.seed!.nonce, bet: r.bet, payout: r.payout, ...(secrets ? { secrets } : {}) }, null, 1), done = () => toast(L('Įrašas nukopijuotas. Įklijuok jį tikrintojuje.', 'Record copied. Paste it into the verifier.'));
+  const old = () => { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (ok) done(); else toast(L('Naršyklė neleido kopijuoti.', 'The browser did not allow copying.'), 'warn'); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, old); else old(); // atidarius iš disko lieka senasis būdas
+}
+
 function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
   const s = seeds.value;
   const known = rec?.seed && (s.revealed.find((r) => r.hash === rec.seed!.hash)?.server ?? leagueSeed(rec.seed.hash) ?? duelSeed(rec.seed.hash) ?? '');
@@ -87,6 +94,7 @@ function Verify({ rec }: { rec?: (typeof history.value)[number] }) {
         <label class="field"><span>{L('Žaidimas', 'Game')}</span><select value={game} onChange={(e) => { setGame(e.currentTarget.value); setCfg(0); }}>{GAMES.map((g) => <option value={g.id}>{T(g.name)}</option>)}</select></label>
         {!(rec && rec.game === game) && <label class="field"><span>{L('Nustatymas', 'Setting')}</span><select value={cfg} onChange={(e) => setCfg(+e.currentTarget.value)}>{def.configs.map((c, i) => <option value={i}>{T(c.label)}</option>)}</select></label>}
       </div>
+      {rec?.seed && known && <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn dark" onClick={() => copyRecord(rec, known, sec || undefined)}>{L('Kopijuoti įrašą', 'Copy record')}</button><a class="btn" href="tikrintojas.html" target="_blank" rel="noopener">{L('Atverti atskirą tikrintoją', 'Open the separate verifier')}</a></div>}
       {server ? <>
         <div class="field"><span class="lab">SHA-256({L('serverio sėkla', 'server seed')})</span><span class="mono">{commit(server)}</span></div>
         <div class="field"><span class="lab">{L('Pirmas HMAC blokas', 'First HMAC block')}</span><span class="mono">{new Hmac(server).hex(`${client}:${+nonce || 0}:0`)}</span></div>

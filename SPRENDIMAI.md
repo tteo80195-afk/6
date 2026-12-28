@@ -76,3 +76,7 @@
 ## „Tavo matematika“
 - Pokeris į bendrą vidurkį neįtraukiamas: ten nėra namų dalies, lemia sprendimai.
 - 1 000 žaidėjų raundai traukiami iš iki 60 000 tikrų raundų imties, o jos vidurkis pakoreguotas iki tikslaus RTP. Laimėjusiųjų skaičius kiekvieną kartą šiek tiek skiriasi.
+
+- Žemuose ekranuose aukštis skaičiuojamas `svh`, ne `dvh`. `svh` yra mažiausias matomas aukštis, todėl mygtukas telpa ir su išskleista naršyklės juosta, o laukas slenkant nešokinėja.
+- Tikrintojas naudoja tas pačias viešas išmokų lenteles, kaip `matematika.json` (jos įdedamos kompiliuojant). Taisyklės jame parašytos atskirai, kad klaida žaidimo kode nepasikartotų patikroje.
+- Seni minų, aukštyn žemyn, aitvaro ir blackjack įrašai (iki šio pakeitimo) neturi visų ėjimų, todėl jų suma tikrintojuje gali nesutapti arba būti netikrinama.

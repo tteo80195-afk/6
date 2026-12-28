@@ -34,7 +34,7 @@ export function Mines() {
     const mult = hit >= 0 ? 0 : minesMult(s.mines, s.open.length), payout = pay(s.bet, mult), f = field.current, net = payout - s.bet;
     live.current = null; field.current = []; setSt(null);
     const pos = [...f].sort((a, b) => a - b).map((x) => x + 1).join(', ');
-    const mine = closeRound('mines', { bet: s.bet, payout, seed: s.ref, p: { mines: s.mines, open: s.open.length }, text: hit >= 0
+    const mine = closeRound('mines', { bet: s.bet, payout, seed: s.ref, p: { mines: s.mines, open: s.open.length, tiles: s.open, hit }, text: hit >= 0
       ? [`mina ${hit + 1} langelyje, atidaryta ${s.open.length}; minos: ${pos}`, `mine at tile ${hit + 1}, ${s.open.length} opened; mines: ${pos}`]
       : [`atidaryta ${s.open.length}, ×${mult.toFixed(2)}; minos: ${pos}`, `${s.open.length} opened, ×${mult.toFixed(2)}; mines: ${pos}`] });
     if (!mine) return 0;

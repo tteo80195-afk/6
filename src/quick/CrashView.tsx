@@ -35,7 +35,7 @@ export function Crash() {
     trail.current = out || p;
     snapAt.current = performance.now();
     const seen = p.toFixed(2);
-    const mine = closeRound('crash', { bet: f.bet, payout, seed: f.ref, p: { target: out || f.auto || 1.01 }, text: out
+    const mine = closeRound('crash', { bet: f.bet, payout, seed: f.ref, p: { target: out || f.auto || 1.01, out, ...(f.half ? { half: f.half } : {}) }, text: out
       ? [`sustota ×${out.toFixed(2)}${f.half ? `, pusė ×${f.half.toFixed(2)}` : ''}; siūlas trūko ×${seen}`, `stopped ×${out.toFixed(2)}${f.half ? `, half ×${f.half.toFixed(2)}` : ''}; snapped at ×${seen}`]
       : [`siūlas trūko ×${seen}${f.half ? `, pusė sustabdyta ×${f.half.toFixed(2)}` : ''}`, `snapped at ×${seen}${f.half ? `, half stopped ×${f.half.toFixed(2)}` : ''}`] });
     const net = payout - f.bet;

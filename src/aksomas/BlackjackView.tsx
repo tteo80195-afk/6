@@ -40,7 +40,7 @@ export function Blackjack() {
     for (let i = 2; i <= fin.dealer.length; i++) { setShown(i); sfx.flip(); if (!quick) await sleep(480); }
     const r = settleBj(fin), payout = pay(x.bet, r.back), all = fin.hands.reduce((a, h) => a + h.bet * x.bet, 0) + (fin.insured ? Math.floor(x.bet / 2) : 0);
     live.current = null; setSt(null); setBusy(false);
-    if (!closeRound('blackjack', { bet: all, payout, seed: x.ref, p: { actions: x.actions }, text: bjText(fin) })) return;
+    if (!closeRound('blackjack', { bet: all, payout, seed: x.ref, p: { actions: x.actions, base: x.bet }, text: bjText(fin) })) return;
     setEnd({ s: fin, net: payout - all });
     if (payout > all) sfx.win(payout / all); else sfx.lose();
   };

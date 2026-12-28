@@ -52,11 +52,18 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - K13: linija jungia tik gretimus laimėjusius langelius.
 
 ### 12 užduotis ir 15:30 patikros punktai
-- `node tools/pokeris.mjs --lygybe`: žinomos rankos skaičiuojamos tiksliai (dviem prieš flopą – visos 1 712 304 lentos, 0,2 s). 200 atsitiktinių flopo ir turno situacijų sutapo su vadovo nepriklausomu vertintoju. Prieš flopą palyginta tik AA prieš KK su žinoma verte.
+- `node tools/pokeris.mjs --lygybe`: žinomos rankos skaičiuojamos tiksliai (dviem prieš flopą – visos 1 712 304 lentos, 0,2 s). 200 atsitiktinių flopo ir turno situacijų sutapo su vadovo nepriklausomu vertintoju. Visos 200 situacijų iš `pokerio-lygybes.json` (2–4 rankos, ir prieš flopą) taip pat sutampa.
 - Treniruoklis: 240 situacijų, 5 rūšys × 3 lygiai, atsakymas paprastais žodžiais. Testas tikrina, kad kiekvienas atsakymas išplaukia iš parodytų skaičių.
 - „Pakartok šį sprendimą“ rankos atkūrime, „Silpnos vietos“ su savaitės 3 dažniausiomis klaidomis ir treniruoklio rezultatais.
 - „Tavo matematika“: vidurkis, sėkmė, nuostolis per valandą kiekviename kieme ir 1 000 žaidėjų animacija.
 - Kambariai: kreditų juose ir anksčiau nebuvo, dabar pervadinta į taškus. Testas su dviem atskirais profiliais: vienam tyčia pralaimėjus viską, abiejų balansas, istorija ir limitai nepasikeičia.
+
+### K14–K17 ir 13 užduotis
+- K14: turnyro antraštė visada ant geltono pagrindo, už įstrižainės neišlenda nuo 320 iki 1440 px, lietuviškai ir angliškai (testas `antraštė`).
+- K15: 390×664 ir 360×640 ekranuose pagrindinis mygtukas matomas ir neuždengtas visuose žaidimuose be slinkimo, statymo suma telpa, minų langeliai bent 44 px (testas `žemas`).
+- K16: „pirmoms vietoms“, „Dalyvauti“, angliškai taip pat.
+- K17: priežastis – naršyklė savo skaičių kartais atskleisdavo du kartus. Dabar tik kartą, sena klaida dingsta pasikeitus būsenai, o tekstas pasako, kas negerai.
+- Savarankiškas tikrintojas `dist/tikrintojas.html`: vienas skaitomas failas be ryšių. Sutampa 12 vektorių, visi žaidimų nustatymai (bent po 20 raundų) ir 24 000 automatų sukimų. Tikroje naršyklėje be tinklo patikrinti tikri 8 žaidimų raundai. Pokeryje tikrinamos tik kortos, ne laimėta suma. Vieno raundo įrašas kopijuojamas „Tikrinti“ puslapyje.
 
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.

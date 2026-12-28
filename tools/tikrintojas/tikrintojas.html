@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Raundų tikrintojas · Septyni kiemai</title>
+<!--
+  SAVARANKIŠKAS TIKRINTOJAS
+  Vienas failas: jokių išorinių ryšių, jokio žaidimų programos kodo. Taisyklės čia parašytos iš naujo
+  pagal viešą aprašą, o išmokų lentelės (žr. id="lenteles") yra tos pačios, kurias skelbia matematika.json.
+  Maišos ir HMAC skaičiuojami naršyklės įrankiu crypto.subtle.
+  Failą galima išsisaugoti, atidaryti be interneto ir perskaityti nuo pradžios iki galo.
+-->
+<style>
+  :root { --bg: #f1f3ee; --ink: #15211d; --soft: #55635d; --card: #ffffff; --line: #cfd6cf; --good: #0b6b3f; --bad: #a3231b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111714; --ink: #edf2ee; --soft: #a5b3ac; --card: #1b2420; --line: #35423b; --good: #7fdcab; --bad: #ffa399; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .juosta { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: clamp(26px, 6vw, 38px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 12px; }
+  h2 { font-size: 20px; margin: 32px 0 8px; }
+  p { max-width: 68ch; margin: 0 0 12px; }
+  textarea { width: 100%; min-height: 168px; padding: 12px; border: 1px solid var(--soft); border-radius: 6px; background: var(--card); color: inherit; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  button { min-height: 44px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 6px; background: none; color: inherit; font: 600 16px/1 inherit; font-family: inherit; cursor: pointer; }
+  button.pagr { background: var(--ink); color: var(--bg); }
+  :focus-visible { outline: 3px solid #d98a00; outline-offset: 2px; }
+  .mygtukai { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .isvada { margin: 24px 0 0; padding: 16px; border: 2px solid currentColor; border-radius: 6px; font-size: 18px; }
+  .isvada b { display: block; font-size: 24px; line-height: 1.2; }
+  .taip { color: var(--good); } .ne { color: var(--bad); }
+  ol { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: z; }
+  ol li { counter-increment: z; position: relative; padding: 14px 0 14px 40px; border-top: 1px solid var(--line); }
+  ol li::before { content: counter(z); position: absolute; left: 0; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 700 14px/26px system-ui, sans-serif; text-align: center; }
+  li b { display: block; }
+  code { display: block; margin-top: 4px; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--soft); }
+  .maza { font-size: 14px; color: var(--soft); }
+</style>
+</head>
+<body>
+<div class="juosta"><span id="zyma"></span><button id="kalba" type="button"></button></div>
+<main>
+  <h1 id="antraste"></h1>
+  <p id="ivadas"></p>
+  <label for="irasas" id="etikete"></label>
+  <textarea id="irasas" spellcheck="false" autocomplete="off"></textarea>
+  <div class="mygtukai"><button class="pagr" id="tikrinti" type="button"></button><button id="pavyzdys" type="button"></button></div>
+  <div id="atsakymas" aria-live="polite"></div>
+  <h2 id="kaip"></h2>
+  <p id="kaip1"></p>
+  <p id="kaip2" class="maza"></p>
+</main>
+
+<!-- Viešos išmokų lentelės. Jas galima sulyginti su matematika.json. -->
+<script type="application/json" id="lenteles">/*LENTELES*/</script>
+
+<script>
+'use strict';
+
+/* ------------------------------------------------------------------ *
+ * 1. Bendri įrankiai
+ * ------------------------------------------------------------------ */
+let kalba = 'lt';
+const t = (lt, en) => (kalba === 'en' ? en : lt);
+const LENTELES = JSON.parse(document.getElementById('lenteles').textContent);
+const VIENETAS = 10000; // 1 kreditas = 10 000 vienetų, visos sumos – sveikieji vienetai
+
+const baitai = (tekstas) => new TextEncoder().encode(tekstas);
+const iHex = (buferis) => [...new Uint8Array(buferis)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const sha256 = async (tekstas) => iHex(await crypto.subtle.digest('SHA-256', baitai(tekstas)));
+
+/** Atsitiktinių skaičių srautas: HMAC-SHA256(serverio sėkla, "kliento sėkla:numeris:blokas"). */
+class Srautas {
+  constructor(serveris, klientas, numeris) {
+    this.serveris = serveris;
+    this.pradzia = `${klientas}:${numeris}:`;
+    this.blokas = 0;
+    this.eile = [];
+    this.panaudoti = [];
+  }
+  async raktas() {
+    this.k ??= await crypto.subtle.importKey('raw', baitai(this.serveris), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return this.k;
+  }
+  async hmac(blokas) {
+    return new Uint8Array(await crypto.subtle.sign('HMAC', await this.raktas(), baitai(this.pradzia + blokas)));
+  }
+  /** Kitas skaičius nuo 0 iki 1. Iš 32 baitų bloko gaunami 4 skaičiai po 8 baitus, imami pirmi 53 bitai. */
+  async u() {
+    if (!this.eile.length) {
+      const b = await this.hmac(this.blokas++);
+      for (let i = 0; i < 32; i += 8) {
+        let sveikas = 0n;
+        for (let j = 0; j < 8; j++) sveikas = (sveikas << 8n) | BigInt(b[i + j]);
+        // Pirmi 27 bitai aukštojo žodžio ir pirmi 26 žemojo
+        const aukstas = Number(sveikas >> 37n);
+        const zemas = Number((sveikas & 0xffffffffn) >> 6n);
+        this.eile.push((aukstas * 2 ** 26 + zemas) / 2 ** 53);
+      }
+    }
+    const x = this.eile.shift();
+    if (this.panaudoti.length < 12) this.panaudoti.push(x);
+    return x;
+  }
+  /** Sveikasis skaičius nuo 0 iki n − 1. */
+  async sveikas(n) { return Math.floor((await this.u()) * n); }
+}
+
+/** Kaladė (arba langelių sąrašas), kurios i-toji vieta sukeičiama su atsitiktine vieta nuo i iki galo. */
+class Kalade {
+  constructor(srautas, n) { this.s = srautas; this.sarasas = Array.from({ length: n }, (_, i) => i); this.i = 0; }
+  async imti() {
+    const i = this.i++, j = i + (await this.s.sveikas(this.sarasas.length - i));
+    [this.sarasas[i], this.sarasas[j]] = [this.sarasas[j], this.sarasas[i]];
+    return this.sarasas[i];
+  }
+  async imtiKelis(kiek) { const o = []; for (let i = 0; i < kiek; i++) o.push(await this.imti()); return o; }
+}
+
+const suma = (a) => a.reduce((x, y) => x + y, 0);
+const kr = (vienetai) => (vienetai / VIENETAS).toLocaleString(kalba === 'en' ? 'en' : 'lt', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const kart = (m) => '×' + m;
+const korta = (c) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'][c % 13] + '♠♥♦♣'[Math.floor((c % 52) / 13)];
+const kortos = (a) => a.map(korta).join(' ');
+/** Išmoka = statymas × daugiklis, nukirsta iki sveikojo vieneto. Skaičiuojama sveikaisiais, kad neliktų apvalinimo klaidų. */
+const ismoka = (statymas, daugiklis) => Number((BigInt(statymas) * BigInt(Math.round(daugiklis * 10000))) / 10000n);
+const deriniai = (n, k) => { let r = 1n; for (let i = 1n; i <= BigInt(k); i++) r = (r * (BigInt(n) - BigInt(k) + i)) / i; return r; };
+
+/* ------------------------------------------------------------------ *
+ * 2. Žaidimų taisyklės
+ *    Kiekviena funkcija gauna srautą `s`, nustatymus `p` ir statymą `st` (vienetais).
+ *    Grąžina: o – baigtis, moka – išmoka vienetais (null, jei iš įrašo jos suskaičiuoti negalima),
+ *    zingsniai – paaiškinimai [pavadinimas, skaičiavimas].
+ * ------------------------------------------------------------------ */
+const ZAIDIMAI = {};
+
+/* ---------- Aitvaras ir Šulinys ---------- */
+async function taskas(s) {
+  const u = await s.u();
+  const x = Math.min(1000000, Math.max(1, Math.floor(99 / (1 - u)) / 100));
+  return { x, zingsnis: [t(`Riba: ${kart(x.toFixed(2))}`, `Limit: ${kart(x.toFixed(2))}`), `floor(99 / (1 − ${u})) / 100 = ${x.toFixed(2)}`] };
+}
+ZAIDIMAI.crash = async (s, p, st) => {
+  const { x, zingsnis } = await taskas(s);
+  const puse = p.half ? Math.floor(st / 2) : 0;
+  const sustota = p.out === undefined ? p.target : p.out;
+  const spejo = sustota > 0 && sustota <= x;
+  const moka = (puse && p.half <= x ? ismoka(puse, p.half) : 0) + (spejo ? ismoka(st - puse, sustota) : 0);
+  return { o: { point: x }, moka, zingsniai: [zingsnis,
+    ...(puse ? [[t(`Pusė statymo sustabdyta ties ${kart(p.half)}`, `Half of the bet stopped at ${kart(p.half)}`), `${kr(puse)} × ${p.half} = ${kr(ismoka(puse, p.half))}`]] : []),
+    [spejo ? t(`Sustota ties ${kart(sustota)}, siūlas dar nebuvo trūkęs`, `Stopped at ${kart(sustota)}, before the string snapped`) : t('Iki trūkimo nesustota', 'Not stopped before the string snapped'), spejo ? `${kr(st - puse)} × ${sustota} = ${kr(ismoka(st - puse, sustota))}` : '0']] };
+};
+ZAIDIMAI.limbo = async (s, p, st) => {
+  const { x, zingsnis } = await taskas(s), laimi = x >= p.target;
+  return { o: { point: x }, moka: laimi ? ismoka(st, p.target) : 0, zingsniai: [zingsnis, [laimi ? t(`Tikslas ${kart(p.target)} pasiektas`, `Target ${kart(p.target)} reached`) : t(`Tikslas ${kart(p.target)} nepasiektas`, `Target ${kart(p.target)} not reached`), `${x.toFixed(2)} ${laimi ? '≥' : '<'} ${p.target}`]] };
+};
+
+/* ---------- Matuoklė ---------- */
+ZAIDIMAI.dice = async (s, p, st) => {
+  const u = await s.u(), x = Math.floor(u * 10000), viduje = x >= p.a && x <= p.b;
+  const laimi = { under: x < p.a, over: x >= p.a, inside: viduje, outside: !viduje }[p.mode];
+  const kiek = { under: p.a, over: 10000 - p.a, inside: p.b - p.a + 1, outside: 10000 - (p.b - p.a + 1) }[p.mode];
+  const m = Math.floor((9900 * 10000) / kiek) / 10000, f = (v) => (v / 100).toFixed(2);
+  const salyga = { under: `< ${f(p.a)}`, over: `≥ ${f(p.a)}`, inside: `${f(p.a)}…${f(p.b)}`, outside: t(`už ${f(p.a)}…${f(p.b)} ribų`, `outside ${f(p.a)}…${f(p.b)}`) }[p.mode];
+  return { o: { x }, moka: laimi ? ismoka(st, m) : 0, zingsniai: [
+    [t(`Iškrito ${f(x)}`, `Rolled ${f(x)}`), `floor(${u} × 10000) = ${x}`],
+    [laimi ? t(`Spėta: ${salyga}`, `Won: ${salyga}`) : t(`Neatspėta: reikėjo ${salyga}`, `Lost: needed ${salyga}`), t(`Laimi ${kiek} iš 10 000 baigčių`, `${kiek} of 10,000 outcomes win`) + `, 0.99 / ${kiek / 10000} = ${kart(m)}`]] };
+};
+
+/* ---------- Kiemo minos ---------- */
+const minuDaugiklis = (minu, atverta) => (atverta ? Number((9900n * deriniai(25, atverta)) / deriniai(25 - minu, atverta)) / 10000 : 1);
+ZAIDIMAI.mines = async (s, p, st) => {
+  const minos = await new Kalade(s, 25).imtiKelis(p.mines);
+  const zingsniai = [[t('Minų vietos (langeliai 1–25)', 'Mine positions (tiles 1–25)'), minos.map((x) => x + 1).join(', ')]];
+  let moka;
+  if (p.hit >= 0) { // atidarytas langelis su mina
+    const tikrai = minos.includes(p.hit) && !p.tiles.some((x) => minos.includes(x));
+    moka = tikrai ? 0 : NaN;
+    zingsniai.push([t(`Atidarytas ${p.hit + 1} langelis`, `Tile ${p.hit + 1} was opened`), tikrai ? t('jame mina', 'it holds a mine') : t('minos jame nėra – įrašas neteisingas', 'no mine there – the record is wrong')]);
+  } else {
+    const atverti = p.tiles ?? Array.from({ length: p.open }, (_, i) => i), saugu = !atverti.some((x) => minos.includes(x)), m = minuDaugiklis(p.mines, atverti.length);
+    moka = saugu ? ismoka(st, m) : 0;
+    zingsniai.push([t(`Atidaryti langeliai: ${atverti.map((x) => x + 1).join(', ')}`, `Opened tiles: ${atverti.map((x) => x + 1).join(', ')}`), saugu ? `0.99 × C(25,${atverti.length}) / C(${25 - p.mines},${atverti.length}) = ${kart(m)}` : t('tarp jų yra mina', 'one of them holds a mine')]);
+  }
+  return { o: { field: minos }, moka, zingsniai };
+};
+
+/* ---------- Kritulys ---------- */
+ZAIDIMAI.plinko = async (s, p, st) => {
+  const kelias = [];
+  for (let i = 0; i < p.rows; i++) kelias.push((await s.u()) >= 0.5 ? 1 : 0);
+  const indas = suma(kelias), m = LENTELES.plinko[`${p.rows}_${p.risk}`][indas];
+  return { o: { path: kelias, bin: indas }, moka: ismoka(st, m), zingsniai: [
+    [t('Kelias pro kaiščius (skaičius ≥ 0,5 – į dešinę)', 'Path through the pegs (number ≥ 0.5 goes right)'), kelias.map((x) => (x ? '→' : '←')).join(' ')],
+    [t(`${indas + 1} indas moka ${kart(m)}`, `Cup ${indas + 1} pays ${kart(m)}`), LENTELES.plinko[`${p.rows}_${p.risk}`].join('  ')]] };
+};
+
+/* ---------- Aukštyn žemyn ---------- */
+ZAIDIMAI.hilo = async (s, p, st) => {
+  const k = [await s.sveikas(52)], zingsniai = [[t(`Pirma korta ${korta(k[0])}`, `First card ${korta(k[0])}`), `floor(u0 × 52) = ${k[0]}`]];
+  // Seno įrašo be spėjimų patikrinti iki galo negalima: rodomos tik kortos
+  if (!p.guesses) {
+    for (let i = 0; i < p.steps; i++) k.push(await s.sveikas(52));
+    return { o: { cards: k }, moka: null, zingsniai: [[t('Kortos', 'Cards'), kortos(k)]] };
+  }
+  let virsus = 9900n, apacia = 1n, gyvas = true, spejimu = 0;
+  for (const g of p.guesses) {
+    const dabar = k[k.length - 1] % 13, kita = await s.sveikas(52), r = kita % 13; k.push(kita);
+    if (g === 'skip') { zingsniai.push([t(`Praleista, kita korta ${korta(kita)}`, `Skipped, next card ${korta(kita)}`), '']); continue; }
+    // Ties tūzu ir karaliumi „arba lygi“ negalioja: vienoje pusėje laimi 12 rangų, kitoje – tik toks pat
+    const tinka = (x) => (dabar === 0 ? (g === 'hi' ? x > 0 : x === 0) : dabar === 12 ? (g === 'lo' ? x < 12 : x === 12) : g === 'hi' ? x >= dabar : x <= dabar);
+    const laimi = [...Array(13).keys()].filter(tinka).length;
+    gyvas = tinka(r); spejimu++;
+    zingsniai.push([`${g === 'hi' ? t('Aukštesnė', 'Higher') : t('Žemesnė', 'Lower')}: ${korta(k[k.length - 2])} → ${korta(kita)}, ${gyvas ? t('atspėta', 'correct') : t('neatspėta', 'wrong')}`, t(`laimi ${laimi} iš 13 rangų`, `${laimi} of 13 ranks win`)]);
+    if (!gyvas) break;
+    virsus *= 13n; apacia *= BigInt(laimi);
+  }
+  const m = spejimu ? Number(virsus / apacia) / 10000 : 1;
+  if (gyvas) zingsniai.push([t(`Daugiklis ${kart(m)}`, `Multiplier ${kart(m)}`), t('0,99 × 13 / (laiminčių rangų), sudauginta per visus spėjimus', '0.99 × 13 / (winning ranks), multiplied over all guesses')]);
+  return { o: { cards: k }, moka: gyvas ? ismoka(st, m) : 0, zingsniai };
+};
+
+/* ---------- Keno ---------- */
+ZAIDIMAI.keno = async (s, p, st) => {
+  const traukta = (await new Kalade(s, 40).imtiKelis(10)).map((x) => x + 1), pataikyta = traukta.filter((x) => p.picks.includes(x)), eile = LENTELES.keno[`${p.picks.length}_${p.risk}`], m = eile[pataikyta.length];
+  return { o: { draw: traukta, hits: pataikyta.length }, moka: ismoka(st, m), zingsniai: [
+    [t('Ištraukti skaičiai', 'Drawn numbers'), traukta.join(', ')],
+    [t(`Pataikyta ${pataikyta.length} iš ${p.picks.length}, moka ${kart(m)}`, `${pataikyta.length} of ${p.picks.length} hit, pays ${kart(m)}`), t('tavo skaičiai: ', 'your numbers: ') + p.picks.join(', ')]] };
+};
+
+/* ---------- Vėjarodis ---------- */
+ZAIDIMAI.wheel = async (s, p, st) => {
+  const i = await s.sveikas(p.n), m = LENTELES.wheel[`${p.n}_${p.risk}`][i];
+  return { o: { i }, moka: ismoka(st, m), zingsniai: [[t(`${i + 1} sektorius iš ${p.n}, moka ${kart(m)}`, `Sector ${i + 1} of ${p.n}, pays ${kart(m)}`), `floor(u0 × ${p.n}) = ${i}`]] };
+};
+
+/* ---------- Blackjack: 6 kaladės, dalytojas sustoja ties bet kokiais 17, 3:2 ---------- */
+const bjVerte = (c) => Math.min((c % 13) + 1, 10);
+function bjSuma(ranka) {
+  const s = suma(ranka.map(bjVerte));
+  return ranka.some((c) => bjVerte(c) === 1) && s <= 11 ? s + 10 : s;
+}
+const bjNaturalus = (r) => r.length === 2 && bjSuma(r) === 21;
+ZAIDIMAI.blackjack = async (s, p, st) => {
+  const kalade = new Kalade(s, 312), imti = async () => (await kalade.imti()) % 52, veiksmai = [...(p.actions ?? [])];
+  const pirma = await imti(), atversta = await imti(), antra = await imti(), uzversta = await imti();
+  const dalytojas = [atversta, uzversta], rankos = [{ k: [pirma, antra], st: 1, baigta: false, skaidyta: false }];
+  let drausta = false;
+  const zingsniai = [[t('Pirmos kortos', 'First cards'), `${t('tu', 'you')} ${kortos([pirma, antra])}, ${t('dalytojas', 'dealer')} ${kortos(dalytojas)}`]];
+  if (bjVerte(atversta) === 1) drausta = veiksmai.shift() === 'insure';
+  // Jei kas nors turi 21 iš dviejų kortų, ėjimų nebūna
+  if (!bjNaturalus(dalytojas) && !bjNaturalus(rankos[0].k)) {
+    let i = 0;
+    while (i < rankos.length) {
+      const r = rankos[i];
+      if (r.baigta) { i++; continue; }
+      const v = veiksmai.shift();
+      if (!v) return { o: { dealer: dalytojas }, moka: null, zingsniai: [...zingsniai, [t('Įraše trūksta ėjimų', 'Moves are missing from the record'), '']] };
+      if (v === 'stand') r.baigta = true;
+      else if (v === 'hit' || v === 'double') {
+        if (v === 'double') { r.st = 2; r.baigta = true; }
+        r.k.push(await imti());
+        if (bjSuma(r.k) >= 21) r.baigta = true;
+      } else if (v === 'split') {
+        const tuzai = bjVerte(r.k[0]) === 1, nauja = { k: [r.k.pop()], st: 1, baigta: false, skaidyta: true };
+        r.skaidyta = true; rankos.splice(i + 1, 0, nauja);
+        for (const x of [r, nauja]) { x.k.push(await imti()); if (tuzai || bjSuma(x.k) === 21) x.baigta = true; }
+      }
+      zingsniai.push([{ stand: t('Stovėti', 'Stand'), hit: t('Imti', 'Hit'), double: t('Dubliuoti', 'Double'), split: t('Skaidyti', 'Split') }[v], `${kortos(r.k)} = ${bjSuma(r.k)}`]);
+    }
+    if (rankos.some((r) => bjSuma(r.k) <= 21)) while (bjSuma(dalytojas) < 17) dalytojas.push(await imti());
+  }
+  zingsniai.push([t('Dalytojo ranka', 'Dealer’s hand'), `${kortos(dalytojas)} = ${bjSuma(dalytojas)}`]);
+  // Grąža pradinio statymo dalimis, pastatyta suma įskaitoma
+  let atgal = 0; const d = bjSuma(dalytojas), db = bjNaturalus(dalytojas);
+  for (const r of rankos) {
+    const x = bjSuma(r.k), nb = bjNaturalus(r.k) && !r.skaidyta;
+    const m = x > 21 ? 0 : nb ? (db ? 1 : 2.5) : db ? 0 : d > 21 || x > d ? 2 : x === d ? 1 : 0;
+    atgal += m * r.st;
+    zingsniai.push([`${kortos(r.k)}: ${m === 0 ? t('pralaimėta', 'lost') : m === 1 ? t('lygu', 'push') : t('laimėta', 'won')}`, `${x} : ${d}, ${kart(m)}${r.st > 1 ? t(' nuo dvigubo statymo', ' on a doubled bet') : ''}`]);
+  }
+  if (drausta) { atgal += db ? 1.5 : 0; zingsniai.push([t('Draudimas', 'Insurance'), db ? t('išmokėtas 2:1', 'paid 2:1') : t('nepasiteisino', 'lost')]); }
+  return { o: { dealer: dalytojas, hands: rankos.map((r) => ({ cards: r.k })) }, moka: ismoka(p.base ?? st, atgal), zingsniai };
+};
+
+/* ---------- Ruletė ---------- */
+ZAIDIMAI.rulete = async (s, p) => {
+  const n = await s.sveikas(37); let moka = 0; const eil = [];
+  for (const [laukas, kiek] of Object.entries(p.bets)) {
+    const skaiciai = LENTELES.rulete[laukas], laimi = skaiciai.includes(n), gauta = laimi ? Math.floor((kiek * 36) / skaiciai.length) : 0;
+    moka += gauta; eil.push(`${laukas}: ${kr(kiek)} → ${kr(gauta)}`);
+  }
+  return { o: { number: n }, moka, zingsniai: [[t(`Iškrito ${n}`, `The ball landed on ${n}`), `floor(u0 × 37) = ${n}`], [t('Kiekvienas laukas moka 36 / jo skaičių kiekis', 'Every spot pays 36 / its count of numbers'), eil.join('\n')]] };
+};
+
+/* ---------- Bakara: 8 kaladės ---------- */
+ZAIDIMAI.bakara = async (s, p) => {
+  const kalade = new Kalade(s, 416), imti = async () => (await kalade.imti()) % 52, v = (c) => ((c % 13) + 1 >= 10 ? 0 : (c % 13) + 1), viso = (r) => suma(r.map(v)) % 10;
+  const z = [await imti()], b = [await imti()]; z.push(await imti()); b.push(await imti());
+  if (viso(z) < 8 && viso(b) < 8) {
+    const zImo = viso(z) <= 5; if (zImo) z.push(await imti());
+    const B = viso(b), tr = zImo ? v(z[2]) : null;
+    // Trečios kortos lentelė: žaidėjui neėmus, bankininkas ima iki 5; kitaip priklauso nuo žaidėjo trečios kortos
+    const ima = tr === null ? B <= 5 : B <= 2 || (B === 3 && tr !== 8) || (B === 4 && tr >= 2 && tr <= 7) || (B === 5 && tr >= 4 && tr <= 7) || (B === 6 && (tr === 6 || tr === 7));
+    if (ima) b.push(await imti());
+  }
+  const Z = viso(z), B = viso(b), laimi = Z > B ? 'player' : B > Z ? 'banker' : 'tie';
+  let moka = 0; const eil = [];
+  for (const [kas, kiek] of Object.entries(p.bets)) {
+    const m = kas === laimi ? { player: 2, banker: 1.95, tie: 9 }[kas] : laimi === 'tie' ? 1 : 0;
+    moka += ismoka(kiek, m); eil.push(`${{ player: t('žaidėjas', 'player'), banker: t('bankininkas', 'banker'), tie: t('lygiosios', 'tie') }[kas]}: ${kr(kiek)} ${kart(m)}`);
+  }
+  return { o: { player: z, banker: b, winner: laimi }, moka, zingsniai: [[t('Žaidėjo kortos', 'Player’s cards'), `${kortos(z)} = ${Z}`], [t('Bankininko kortos', 'Banker’s cards'), `${kortos(b)} = ${B}`], [t('Statymai', 'Bets'), eil.join('\n')]] };
+};
+
+/* ---------- Pokeris: tikrinamas kortų dalijimas ---------- */
+ZAIDIMAI.pokeris = async (s, p) => {
+  const k = await new Kalade(s, 52).imtiKelis(2 * p.n + 5), rankos = Array.from({ length: p.n }, (_, i) => [k[2 * i], k[2 * i + 1]]), lenta = k.slice(2 * p.n);
+  return { o: { holes: rankos, board: lenta }, moka: null, zingsniai: [
+    ...rankos.map((r, i) => [i === (p.me ?? 0) ? t('Tavo kortos', 'Your cards') : t(`${i + 1} vieta`, `Seat ${i + 1}`), kortos(r)]),
+    [t('Bendros kortos', 'Board'), kortos(lenta)],
+    [t('Kortos buvo žinomos dar prieš pirmą statymą', 'All cards were fixed before the first bet'), t('Kas kiek laimėjo, priklauso nuo ėjimų, todėl čia suma netikrinama. Ją rodo rankos įrašas.', 'Who won how much depends on the moves, so the amount is not checked here. The hand record shows it.')]] };
+};
+
+/* ---------- Skrynios ---------- */
+function radinys(skrynia, u) {
+  const x = Math.floor(u * 1000000); let kiek = 0;
+  const i = skrynia.radiniai.findIndex((r) => (kiek += r.svoris) > x);
+  return { x, i, r: skrynia.radiniai[i] };
+}
+const pav = (v) => v[kalba === 'en' ? 1 : 0];
+ZAIDIMAI.skrynia = async (s, p) => {
+  const sk = LENTELES.skrynios[p.chest], { x, i, r } = radinys(sk, await s.u());
+  return { o: { item: i }, moka: r.verte, zingsniai: [[t(`Traukimo skaičius ${x} iš 1 000 000`, `Draw number ${x} of 1,000,000`), `floor(u0 × 1000000) = ${x}`], [`${pav(r.vardas)}, ${kr(r.verte)}`, sk.radiniai.map((y, k) => `${k === i ? '▶' : ' '} ${pav(y.vardas)}: ${y.svoris / 10000} %`).join('\n')]] };
+};
+ZAIDIMAI['skryniu-dvikova'] = async (s, p) => {
+  const sumos = Array(p.n).fill(0), draws = [], zingsniai = [];
+  for (const id of p.chests) {
+    const eile = [], tekstas = [];
+    for (let j = 0; j < p.n; j++) { const { i, r } = radinys(LENTELES.skrynios[id], await s.u()); eile.push(i); sumos[j] += r.verte; tekstas.push(`${pav(r.vardas)} ${kr(r.verte)}`); }
+    draws.push(eile); zingsniai.push([pav(LENTELES.skrynios[id].vardas), tekstas.join(' | ')]);
+  }
+  const geriausia = p.mode === 'most' ? Math.max(...sumos) : Math.min(...sumos), laimi = sumos.flatMap((x, i) => (x === geriausia ? [i] : [])), bankas = suma(sumos), dalis = Math.floor(bankas / laimi.length);
+  const moka = laimi[0] === 0 ? dalis + (bankas - dalis * laimi.length > 0 ? 1 : 0) : 0; // nedalus vienetas – anksčiau sėdinčiam
+  zingsniai.push([t(`Laimi ${laimi.map((i) => (i ? 'botas ' + i : 'tu')).join(', ')}`, `Winner: ${laimi.map((i) => (i ? 'bot ' + i : 'you')).join(', ')}`), `${sumos.map(kr).join(' : ')}, ${p.mode === 'most' ? t('laimi didžiausia suma', 'the highest total wins') : t('laimi mažiausia suma', 'the lowest total wins')}`]);
+  return { o: { draws }, moka, zingsniai };
+};
+
+/* ---------- Automatai. Langelis = stulpelis × eilių skaičius + eilė (iš viršaus) ---------- */
+const visi = (n) => Array.from({ length: n }, (_, i) => i);
+/** Sustabdo juostą: vienas skaičius parenka vietą, matomos gretimos eilės. */
+async function stabdyti(s, a, laukas, stulpelis) {
+  const juosta = a.juostos[stulpelis], vieta = await s.sveikas(juosta.length);
+  for (let e = 0; e < a.eiles; e++) laukas[stulpelis * a.eiles + e] = juosta[(vieta + e) % juosta.length];
+}
+/** 10 linijų iš kairės. Laukinis keičia bet ką; jei vien laukinių pradžia moka daugiau, imama ji. */
+function linijos(laukas, moka, laukinis, pilni = []) {
+  let viso = 0;
+  for (const linija of LENTELES.linijos) {
+    const z = linija.map((eile, st) => (pilni.includes(st) ? laukinis : laukas[st * 3 + eile]));
+    const pirmas = z.find((x) => x !== laukinis) ?? laukinis;
+    let ilgis = 0; while (ilgis < 5 && (z[ilgis] === pirmas || z[ilgis] === laukinis)) ilgis++;
+    let vien = 0; while (vien < 5 && z[vien] === laukinis) vien++;
+    viso += Math.max(moka[pirmas]?.[ilgis] ?? 0, moka[laukinis]?.[vien] ?? 0);
+  }
+  return viso;
+}
+const AUTOMATAI = {
+  /* Gintaras užpildo visą stulpelį, tada kiti stulpeliai persukami vieną kartą */
+  async gintaras(s, a, sukimas) {
+    const L = Array(15), W = a.laukinis, matyti = () => [1, 2, 3].filter((c) => [0, 1, 2].some((e) => L[c * 3 + e] === W));
+    for (const c of visi(5)) await stabdyti(s, a, L, c);
+    const pilni = matyti(); sukimas(L, linijos(L, a.ismokos, W, pilni));
+    if (!pilni.length) return;
+    for (const c of visi(5)) if (!pilni.includes(c)) await stabdyti(s, a, L, c);
+    sukimas(L, linijos(L, a.ismokos, W, [...new Set([...pilni, ...matyti()])]));
+  },
+  /* 243 būdai: kiekių gretimuose stulpeliuose sandauga */
+  async svente(s, a, sukimas) {
+    let liko = 1, skirta = 0, nemokamas = false;
+    while (liko > 0) {
+      liko--; const L = Array(15); for (const c of visi(5)) await stabdyti(s, a, L, c);
+      let viso = 0;
+      for (const [simbolis, moka] of Object.entries(a.ismokos)) {
+        let budai = 1, ilgis = 0;
+        while (ilgis < 5) { const kiek = [0, 1, 2].filter((e) => [+simbolis, a.laukinis].includes(L[ilgis * 3 + e])).length; if (!kiek) break; budai *= kiek; ilgis++; }
+        viso += budai * (moka[ilgis] ?? 0);
+      }
+      const zv = L.filter((x) => x === a.skliaida).length; if (zv >= 3) viso += a.skliaidosIsmokos[zv];
+      sukimas(L, viso * (nemokamas ? a.daugiklisNemokamuose : 1)); nemokamas = true;
+      if (zv >= 3) { const dar = Math.min(a.nemokami, a.daugiausiaSukimu - skirta); skirta += dar; liko += dar; }
+    }
+  },
+  /* Krentantys simboliai: 6 ir daugiau vienodų bet kur, n-toji griūtis dauginama iš n */
+  kalve: (s, a, sukimas) => griutys(s, a, sukimas, true, (L) => visi(a.simboliai.length).map((x) => visi(L.length).filter((i) => L[i] === x)).filter((g) => g.length >= a.ribos[0])),
+  /* Krentantys simboliai: 5 ir daugiau susilietusių kraštinėmis */
+  turgus: (s, a, sukimas) => griutys(s, a, sukimas, false, (L) => {
+    const R = a.eiles, aplankyta = new Set(), grupes = [];
+    for (const i of visi(L.length)) {
+      if (aplankyta.has(i)) continue;
+      const g = [i]; aplankyta.add(i);
+      for (const x of g) for (const y of [x - R, x + R, x % R ? x - 1 : -1, x % R < R - 1 ? x + 1 : -1]) if (y >= 0 && y < L.length && !aplankyta.has(y) && L[y] === L[i]) { aplankyta.add(y); g.push(y); }
+      if (g.length >= a.ribos[0]) grupes.push(g);
+    }
+    return grupes;
+  }),
+  /* 10 linijų; 6 ir daugiau korių pradeda kartojimus, kuriuose koriai lieka */
+  async koriai(s, a, sukimas) {
+    const L = Array(15), verte = Array(15).fill(0), K = a.korys;
+    for (const c of visi(5)) await stabdyti(s, a, L, c);
+    const kainuoja = async () => { const x = await s.sveikas(1000); let kiek = 0; return a.vertes[a.verciuSvoriai.findIndex((w) => (kiek += w) > x)]; };
+    for (const i of visi(15)) if (L[i] === K) verte[i] = await kainuoja();
+    let koriu = L.filter((x) => x === K).length; sukimas(L, linijos(L, a.ismokos, a.laukinis));
+    if (koriu < a.reikia) return;
+    let liko = a.kartojimai;
+    while (liko && koriu < 15) {
+      let naujas = false;
+      for (const i of visi(15)) if (L[i] !== K && (await s.u()) < a.naujoKorioTikimybe) { L[i] = K; verte[i] = await kainuoja(); koriu++; naujas = true; }
+      liko = naujas ? a.kartojimai : liko - 1;
+      sukimas(L, !liko || koriu === 15 ? suma(verte) + (koriu === 15 ? a.pilnaLentyna : 0) : 0);
+    }
+  },
+  /* 10 linijų; 3 ir daugiau teleskopų duoda nemokamus sukimus su vienu išsiplečiančiu ženklu */
+  async observatorija(s, a, sukimas) {
+    const T = a.laukinisIrSkliaida, moka = { ...a.ismokos, [T]: a.ismokos[7] }; let liko = 1, skirta = 0, zenklas = -1;
+    while (liko > 0) {
+      liko--; const L = Array(15); for (const c of visi(5)) await stabdyti(s, a, L, c);
+      const tel = L.filter((x) => x === T).length; let viso = linijos(L, moka, T) + (tel >= 3 ? a.skliaidosIsmokos[tel] : 0);
+      if (zenklas >= 0) viso += 10 * (a.ismokos[zenklas][visi(5).filter((c) => [0, 1, 2].some((e) => L[c * 3 + e] === zenklas)).length] ?? 0);
+      sukimas(L, viso);
+      if (tel >= 3) { const dar = Math.min(a.nemokami, a.daugiausiaSukimu - skirta); skirta += dar; liko += dar; if (zenklas < 0) zenklas = await s.sveikas(8); }
+    }
+  },
+};
+async function griutys(s, a, sukimas, auga, rasti) {
+  const juosta = a.juostos[0], R = a.eiles, L = []; let viso = 0;
+  for (let i = 0; i < a.stulpeliai * R; i++) L.push(juosta[await s.sveikas(juosta.length)]);
+  for (let n = 1; ; n++) {
+    const grupes = rasti(L), gauta = suma(grupes.map((g) => a.ismokos[L[g[0]]][a.ribos.filter((r) => r <= g.length).length - 1])) * (auga ? n : 1);
+    sukimas(L, gauta); viso += gauta;
+    if (!grupes.length || viso >= a.riba) return;
+    const dingsta = new Set(grupes.flat());
+    for (let c = 0; c < a.stulpeliai; c++) {
+      const lieka = visi(R).map((e) => c * R + e).filter((i) => !dingsta.has(i)).map((i) => L[i]);
+      while (lieka.length < R) lieka.unshift(juosta[await s.sveikas(juosta.length)]); // pildoma iš apačios į viršų
+      lieka.forEach((x, e) => { L[c * R + e] = x; });
+    }
+  }
+}
+ZAIDIMAI.automatas = async (s, p, st) => {
+  const a = LENTELES.automatai[p.slot], steps = [], zingsniai = [[t('Skaitymas', 'How to read'), a.simboliai.map((v, i) => `${i} – ${pav(v)}`).join(', ')]];
+  // Išmokos lentelėje – dešimttūkstantosiomis statymo dalimis, todėl sumos tikslios
+  const sukimas = (L, gauta) => { steps.push({ grid: [...L], gain: gauta }); if (steps.length <= 40) zingsniai.push([t(`${steps.length} žingsnis: ${kart(gauta / 10000)}`, `Step ${steps.length}: ${kart(gauta / 10000)}`), visi(a.eiles).map((e) => visi(a.stulpeliai).map((c) => L[c * a.eiles + e]).join('  ')).join('\n')]); };
+  await AUTOMATAI[p.slot](s, a, sukimas);
+  const m = Math.min(suma(steps.map((x) => x.gain)), a.riba);
+  zingsniai.push([t(`Iš viso ${kart(m / 10000)}`, `Total ${kart(m / 10000)}`), steps.length > 40 ? t(`Rodomi pirmi 40 iš ${steps.length} žingsnių`, `Showing the first 40 of ${steps.length} steps`) : t(`Didžiausia galima išmoka ${kart(a.riba / 10000)}`, `Highest possible payout ${kart(a.riba / 10000)}`)]);
+  return { o: { steps, total: m }, moka: ismoka(st, m / 10000), zingsniai };
+};
+
+/* ---------- Išgalvota lyga ---------- */
+async function futbolas(s, m) {
+  const seq = [], n = [0, 0];
+  for (const puse of [0, 1]) { let laikas = 0; for (;;) { laikas -= Math.log(1 - (await s.u())) / (puse ? m.a : m.h); if (laikas >= 1) break; seq.push(Math.floor(laikas * 90) + 1, puse); n[puse]++; } }
+  return { seq, x: n[0], y: n[1], w: n[0] > n[1] ? 0 : 1 };
+}
+async function krepsinis(s, m) {
+  const seq = [], n = [0, 0]; let pagrindinis = null;
+  for (let i = 0, galas = m.n * 2; ; galas += 18) {
+    for (; i < galas; i++) { const tik = i % 2 ? m.a : m.h; let u = await s.u(), k = 0; while (k < 3 && u >= tik[k]) { u -= tik[k]; k++; } seq.push(k); n[i % 2] += k; }
+    pagrindinis ??= [...n]; if (n[0] !== n[1]) return { seq, x: pagrindinis[0], y: pagrindinis[1], w: n[0] > n[1] ? 0 : 1 };
+  }
+}
+async function tenisas(s, m) {
+  const seq = [], setai = [0, 0]; let paduoda = 0, pirmas = -1;
+  while (setai[0] < 2 && setai[1] < 2) {
+    const g = [0, 0]; let setas = -1;
+    while (setas < 0) {
+      const lemiamas = g[0] === 6 && g[1] === 6, iki = lemiamas ? 7 : 4, tsk = [0, 0]; let laimi = -1;
+      while (laimi < 0) {
+        const kas = lemiamas && Math.floor((tsk[0] + tsk[1] + 1) / 2) % 2 ? 1 - paduoda : paduoda, w = (await s.u()) < (kas ? 1 - m.a : m.h) ? 0 : 1;
+        seq.push(w); tsk[w]++; if (tsk[w] >= iki && tsk[w] - tsk[1 - w] >= 2) laimi = w;
+      }
+      g[laimi]++; paduoda = 1 - paduoda; if (g[laimi] === 7 || (g[laimi] === 6 && g[1 - laimi] <= 4)) setas = laimi;
+    }
+    if (pirmas < 0) pirmas = setas; setai[setas]++;
+  }
+  return { seq, x: setai[0], y: setai[1], w: pirmas };
+}
+function spejimas(sportas, kas, { x, y, w }) {
+  const v = Number(kas.slice(1));
+  if (kas === '1') return x > y; if (kas === 'X') return x === y; if (kas === '2') return x < y;
+  if (kas === 'by') return x > 0 && y > 0; if (kas === 'bn') return x === 0 || y === 0;
+  switch (kas[0]) {
+    case 'w': return sportas === 'k' ? w === v - 1 : v === 1 ? x > y : x < y;
+    case 'o': return x + y > v; case 'u': return x + y < v;
+    case 'h': return x + v > y; case 'a': return y + v > x;
+    case 'c': return `${x}:${y}` === kas.slice(1); case 's': return w === v - 1;
+  }
+  throw new Error(kas);
+}
+ZAIDIMAI.rungtynes = async (s, p, st) => {
+  const r = await { f: futbolas, k: krepsinis, t: tenisas }[p.m.s](s, p.m), visiSpejimai = p.picks ?? [], gerai = visiSpejimai.every((k) => spejimas(p.m.s, k, r));
+  const eiga = p.m.s === 'f' ? visi(r.seq.length / 2).map((i) => `${r.seq[2 * i]}’ ${r.seq[2 * i + 1] ? 2 : 1}`).join(', ') || t('įvarčių nebuvo', 'no goals') : r.seq.join('');
+  return { o: { seq: r.seq, end: [r.x, r.y, r.w] }, moka: gerai && visiSpejimai.length ? ismoka(st, p.odds) : 0, zingsniai: [
+    [t(`Rezultatas ${r.x}:${r.y}`, `Final score ${r.x}:${r.y}`), eiga],
+    [t('Spėjimai', 'Picks'), visiSpejimai.map((k) => `${k}: ${spejimas(p.m.s, k, r) ? t('pasitvirtino', 'correct') : t('nepasitvirtino', 'wrong')}`).join('\n') + `\n${t('koeficientas', 'odds')} ${p.odds}`]] };
+};
+
+/* ---------- Dvikovos ---------- */
+const stiprumas = (c) => (c % 13 === 0 ? 13 : c % 13); // tūzas stipriausias
+const DVIKOVA = {
+  async moneta(s) { const flips = [], n = [0, 0]; while (n[0] < 3 && n[1] < 3) { const f = await s.sveikas(2); flips.push(f); n[f]++; } return { o: { flips }, win: n[0] === 3 ? 0 : 1, tekstas: `${flips.map((f) => (f ? '☾' : '☀')).join(' ')}   ${n.join(':')}` }; },
+  async kauliukai(s) { const rolls = []; for (;;) { const m = []; for (let i = 0; i < 4; i++) m.push(1 + (await s.sveikas(6))); rolls.push(m); const a = m[0] + m[1], b = m[2] + m[3]; if (a !== b) return { o: { rolls }, win: a > b ? 0 : 1, tekstas: rolls.map((x) => `${x[0]}+${x[1]} : ${x[2]}+${x[3]}`).join('\n') }; } },
+  async kortos(s) { const k = await new Kalade(s, 52).imtiKelis(20), pairs = []; for (let i = 0; i < 10; i++) { const a = k[2 * i], b = k[2 * i + 1]; pairs.push([a, b]); if (stiprumas(a) !== stiprumas(b)) return { o: { pairs }, win: stiprumas(a) > stiprumas(b) ? 0 : 1, tekstas: pairs.map((x) => `${korta(x[0])} : ${korta(x[1])}`).join('\n') }; } return { o: { pairs }, win: -1, tekstas: pairs.map((x) => `${korta(x[0])} : ${korta(x[1])}`).join('\n') }; },
+  async minos(s, p) {
+    const bombs = await new Kalade(s, 25).imtiKelis(5), routes = [];
+    for (const i of [0, 1]) routes.push(p.routes?.[i] ?? (await new Kalade(s, 25).imtiKelis(10)));
+    const n = routes.map((r) => { const k = r.findIndex((x) => bombs.includes(x)); return k < 0 ? 10 : k; });
+    return { o: { bombs, routes }, win: n[0] === n[1] ? -1 : n[0] > n[1] ? 0 : 1, tekstas: `${t('minos', 'mines')}: ${bombs.map((x) => x + 1).join(', ')}\n1: ${routes[0].map((x) => x + 1).join(' ')}  → ${n[0]}\n2: ${routes[1].map((x) => x + 1).join(' ')}  → ${n[1]}` };
+  },
+};
+for (const id of Object.keys(DVIKOVA)) ZAIDIMAI['dv-' + id] = async (s, p, st) => {
+  const { o, win, tekstas } = await DVIKOVA[id](s, p);
+  return { o: { ...o, win }, moka: win < 0 ? st : win ? 0 : 2 * st, zingsniai: [[t('Eiga (tu : varžovas)', 'Play (you : opponent)'), tekstas], [win < 0 ? t('Lygiosios, bankas per pusę', 'A tie, the pot is split') : win ? t('Laimi varžovas', 'The opponent wins') : t('Laimi tu: abu įnašai', 'You win both stakes'), t('Namų dalies nėra', 'There is no house share')]] };
+};
+ZAIDIMAI['dv-katilas'] = async (s, p) => {
+  const viso = suma(p.stakes), bilietas = await s.sveikas(viso); let win = 0, riba = p.stakes[0]; while (bilietas >= riba) riba += p.stakes[++win];
+  return { o: { ticket: bilietas, win }, moka: win ? 0 : viso, zingsniai: [[t(`Bilietas ${bilietas} iš ${viso}`, `Ticket ${bilietas} of ${viso}`), `floor(u0 × ${viso})`], [win ? t(`Laimi ${win + 1} dalyvis`, `Player ${win + 1} wins`) : t('Laimi tu', 'You win'), p.stakes.map((x, i) => `${i + 1}: ${kr(x)} (${((x / viso) * 100).toFixed(1)} %)`).join('\n')]] };
+};
+ZAIDIMAI['dv-lenktynes'] = async (s, p, st) => {
+  const vieta = Array(p.n).fill(0), steps = []; let plaukia = visi(p.n);
+  for (;;) {
+    for (const i of plaukia) vieta[i] += 1 + (await s.sveikas(6));
+    steps.push([...vieta]); const toli = Math.max(...plaukia.map((i) => vieta[i])); if (toli < 40) continue;
+    plaukia = plaukia.filter((i) => vieta[i] === toli); // vienodai toli – toliau plaukia tik lyderiai
+    if (plaukia.length === 1) return { o: { steps, win: plaukia[0] }, moka: plaukia[0] ? 0 : p.n * st, zingsniai: [[t('Vietos po kiekvieno yrio (finišas – 40)', 'Positions after every stroke (finish at 40)'), steps.map((x) => x.join('  ')).join('\n')], [t(`Laimi ${plaukia[0] + 1} takelis`, `Lane ${plaukia[0] + 1} wins`), t('1 takelis – tavo', 'lane 1 is yours')]] };
+  }
+};
+ZAIDIMAI['dv-turnyras'] = async (s, p) => {
+  let like = visi(p.n), place = 1; const zingsniai = [];
+  while (like.length > 1) {
+    const toliau = [], tekstas = [];
+    for (let i = 0; i < like.length; i += 2) {
+      let r; do r = await DVIKOVA[p.game](s, {}); while (r.win < 0);
+      toliau.push(like[i + r.win]); tekstas.push(`${like[i] + 1} : ${like[i + 1] + 1} → ${like[i + r.win] + 1}`);
+      if (like[i + (1 - r.win)] === 0) place = like.length / 2 + 1;
+    }
+    zingsniai.push([t(`Ratas, liko ${like.length}`, `Round of ${like.length}`), tekstas.join('\n')]); like = toliau;
+  }
+  const viso = p.n * p.fee, prizai = LENTELES.prizai[p.n].map((x) => Math.floor((viso * x) / 100)); prizai[0] += viso - suma(prizai);
+  zingsniai.push([t(`Tavo vieta: ${place}`, `Your place: ${place}`), prizai.map((x, i) => `${i + 1}: ${kr(x)}`).join(', ')]);
+  return { o: { place }, moka: prizai[place - 1] ?? 0, zingsniai };
+};
+
+/* ------------------------------------------------------------------ *
+ * 3. Raundo patikra
+ * ------------------------------------------------------------------ */
+async function tikrinti(r) {
+  for (const k of ['game', 'params', 'serverSeed', 'clientSeed', 'nonce']) if (r[k] === undefined || r[k] === null) throw new Error(t(`Įraše trūksta lauko „${k}“.`, `The record has no “${k}” field.`));
+  if (!Object.hasOwn(ZAIDIMAI, r.game)) throw new Error(t(`Nežinomas žaidimas „${r.game}“.`, `Unknown game “${r.game}”.`));
+  const zingsniai = []; let gerai = true, sekla = r.serverSeed;
+  if (r.secrets) {
+    sekla = await sha256(r.secrets.join('|')); const sutampa = sekla === r.serverSeed; gerai &&= sutampa;
+    zingsniai.push([sutampa ? t('Bendra sėkla sudaryta iš visų dalyvių slaptų skaičių', 'The joint seed is made of every player’s secret number') : t('Bendra sėkla nesutampa su slaptais skaičiais', 'The joint seed does not match the secret numbers'), `SHA-256(${r.secrets.join('|')})\n= ${sekla}`]);
+  }
+  const maisa = await sha256(r.serverSeed);
+  if (r.hash) { const sutampa = maisa === r.hash; gerai &&= sutampa; zingsniai.push([sutampa ? t('Sėkla ta pati, kuri buvo pažadėta prieš statymą', 'The seed is the one promised before the bet') : t('Sėkla NE ta, kuri buvo pažadėta prieš statymą', 'The seed is NOT the one promised before the bet'), `SHA-256(${r.serverSeed})\n= ${maisa}\n${t('pažadėta', 'promised')}: ${r.hash}`]); }
+  else zingsniai.push([t('Sėklos maiša (pažadėtos įraše nėra)', 'Seed hash (the record has no promised one)'), maisa]);
+  const s = new Srautas(r.serverSeed, r.clientSeed, r.nonce);
+  const statymas = r.bet ?? VIENETAS, rez = await ZAIDIMAI[r.game](s, r.params, statymas);
+  zingsniai.push([t('Atsitiktiniai skaičiai', 'Random numbers'), `HMAC-SHA256(${t('serverio sėkla', 'server seed')}, "${r.clientSeed}:${r.nonce}:0")\n= ${iHex(await s.hmac(0))}\n${s.panaudoti.map((x, i) => `u${i} = ${x}`).join('\n')}`]);
+  zingsniai.push(...rez.zingsniai);
+  if (rez.moka !== null && r.payout !== undefined) {
+    const sutampa = rez.moka === r.payout; gerai &&= sutampa;
+    zingsniai.push([sutampa ? t(`Išmoka sutampa: ${kr(rez.moka)}`, `The payout matches: ${kr(rez.moka)}`) : t(`Išmoka nesutampa: įraše ${kr(r.payout)}, turėjo būti ${kr(rez.moka)}`, `The payout does not match: recorded ${kr(r.payout)}, should be ${kr(rez.moka)}`), t(`statymas ${kr(statymas)}, sumos žaidimo kreditais be piniginės vertės`, `bet ${kr(statymas)}, amounts are play credits with no monetary value`)]);
+  }
+  return { gerai, sumaTikrinta: rez.moka !== null && r.payout !== undefined, maisaTikrinta: !!r.hash, o: rez.o, moka: rez.moka, zingsniai };
+}
+
+/* ------------------------------------------------------------------ *
+ * 4. Puslapis
+ * ------------------------------------------------------------------ */
+const PAVYZDYS = { game: 'mines', params: { mines: 3, open: 2, tiles: [0, 1], hit: -1 }, serverSeed: '0'.repeat(64), hash: '60e05bd1b195af2f94112fa7197a5c88289058840ce7c6df9693756bc6250f55', clientSeed: 'klientas', nonce: 0, bet: 100000, payout: 128570 };
+const $ = (id) => document.getElementById(id);
+function elementas(zyme, klase, tekstas) { const e = document.createElement(zyme); if (klase) e.className = klase; if (tekstas) e.textContent = tekstas; return e; }
+
+async function rodyti() {
+  const vieta = $('atsakymas'); vieta.textContent = ''; if (!$('irasas').value.trim()) return;
+  const isvada = elementas('div', 'isvada'), antraste = elementas('b'), aiskinimas = elementas('span'); isvada.append(antraste, aiskinimas);
+  let r;
+  try { r = await tikrinti(JSON.parse($('irasas').value)); } catch (e) {
+    isvada.classList.add('ne'); antraste.textContent = t('Įrašo perskaityti nepavyko', 'The record could not be read');
+    aiskinimas.textContent = e instanceof SyntaxError ? t('Įklijuok visą įrašą nuo { iki }.', 'Paste the whole record, from { to }.') : e.message; vieta.append(isvada); return;
+  }
+  isvada.classList.add(r.gerai ? 'taip' : 'ne'); antraste.textContent = r.gerai ? t('Sutampa', 'It matches') : t('Nesutampa', 'It does not match');
+  aiskinimas.textContent = !r.gerai ? t('Žemiau parašyta, kuris žingsnis skiriasi.', 'The step that differs is named below.')
+    : [r.maisaTikrinta ? t('Sėkla ta, kuri buvo pažadėta prieš statymą.', 'The seed is the one promised before the bet.') : t('Pažadėtos maišos įraše nėra, todėl patikrintas tik skaičiavimas.', 'The record has no promised hash, so only the calculation was checked.'), r.sumaTikrinta ? t('Iš jos gaunama ta pati baigtis ir ta pati išmoka.', 'It gives the same outcome and the same payout.') : t('Baigtis atkurta žemiau, išmoka šiame įraše netikrinama.', 'The outcome is rebuilt below; the payout is not checked for this record.')].join(' ');
+  const sarasas = elementas('ol');
+  for (const [pavadinimas, skaiciavimas] of r.zingsniai) { const li = elementas('li'); li.append(elementas('b', '', pavadinimas)); if (skaiciavimas) li.append(elementas('code', '', skaiciavimas)); sarasas.append(li); }
+  vieta.append(isvada, sarasas);
+}
+function uzrasai() {
+  document.documentElement.lang = kalba; document.title = t('Raundų tikrintojas · Septyni kiemai', 'Round verifier · Septyni kiemai');
+  $('zyma').textContent = t('18+ · žaidimo kreditai be piniginės vertės', '18+ · play credits with no monetary value'); $('kalba').textContent = t('English', 'Lietuviškai');
+  $('antraste').textContent = t('Patikrink raundą pats', 'Verify a round yourself');
+  $('ivadas').textContent = t('Šis failas veikia be interneto ir nenaudoja žaidimų programos kodo. Įklijuok raundo įrašą, ir viskas bus suskaičiuota iš naujo tavo įrenginyje.', 'This file works offline and uses none of the game code. Paste a round record and everything is recalculated on your device.');
+  $('etikete').textContent = t('Raundo įrašas', 'Round record'); $('tikrinti').textContent = t('Tikrinti', 'Verify'); $('pavyzdys').textContent = t('Įdėti pavyzdį', 'Insert an example');
+  $('kaip').textContent = t('Iš kur gauti įrašą', 'Where to get a record');
+  $('kaip1').textContent = t('Žaidimo istorijoje pasirink raundą, paspausk „Tikrinti“, atskleisk serverio sėklą ir spausk „Kopijuoti įrašą“. Serverio sėklos maišą žaidimas parodo prieš statymą, todėl vėliau pakeisti sėklos nepastebėtam neįmanoma.', 'Pick a round in the game history, press “Verify”, reveal the server seed and press “Copy record”. The game shows the hash of the server seed before the bet, so the seed cannot be swapped later unnoticed.');
+  $('kaip2').textContent = t('Ko tai neįrodo: sėklas sukuria ir saugo tavo paties naršyklė, todėl tai nėra trečiosios šalies garantija. Patikra parodo, kad baigtis ir išmoka nepakeistos po statymo.', 'What this does not prove: the seeds are made and kept by your own browser, so this is not a third-party guarantee. It shows that the outcome and payout were not changed after the bet.');
+}
+$('tikrinti').onclick = rodyti;
+$('irasas').oninput = rodyti;
+$('pavyzdys').onclick = () => { $('irasas').value = JSON.stringify(PAVYZDYS, null, 2); rodyti(); };
+$('kalba').onclick = () => { kalba = kalba === 'lt' ? 'en' : 'lt'; uzrasai(); rodyti(); };
+try { if (/"en"/.test(localStorage.getItem('sk:lang') ?? '')) kalba = 'en'; } catch { /* saugykla uždrausta – lieka lietuvių kalba */ }
+uzrasai();
+</script>
+</body>
+</html>

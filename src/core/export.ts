@@ -5,12 +5,24 @@ import { kenoRtp } from './games/keno';
 import { STRATEGY } from './games/blackjack';
 import { SPOTS, WHEEL_ORDER } from './games/roulette';
 import { CHESTS, chestRtp } from './games/chests';
-import { ONE, SLOTS } from './games/slots';
+import { LINES, ONE, SLOTS } from './games/slots';
 import { TEAMS, paramsOf } from '../lyga/teams';
 import { MARGIN, type Sport } from './games/sportas';
 import { CUP_PAYS } from './games/dvikovos';
 import { bacExact } from './games/baccarat';
 import { SECTORS, minesMult, wheel, wheelSectors } from './games/quick';
+
+/** Lentelės savarankiškam tikrintojui (dist/tikrintojas.html): tik skaičiai ir pavadinimai, jokio kodo. Išmokos – 1/10 000 statymo. */
+export function verifierTables() {
+  const EXTRA = ['laukinis', 'skliaida', 'laukinisIrSkliaida', 'skliaidosIsmokos', 'nemokami', 'daugiausiaSukimu', 'daugiklisNemokamuose', 'ribos', 'korys', 'reikia', 'kartojimai', 'naujoKorioTikimybe', 'vertes', 'verciuSvoriai', 'pilnaLentyna'];
+  return {
+    plinko: PLINKO, keno: KENO, wheel: Object.fromEntries(SECTORS.flatMap((n) => RISKS.map((k) => [`${n}_${k}`, wheelSectors(n, k)]))),
+    rulete: Object.fromEntries(Object.values(SPOTS).map((s) => [s.id, s.nums])),
+    skrynios: Object.fromEntries(CHESTS.map((c) => [c.id, { vardas: c.name, kaina: c.price, radiniai: c.items.map((i) => ({ vardas: i.name, verte: i.value, svoris: i.weight })) }])),
+    linijos: LINES, automatai: Object.fromEntries(SLOTS.map((s) => [s.id, { vardas: s.name, stulpeliai: s.cols, eiles: s.rows, riba: s.cap, simboliai: s.syms, juostos: s.reels, ismokos: s.pays, ...Object.fromEntries(EXTRA.filter((k) => k in s.extra).map((k) => [k, s.extra[k]])) }])),
+    prizai: CUP_PAYS,
+  };
+}
 
 /** Visos išmokų lentelės ir teoriniai RTP – dist/matematika.json. */
 export function mathExport() {

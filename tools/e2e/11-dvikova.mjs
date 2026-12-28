@@ -17,7 +17,7 @@ export default (it) => {
   it('kambarys: du langai sužaidžia raundus per serverį, balansas nesikeičia', ({ p, ok, ls, ctx }) => withServer(8791, async () => {
     const { q } = await pair(ctx, p, 8791), b0 = await ls('balance'); for (const g of ['Moneta', 'Kauliukai', 'Minos']) {
       await p.getByRole('button', { name: g, exact: true }).click(); await q.waitForFunction((g) => document.querySelector('.room-set .seg [aria-pressed=true]')?.textContent === g, g); const old = await p.locator('.dv-say').innerText(); await lockBtn(p).click(); await q.waitForFunction(() => /jau užrakino/.test(document.querySelector('.dv-say').textContent)); await lockBtn(q).click(); void old;
-      await Promise.all([done(p), done(q)]); const [a, b] = [await chips(p), await chips(q)]; ok(a[0] + a[1] === 2000 && a[0] === b[1] && a[1] === b[0], g + ' taškai ' + a + ' / ' + b); ok(/Baigtį perskaičiavo/.test(await p.locator('.dv-say').innerText()) && /Baigtį perskaičiavo/.test(await q.locator('.dv-say').innerText()), g + ': naršyklė nepatvirtino');
+      await Promise.all([done(p), done(q)]); const [a, b] = [await chips(p), await chips(q)]; ok(a[0] + a[1] === 2000 && a[0] === b[1] && a[1] === b[0], g + ' taškai ' + a + ' / ' + b); ok(/Baigtį perskaičiavo/.test(await p.locator('.dv-say').innerText()) && /Baigtį perskaičiavo/.test(await q.locator('.dv-say').innerText()), g + ': naršyklė nepatvirtino'); for (const x of [p, q]) ok(!(await x.locator('.note.bad').count()), g + ': liko klaida ' + (await x.locator('.note.bad').allInnerTexts()));
     } ok((await ls('balance')) === b0, 'pasikeitė kreditų balansas');
   }));
   it('kambarys: tyčia pralaimėjus viską abiejų kreditai lieka tie patys', ({ p, ok, ls, ctx }) => withServer(8794, async () => {

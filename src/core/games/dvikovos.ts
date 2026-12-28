@@ -108,7 +108,7 @@ export const turnyras = define<CupP, CupO>({
   },
   mult: (p, o) => cupPrize(p, o.place) / p.fee, pay: (p, o) => cupPrize(p, o.place), rtp: () => 1,
   configs: ([[4, 'moneta'], [8, 'kauliukai'], [16, 'moneta']] as [number, CupGame][]).map(([n, game]) => ({ key: `${n}-${game}`, label: [`${n} vietos`, `${n} seats`] as Text, p: { n, game, fee: 100_000 } })),
-  note: ['Visi įnašai grąžinami prizinėms vietoms. Namų dalies nėra.', 'All entries are paid back to the top places. There is no house share.'],
+  note: ['Visi įnašai grąžinami pirmoms vietoms. Namų dalies nėra.', 'All entries are paid back to the top places. There is no house share.'],
   show: (p, o) => [`${o.place}-a vieta iš ${p.n}`, `place ${o.place} of ${p.n}`],
 });
 export const DV_GAMES = [dvMoneta, dvKauliukai, dvKortos, dvMinos, katilas, lenktynes, turnyras];

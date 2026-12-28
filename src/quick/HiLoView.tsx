@@ -36,7 +36,7 @@ export function HiLo() {
     const mult = r.dead ? 0 : r.mult, payout = pay(s.bet, mult);
     live.current = null; setSt(null);
     const list = r.cards.map((c) => RANKS[c % 13]).join(' ');
-    const mine = closeRound('hilo', { bet: s.bet, payout, seed: s.ref, p: { steps: s.moves.length, policy: 'likely' }, text: [`${list}${r.dead ? '' : `; atsiimta ×${mult.toFixed(2)}`}`, `${list}${r.dead ? '' : `; cashed ×${mult.toFixed(2)}`}`] });
+    const mine = closeRound('hilo', { bet: s.bet, payout, seed: s.ref, p: { steps: s.moves.length, policy: 'likely', guesses: s.moves.map((m) => m.g) }, text: [`${list}${r.dead ? '' : `; atsiimta ×${mult.toFixed(2)}`}`, `${list}${r.dead ? '' : `; cashed ×${mult.toFixed(2)}`}`] });
     if (!mine) return;
     setEnd({ cards: r.cards, net: payout - s.bet, mult, moves: s.moves });
     if (payout > s.bet) sfx.win(mult); else sfx.lose();

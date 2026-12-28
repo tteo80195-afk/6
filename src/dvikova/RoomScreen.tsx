@@ -15,6 +15,7 @@ const ERR: Record<string, () => string> = {
   serveris: () => L('Kambarių serveris nepasiekiamas. Jį paleidžia komanda „npm run kambariai“, tada puslapis atidaromas jos parodytu adresu.', 'The room server is not reachable. Start it with “npm run kambariai” and open the page at the address it prints.'),
   'vardas-uzimtas': () => L('Šiame kambaryje toks vardas jau yra. Pasirink kitą.', 'That name is already in this room. Pick another one.'), pilnas: () => L('Kambaryje jau yra du žaidėjai.', 'The room already has two players.'),
   kodas: () => L('Kodas – nuo 4 iki 6 raidžių A–Z.', 'The code is 4 to 6 letters A–Z.'), vardas: () => L('Įvesk vardą.', 'Enter a name.'), 'per-daug': () => L('Vienas iš jūsų tiek taškų neturi.', 'One of you does not have that many points.'),
+  'nera-varzovo': () => L('Varžovas dar neprisijungė.', 'Your opponent has not joined yet.'), 'raundas-vyksta': () => L('Raundas jau vyksta, žaidimą ir statymą keisi po jo.', 'The round is on; change the game or stake after it.'), marsrutas: () => L('Maršrutas neužbaigtas. Pažymėk 10 langelių.', 'The route is not finished. Mark 10 tiles.'),
   'kitas-langas': () => L('Kambarys atidarytas kitame lange.', 'The room is open in another window.'), pasikeite: () => L('Varžovas ką tik pakeitė žaidimą ar statymą. Pažiūrėk ir užrakink iš naujo.', 'Your opponent just changed the game or stake. Check it and lock again.'), pakeistas: () => L('Skaičius neatitiko užrakto, raundas pralaimėtas.', 'The number did not match its lock, so the round is lost.'),
 };
 /** Naršyklė pati perskaičiuoja raundą iš atskleistų skaičių. */
@@ -71,7 +72,7 @@ function Table() {
         <div class="field"><span class="lab">{L('Žaidimas', 'Game')}</span><Seg value={v.game} disabled={!wait || show} onChange={(x: DuelId) => change(x, v.stake)} options={(Object.keys(DUEL_NAMES) as DuelId[]).map((d) => [d, T(DUEL_SHORT[d])] as const)} /></div>
         <div class="field"><span class="lab">{L('Statymas', 'Stake')} <em>{L('kambario taškai', 'room points')}</em></span><Seg value={v.stake} disabled={!wait || show} onChange={(x) => change(v.game, x)} options={[...new Set([...steps, v.stake])].sort((a, b) => a - b).map((x) => [x, num(x)] as const)} /></div>
       </div>
-      {fault.value && <p class="note bad" role="alert">{(ERR[fault.value] ?? (() => L('Veiksmas nepriimtas.', 'That did not go through.')))()}</p>}
+      {fault.value && <p class="note bad" role="alert">{(ERR[fault.value] ?? (() => L('Serveris veiksmo nepriėmė, raundas nepasikeitė. Pabandyk dar kartą.', 'The server did not accept that and the round is unchanged. Try again.')))()}</p>}
       <div class="panel under prose"><p>{L('Užrakindamas savo naršyklėje sukuri slaptą skaičių, o varžovas mato tik jo maišą. Užrakinus abiem, skaičiai atskleidžiami ir iš jų kartu apskaičiuojama baigtis. Neatskleidęs per 10 sekundžių pralaimi, todėl išjungti langą blogai besiklostant neverta.', 'Locking in creates a secret number in your browser and your opponent sees only its hash. Once both have locked, the numbers are revealed and the outcome is calculated from both. Whoever does not reveal within 10 seconds loses, so closing the window does not help.')}</p><p class="soft">{L('Namų dalies nėra. Žetonai galioja tik šiame kambaryje.', 'There is no house share. Chips are valid only in this room.')}</p></div>
     </>
   );
