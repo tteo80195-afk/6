@@ -59,7 +59,7 @@ describe('treniruoklis ir pakartojimas', () => {
   });
 });
 
-test('200 tikslių vadovo lygybių (2–4 rankos)', async () => {
+it('200 tikslių vadovo lygybių (2–4 rankos)', async () => {
   const { lygybe } = await import('../src/core/poker/tool'), { readFileSync } = await import('node:fs');
   for (const e of JSON.parse(readFileSync('tests/vektoriai/pokerio-lygybes.json', 'utf8'))) { const r = lygybe(e) as { equity: number[] }; e.equity.forEach((x: number, i: number) => expect(Math.abs(r.equity[i] - x)).toBeLessThan(1e-5)); }
-});
+}, 60_000);

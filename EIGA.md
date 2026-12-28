@@ -65,6 +65,12 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - K17: priežastis – naršyklė savo skaičių kartais atskleisdavo du kartus. Dabar tik kartą, sena klaida dingsta pasikeitus būsenai, o tekstas pasako, kas negerai.
 - Savarankiškas tikrintojas `dist/tikrintojas.html`: vienas skaitomas failas be ryšių. Sutampa 12 vektorių, visi žaidimų nustatymai (bent po 20 raundų) ir 24 000 automatų sukimų. Tikroje naršyklėje be tinklo patikrinti tikri 8 žaidimų raundai. Pokeryje tikrinamos tik kortos, ne laimėta suma. Vieno raundo įrašas kopijuojamas „Tikrinti“ puslapyje.
 
+### 14 užduotis: be interneto ir greitai
+- Po pirmo apsilankymo per serverį visi 7 kiemai, simuliacija ir tikrintojas veikia išjungus tinklą (testas `be interneto` 5 kiemuose sužaidžia raundą, stalas ir lyga atsidaro). Puslapiai pirma imami iš tinklo, todėl sena versija neužstringa. Pranešimų nėra.
+- Suspaustas puslapio JS: 34–59,7 KB (buvo iki 89,6), CSS atskirai 7–10 KB. Šriftų rinkmenų 18 vietoj 40: liko tik lotyniškos.
+- 1,6 Mb/s, 150 ms delsa ir 4× lėtesnis procesorius: pirmas vaizdas 0,8–1,2 s, mygtukai naudojami po 1,7–2,0 s. Matuota šiame serveryje, ne tikrame telefone.
+- `npm audit --omit=dev`: 0 pažeidžiamumų.
+
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - Kambariai veikia tik paleidus serverį (`npm run kambariai`); be jo puslapis tai aiškiai parašo. Serveris niekur neskelbiamas, internete nebandytas.

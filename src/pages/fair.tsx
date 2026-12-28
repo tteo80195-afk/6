@@ -8,7 +8,7 @@ import { GAMES, RTP_GAMES, gameById } from '../core/registry';
 import { Canvas, type Frame } from '../ui/canvas';
 import { SIM, Seg } from '../ui/bits';
 import { jointSeed } from '../core/games/dvikovos';
-import SimWorker from '../app/simworker?worker&inline';
+import { simWorker } from '../app/sim';
 /** „Išgalvotos lygos“ rungtynės turi atskiras sėklas; jos atskleidžiamos rungtynėms pasibaigus. */
 const leagueSeed = (hash: string): string | undefined => { try { return (JSON.parse(localStorage.getItem('sk:lyga') ?? '{}').past ?? []).find((m: { hash: string }) => m.hash === hash)?.server; } catch { return undefined; } };
 
@@ -115,11 +115,13 @@ function Simulate({ id }: { id?: string }) {
   const [pts, setPts] = useState<Pt[]>([]);
   const w = useRef<Worker | null>(null);
   const box = useRef<HTMLElement>(null);
-  useEffect(() => { if (id) box.current?.scrollIntoView({ block: 'start' }); return () => w.current?.terminate(); }, []);
+  useEffect(() => { if (id) box.current?.scrollIntoView({ block: 'start' }); return () => { turn.current = -1; w.current?.terminate(); }; }, []);
   const c = def.configs[Math.min(cfg, def.configs.length - 1)], theory = def.rtp(c.p), last = pts[pts.length - 1], busy = !!w.current && !!pts.length && !last?.done;
-  const run = () => {
-    w.current?.terminate(); setPts([]);
-    const k = new SimWorker(); w.current = k;
+  const turn = useRef(0);
+  const run = async () => {
+    w.current?.terminate(); setPts([]); const me = ++turn.current;
+    let k: Worker; try { k = await simWorker(); } catch { toast(L('Simuliacijos įkelti nepavyko. Patikrink ryšį ir pabandyk dar kartą.', 'The simulation could not be loaded. Check your connection and try again.'), 'warn'); return; }
+    if (me !== turn.current) return k.terminate(); w.current = k;
     let acc: Pt[] = [];
     k.onmessage = (e: MessageEvent<Pt>) => { acc = [...acc, e.data]; setPts(acc); if (e.data.done) { k.terminate(); } };
     k.postMessage({ game, config: c.key, rounds });

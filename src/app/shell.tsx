@@ -1,3 +1,7 @@
+import { offline } from './offline';
+import '@fontsource-variable/big-shoulders/wght.css';
+import '@fontsource-variable/big-shoulders-stencil/wght.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
 import '../ui/style.css';
 import { signal, effect, computed } from '@preact/signals';
 import { render, type ComponentType } from 'preact';
@@ -127,7 +131,7 @@ function Foot() {
 type Page = ComponentType<{ sub: string[] }>;
 /** Kiekvienas iš 8 HTML puslapių paleidžiamas čia: vartai, juosta, piniginė ir limitai visur vienodi. */
 export function mount(id: string, View: Page) {
-  const y = yard(id);
+  const y = yard(id); offline();
   effect(() => {
     const d = document.documentElement;
     d.dataset.yard = id;
