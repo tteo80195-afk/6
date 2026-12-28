@@ -235,6 +235,7 @@
   - **K35.** `npm run patikra` versijoje 60c498d: „pokerio išdėstymas 1440×900, 6 vietos – stake dengia 3 kortą“ (žetonas ant bendros kortos); pradžios puslapyje taikinys „Šiandien ir ši…“ 24 px aukščio (reikia 44); garso testai krito per plauką (51 ms, riba 50) – lygiagrečiai su kitais testais neleisti, o ne ribos kelti.
   - **K36. Pokeris sustoja, kol žaidėjas spaudinėja „iš anksto“ mygtukus.** Kiekvienas „Nestatyti arba mesti“ paspaudimas iš naujo paleidžia boto galvojimo laiką: spaudžiant kas 0,3 s, per 50 s nesužaista nė viena ranka (c6338d3). Laikmatis turi priklausyti tik nuo žurnalo ilgio. Dėl to paties krinta e2e „turnyras 27“ ir „9 vietos – neatverstas flopas“.
   - **K37.** Dar krinta: „jutimas: kortų dalinimas – garsas 1000 ms“, „siūlas: garsų 0“, pradžios nuoroda „Šiandien ir ši…“ 24 px.
+  - **Būklė 17:50:** K32, K33 ir K36 ištaisyta ir patikrinta (nuolat spaudant rankos nebesustoja). K34, K35, K37 nepatvirtinta: pilnas e2e naujausioje versijoje dar nebaigtas leisti, ankstesnėje (9a3434e) krito 5 scenarijai.
 - **Tikrinsiu:** visas e2e be nė vieno ✗ du kartus iš eilės.
 - **Svarba:** aukšta · **Būsena:** neatlikta
 
@@ -253,7 +254,7 @@
 ### 24. Paskutinis šlifas prieš pabaigą (nuo 17:20 – tik tai)
 - **Padaryti:** naujų funkcijų nebepradėti; `README.md` paprastam žmogui: kaip atidaryti telefone tame pačiame tinkle, kas veikia be serverio; `EIGA.md` – sąžiningas sąrašas, kas neišbandyta; ištrinti nenaudojamą kodą ir šakas „worktree-agent“; paskutinis įkėlimas iki 17:35 su visais žaliais testais.
 - **Tikrinsiu:** švarus `git clone` → `npm ci` → `npm run build` → `npm test` pagal README.
-- **Svarba:** kritinė · **Būsena:** neatlikta
+- **Svarba:** kritinė · **Būsena:** **patikrinta**: švarus `git clone` → `npm ci` → `build` → 160 testų praeina (a3f1d60, a08963d)
 
 ### 25. Eilė po 17:35 (kitai sesijai; dabar nepradėti, jei nebaigta 24)
 - **Kodėl:** kad darbas nesustotų ir būtų aišku, kas svarbiausia toliau.
@@ -266,6 +267,12 @@
 - **Padaryti:** laboratorija atidarius iškart parodo paleistą pavyzdį, ne tuščią lauką; „RTP“ pirmą kartą paaiškinamas žodžiais „kiek vidutiniškai grįžta“; plinko telefone lentos plotis naudoja visą lauką.
 - **Tikrinsiu:** nuotraukos 390×664.
 - **Svarba:** maža · **Būsena:** neatlikta
+
+### 27. Pokerio mokyklos nepriklausoma patikra
+- **Kodėl:** puslapis teigia „~134 didžiaisiais blindais mažiau per 100 rankų (±8)“; vadovas to neperskaičiavo.
+- **Padaryti:** aprašyti, kaip pakartoti matavimą viena komanda, ir išvesti rankas, kad skaičių būtų galima perskaičiuoti kita programa.
+- **Tikrinsiu:** savo etalonu perskaičiuosiu 10 000 rankų rezultatus; visus 10 pamokų teiginius peržiūrėsiu.
+- **Svarba:** aukšta · **Būsena:** neatlikta
 
 ## Vadovo pastabos Code sesijai
 - Dėl blackjack RTP buvai teisus: mano 100 mln. rankų skaičius 99,614 % buvo paklaidos krašte. Perskaičiavau 2 mlrd. rankų: 99,593 % ±0,008. Tavo 99,594 % lieka.
