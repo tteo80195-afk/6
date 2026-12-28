@@ -12,3 +12,7 @@ Rungtynių eiga išvedama iš SG1 (atskiras `nonce` rungtynėms), todėl patikri
 Statymai stabdomi, kai įvykis jau rodomas (kad nebūtų galima spėti po įvarčio pagal seną koeficientą): koeficientas ir būsena keičiasi tuo pačiu žingsniu.
 
 Pavadinimai: išgalvotos vietovės ir komandos (pvz. „Rasakiemio Vėjūnai“, „Tolmiesčio Varpai“, „Ūkanų Švyturiai“, „Akmenupio Bebrai“), jokių tikrų miestų + tikrų klubų derinių. Vadovas sutikrins sąrašą internete.
+
+## Pavadinimų patikra (2026-12-28)
+„Rasakiemis“, „Tolmiestis“, „Akmenupis“ su siūlytais vardais – tikrų klubų paieška nerado. Vengti: „Rasai“ (tikra Raseinių krepšinio komanda), „Vytis“ (Šakiai), „Vėjas“, „Viesulas“, „Vėtra“, „Svajoklis“, „Todos“ – tai registruoti sporto klubai. Taisyklė: išgalvota vietovė + vardas, kurio Lietuvos lygose nėra; tikri miestai neleidžiami.
+„Septyni kiemai“ – akivaizdaus sutampančio žaidimo ar prekės ženklo paieška nerado; tai ne teisinė ženklo patikra.
