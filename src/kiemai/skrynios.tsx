@@ -6,6 +6,7 @@ import { ChestArt } from '../skrynios/art';
 import { Open } from '../skrynios/OpenView';
 import { Battle } from '../skrynios/BattleView';
 import '../skrynios/skrynios.css';
+import '../ui/gulscias.css';
 
 const more = (c: Chest) => c.items.filter((i) => i.value > c.price).reduce((s, i) => s + i.weight, 0) / TOTAL;
 function Shelf() {

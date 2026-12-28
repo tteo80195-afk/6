@@ -11,6 +11,7 @@ import { CupView } from '../dvikova/CupView';
 import { RoomScreen } from '../dvikova/RoomScreen';
 import { BoardView } from '../dvikova/BoardView';
 import '../dvikova/dvikova.css';
+import '../ui/gulscias.css';
 
 const DUELS = Object.keys(DUEL_NAMES) as DuelId[];
 function Dvikova({ sub }: { sub: string[] }) {
