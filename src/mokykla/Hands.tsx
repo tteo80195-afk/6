@@ -6,7 +6,7 @@ import { Felt } from '../stalas/Felt';
 import { CATS, bestFive, evalCards } from '../core/poker/eval';
 import { styleOf } from '../core/poker/bots';
 import { options, type ActKind } from '../core/poker/engine';
-import { BB, BOT, BOTS, HANDS, LESSON_RULES, ME, SB, SEEDS, START, botMove, finish, newLive, priceOf, stateOf, type Live } from '../core/poker/mokykla';
+import { BB, BOT, BOTS, HANDS, LESSON_RULES, ME, SB, SEEDS, START, botMove, finish, newLive, laterOf, needOf, priceOf, stateOf, waiting, type Live } from '../core/poker/mokykla';
 import { live, setLive } from './progress';
 
 const fresh = (l: number) => newLive(l, Math.floor(Math.random() * SEEDS)), signed = (x: number) => (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(x));
@@ -49,13 +49,13 @@ export function Hands({ l, back, done }: { l: number; back: () => void; done: ()
 }
 
 function Acts({ v, move }: { v: Live; move: (k: ActKind, to?: number) => void }) {
-  const h = stateOf(v).hand, o = options(h), pot = h.put[0] + h.put[1], can = o.minRaiseTo !== null, min = o.minRaiseTo ?? 0, max = o.maxRaiseTo ?? 0, first = h.street === 0 && h.cur <= BB;
-  const at = (k: number) => Math.max(min, Math.min(max, Math.round((h.cur + (pot + o.toCall) * k) / 10) * 10)), usual = first ? 3 * BB : at(2 / 3);
-  const sizes = ([[L('mažiausiai', 'smallest'), min], first ? [L('3 blindai', '3 blinds'), usual] : [L('⅔ banko', '⅔ pot'), usual], [L('bankas', 'pot'), at(1)], [L('viskas', 'all in'), max]] as [string, number][]).filter(([, x], i, a) => a.findIndex(([, y]) => y === x) === i);
+  const st = stateOf(v), h = st.hand, o = options(h), pot = h.put[0] + h.put[1], can = o.minRaiseTo !== null, min = o.minRaiseTo ?? 0, max = o.maxRaiseTo ?? 0, first = h.street === 0 && h.cur <= BB;
+  const at = (k: number) => Math.max(min, Math.min(max, Math.round((h.cur + (pot + o.toCall) * k) / 10) * 10)), blinds = o.toCall ? 3 : 4, usual = first ? blinds * BB : at(2 / 3), price = { toCall: o.toCall, pot, later: laterOf(h, o.toCall) }, full = Math.ceil(priceOf(price) * 100), need = Math.ceil(needOf(price, waiting(st.cards.me, st.board)) * 100);
+  const sizes = ([[L('mažiausiai', 'smallest'), min], first ? [L(`${blinds} blindai`, `${blinds} blinds`), usual] : [L('⅔ banko', '⅔ pot'), usual], [L('bankas', 'pot'), at(1)], [L('viskas', 'all in'), max]] as [string, number][]).filter(([, x], i, a) => a.findIndex(([, y]) => y === x) === i);
   const [to, setTo] = useState(usual);
   return (
     <div class="mk-acts">
-      <p class="mk-hint">{o.toCall ? L(`Atsakyti kainuoja ${num(o.toCall)}, banke ${num(pot)}.`, `Calling costs ${num(o.toCall)}; the pot is ${num(pot)}.`) + (v.l >= 7 ? L(` Reikia laimėti bent ${Math.ceil(priceOf({ toCall: o.toCall, pot }) * 100)} %.`, ` You need to win at least ${Math.ceil(priceOf({ toCall: o.toCall, pot }) * 100)}%.`) : '') : L('Mokėti nieko nereikia: gali nestatyti nemokamai.', 'Nothing to pay: you can check for free.')}</p>
+      <p class="mk-hint">{o.toCall ? L(`Atsakyti kainuoja ${num(o.toCall)}, banke ${num(pot)}.`, `Calling costs ${num(o.toCall)}; the pot is ${num(pot)}.`) + (v.l >= 7 ? (need < full ? L(` Kaina ${full} %, laukiant kortos užtenka ${need} %.`, ` The price is ${full}%; waiting for a card, ${need}% is enough.`) : L(` Reikia laimėti bent ${full} %.`, ` You need to win at least ${full}%.`)) : '') : L('Mokėti nieko nereikia: gali nestatyti nemokamai.', 'Nothing to pay: you can check for free.')}</p>
       {can && <div class="presets" role="group" aria-label={L('Statymo dydis', 'Bet size')}>{sizes.map(([t, x]) => <button key={t} type="button" class="btn slim" aria-pressed={x === to} onClick={() => setTo(x)}>{t}</button>)}</div>}
       <div class="mainacts">
         {o.toCall > 0 && <button type="button" class="btn dark" onClick={() => move('fold')}>{L('Mesti', 'Fold')}</button>}

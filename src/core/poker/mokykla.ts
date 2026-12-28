@@ -4,6 +4,7 @@ import { seeded } from './drill';
 import { STREET_CARDS, apply, deal, options, settle, type ActKind, type Hand, type Result } from './engine';
 import { pctOf, showdownEquity } from './equity';
 import { CATS, evalCards, pr } from './eval';
+import { VELIAU } from './mokinys';
 
 /** Mokyklos ranka: žmogus (vieta 0) prieš vieną botą. Žetonai čia ne kreditai, todėl nei piniginės, nei sėklų šis failas nežino. */
 export const ME = 0, BOT = 1, START = 1000, SB = 10, BB = 20, HANDS = 5, SEEDS = 65536;
@@ -57,12 +58,12 @@ export function cardsOf(l: number, k: number, seed: number): Cards {
   }
 }
 /** Ką žmogus matė prieš savo sprendimą. */
-export interface Choice { street: number; toCall: number; pot: number; kind: ActKind; paid: number }
+export interface Choice { street: number; toCall: number; pot: number; kind: ActKind; paid: number; later: boolean }
 export interface State { hand: Hand; cards: Cards; board: number[]; mine: Choice[] }
 export function stateOf(v: Live): State {
   const cards = cardsOf(v.l, v.k, v.seed), hand = deal({ stacks: [START, START], button: v.k % 2, sb: SB, bb: BB }), mine: Choice[] = [];
   for (const [kind, to] of v.moves) {
-    const seat = hand.toAct, c = seat === ME && { street: hand.street, toCall: options(hand).toCall, pot: hand.put[0] + hand.put[1], kind };
+    const seat = hand.toAct, c = seat === ME && { street: hand.street, toCall: options(hand).toCall, pot: hand.put[0] + hand.put[1], kind, later: laterOf(hand, options(hand).toCall) };
     apply(hand, kind === 'raiseTo' ? { seat, kind, to } : { seat, kind }); if (c) mine.push({ ...c, paid: hand.log[hand.log.length - 1].paid });
   }
   const n = hand.over && !hand.folded[0] && !hand.folded[1] ? 5 : STREET_CARDS[hand.street];
@@ -89,6 +90,12 @@ export function finish(v: Live): End {
 /** Tikimybė laimėti, kai abiejų kortos žinomos: nuo flopo tiksli, prieš flopą – iš daugelio bandymų. */
 export const chance = (c: Cards, street: number) => showdownEquity([c.me, c.bot], c.board.slice(0, STREET_CARDS[street]), seeded(7), 20000)[0];
 export const priceOf = (c: Pick<Choice, 'toCall' | 'pot'>) => c.toCall / (c.pot + c.toCall);
+/** Laukiama kortos: savo rankos dar nėra, bet eilei ar spalvai trūksta vienos. Grąžina tinkamų kortų skaičių arba 0. */
+export const waiting = (me: readonly number[], board: readonly number[]) => (board.length < 3 || board.length > 4 || cat([...me, ...board]) > (cat(board)) ? 0 : outsOf(me, board).length);
+/** 8 pamokos taisyklė: laukiant kortos ir abiem dar turint žetonų užtenka dviejų trečdalių kainos, kitaip reikia visos. */
+export const needOf = (c: Pick<Choice, 'toCall' | 'pot' | 'later'>, outs: number) => priceOf(c) * (outs && c.later ? VELIAU : 1);
+/** Ar atsakius abiem dar liks žetonų vėlesniems statymams. */
+export const laterOf = (h: Hand, toCall: number) => h.street > 0 && h.street < 3 && toCall < h.stacks[ME] && h.stacks[BOT] > 0;
 
 const ranks = (h: readonly number[]) => [...h].sort((a, b) => pr(b) - pr(a)).map((c) => ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'][pr(c)]).join(' ');
 /** Du procentai šalia: kai suapvalinti sutampa, rodoma dešimtoji dalis. */
@@ -104,15 +111,22 @@ const t = (lt: string, en: string): Text => [lt, en];
 export const LESSON_RULES: readonly Text[] = [
   ['Lygink kombinacijas pagal retumą: kuo retesnė, tuo stipresnė. Kai jos vienodos, lemia aukštesnė korta.', 'Compare hands by how rare they are: the rarer, the stronger. When they are the same kind, the higher card decides.'],
   ['Prieš kiekvieną etapą (flopą, turną, riverį) spręsk iš naujo: laimi stipresnis penketas arba vienintelis nemetęs.', 'Decide afresh at every stage (flop, turn, river): the stronger five cards win, or the only player who has not folded.'],
-  ['Kol mokėti nereikia, nemesk. Jei žaidi, kelk iki trijų didžiųjų blindų, o ne vien atsakyk.', 'Never fold while it is free to stay. If you play, raise to three big blinds instead of just calling.'],
+  ['Kol mokėti nereikia, nemesk. Jei žaidi, kelk iki trijų didžiųjų blindų ir pridėk po vieną už kiekvieną, kuris prieš tave tik atsakė.', 'Never fold while it is free to stay. If you play, raise to three big blinds, plus one for each player who has just called before you.'],
   ['Prie pilno stalo žaisk bet kurią porą, dvi kortas nuo 10 aukštyn ir tūzą su tos pačios rūšies korta. Gretimas tos pačios rūšies kortas (nuo 8 7) – tik kai sprendi vienas paskutinių. Kitas mesk.', 'At a full table play any pair, two cards both ten or higher, and an ace with a card of its suit. Play suited neighbours (from 8 7 up) only when you act among the last. Fold the rest.'],
   ['Kai sprendi vienas pirmųjų, žaisk tik poras nuo 7, A K, A Q, o A J ir K Q – tik tos pačios rūšies.', 'When you act among the first, play only pairs from 7 up, A K, A Q, and A J or K Q of one suit.'],
-  ['Iš septynių kortų rask penkias geriausias, tada pažiūrėk, kas stipresnio galėtų būti pas varžovą.', 'Find the best five of the seven cards, then look for what stronger hand the opponent could have.'],
+  ['Rask penkias geriausias kortas, tada pažiūrėk, kas stipresnio galėtų būti pas varžovą. Ant stalo gulinti pora priklauso visiems.', 'Find the best five cards, then look for what stronger hand the opponent could have. A pair on the table belongs to everyone.'],
   ['Šansas procentais: tinkamos kortos × 2, kai liko viena korta, ir × 4, kai liko dvi ir daugiau mokėti nereikės.', 'Your chance in per cent: outs × 2 with one card to come, × 4 with two to come and nothing more to pay.'],
-  ['Laukdamas kortos atsakyk tik tada, kai šansas ne mažesnis už kainą: statymas ÷ (bankas + statymas).', 'When waiting for a card, call only if your chance is at least the price: the call ÷ (the pot + the call).'],
+  ['Kaina = kiek moki ÷ (bankas + kiek moki). Laukdamas kortos atsakyk, kai šansas ne mažesnis už kainą. Jei abu dar turite žetonų, užtenka dviejų trečdalių kainos.', 'Price = your call ÷ (the pot + your call). When waiting for a card, call if your chance is at least the price. If you both still have chips, two thirds of the price is enough.'],
   ['Su viena pora, žemesne už aukščiausią, mesk, kai botas stato pusę banko ar daugiau. Kas jau įdėta, neskaičiuok.', 'With one pair below top pair, fold to a bet of half the pot or more. Ignore what you have already put in.'],
   ['Su aukščiausia pora ar geresne ranka statyk apie du trečdalius banko. Neblefuok prieš tą, kuris visada atsako.', 'With top pair or better, bet about two thirds of the pot. Never bluff someone who always calls.'],
 ];
+
+/** Šansas pagal 7 pamoką: × 2, o kai liko dvi kortos ir daugiau mokėti nereikės – × 4. */
+export const ruleChance = (d: Pick<Choice, 'street' | 'later'>, outs: number) => (outs * (d.street === 1 && !d.later ? 4 : 2)) / 100;
+function drawSay(d: Choice, outs: number): Text {
+  const E = ruleChance(d, outs), N = needOf(d, outs), [e, n] = two(E, N), full = one(priceOf(d)), ok = E >= N, did = d.kind === 'fold' ? t('metei', 'folded') : d.kind === 'call' ? t('atsakei', 'called') : t('kėlei', 'raised'), at = AT[d.street];
+  return t(`Tau ${at[0]} trūko vienos kortos: tinkamos ${outs}, šansas apie ${e[0]}. Kaina buvo ${d.toCall} iš ${d.pot + d.toCall}, tai ${full[0]}${d.later ? `, o abiem dar turint žetonų užteko ${n[0]}` : ''}. Atsakyti ${ok ? 'buvo verta' : 'buvo per brangu'}, o tu ${did[0]}.`, `You were one card short ${at[1]}: ${outs} outs, about a ${e[1]} chance. The price was ${d.toCall} out of ${d.pot + d.toCall}, or ${full[1]}${d.later ? `; with chips left on both sides ${n[1]} was enough` : ''}. Calling was ${ok ? 'worth it' : 'too expensive'}, and you ${did[1]}.`);
+}
 
 /** Vienas sakinys ar du apie pamokos temą. Viskas suskaičiuota iš šios rankos kortų ir veiksmų. */
 export function coach(v: Live, s: State, r: Result): Text {
@@ -154,15 +168,16 @@ export function coach(v: Live, s: State, r: Result): Text {
       return t(`Flope eilę ar spalvą tau užbaigdavo ${o.length} iš 47 nematytų kortų. Sulaukti bent vienos iki riverio – ${P[0]}. ${end[0]}`, `On the flop, ${o.length} of 47 unseen cards completed a straight or a flush for you. The chance of at least one by the river was ${P[1]}. ${end[1]}`);
     }
     case 7: {
-      const x = mine.filter((d) => d.toCall > 0).pop(); if (!x) return t('Botas nieko neprašė mokėti, todėl kitas kortas matei nemokamai: geresnės kainos nebūna.', 'The bot never asked you to pay, so you saw the next cards for free. There is no better price.');
+      const asked = mine.filter((d) => d.toCall > 0), x = asked.filter((d) => waiting(c.me, c.board.slice(0, STREET_CARDS[d.street]))).pop() ?? asked.pop(); if (!x) return t('Botas nieko neprašė mokėti, todėl kitas kortas matei nemokamai: geresnės kainos nebūna.', 'The bot never asked you to pay, so you saw the next cards for free. There is no better price.');
+      const n0 = waiting(c.me, c.board.slice(0, STREET_CARDS[x.street])); if (n0) return drawSay(x, n0);
       const E = chance(c, x.street), N = priceOf(x), [e, n] = two(E, N), did = x.kind === 'fold' ? t('metei', 'folded') : x.kind === 'call' ? t('atsakei', 'called') : t('kėlei', 'raised'), ok = E >= N;
       return t(`${AT[x.street][0][0].toUpperCase() + AT[x.street][0].slice(1)} turėjai mokėti ${x.toCall}, kad laimėtum ${x.pot}: reikėjo bent ${n[0]}. Prieš tikras boto kortas tavo šansas buvo ${e[0]}, tad kaina buvo ${ok ? 'gera' : 'per didelė'}, o tu ${did[0]}.`, `${AT[x.street][1][0].toUpperCase() + AT[x.street][1].slice(1)} you had to pay ${x.toCall} to win ${x.pot}: you needed at least ${n[1]}. Against the bot’s real cards your chance was ${e[1]}, so the price was ${ok ? 'good' : 'too high'}, and you ${did[1]}.`);
     }
     case 8: {
-      const paid = mine.filter((d) => d.toCall > 0).map((d) => ({ ...d, E: chance(c, d.street), N: priceOf(d) }));
+      const paid = mine.filter((d) => d.toCall > 0).map((d) => { const o = waiting(c.me, c.board.slice(0, STREET_CARDS[d.street])); return { ...d, o, E: o ? ruleChance(d, o) : chance(c, d.street), N: needOf(d, o) }; });
       if (!paid.length) return t('Botas neprašė nieko mokėti, todėl mesti nebuvo ko: žiūrėti nemokamai visada verta.', 'The bot never asked you to pay, so there was nothing to fold to: looking for free is always worth it.');
-      if (quit) { const d = paid[paid.length - 1], [e, n] = two(d.E, d.N); return t(`Metęs praradai ${put}, bet sutaupei dar ${d.toCall}. Prieš boto kortas tavo šansas buvo ${e[0]}, o reikėjo bent ${n[0]}: ${d.E < d.N ? 'mesti buvo teisinga.' : 'šįkart atsakyti būtų buvę geriau, nors jo kortų matyti negalėjai.'}`, `Folding lost ${put} but saved another ${d.toCall}. Against the bot’s cards your chance was ${e[1]} and you needed at least ${n[1]}: ${d.E < d.N ? 'folding was right.' : 'calling would have been better this time, though you could not see its cards.'}`); }
-      const w = paid.reduce((a, d) => (d.E - d.N < a.E - a.N ? d : a)), [e, n] = two(w.E, w.N);
+      if (quit) { const d = paid[paid.length - 1]; if (d.o) return drawSay(d, d.o); const [e, n] = two(d.E, d.N); return t(`Metęs praradai ${put}, bet sutaupei dar ${d.toCall}. Prieš boto kortas tavo šansas buvo ${e[0]}, o reikėjo bent ${n[0]}: ${d.E < d.N ? 'mesti buvo teisinga.' : 'šįkart atsakyti būtų buvę geriau, nors jo kortų matyti negalėjai.'}`, `Folding lost ${put} but saved another ${d.toCall}. Against the bot’s cards your chance was ${e[1]} and you needed at least ${n[1]}: ${d.E < d.N ? 'folding was right.' : 'calling would have been better this time, though you could not see its cards.'}`); }
+      const w = paid.reduce((a, d) => (d.E - d.N < a.E - a.N ? d : a)); if (w.o) return drawSay(w, w.o); const [e, n] = two(w.E, w.N);
       return w.E < w.N ? t(`Brangiausia vieta buvo ${AT[w.street][0]}: mokėjai ${w.toCall} turėdamas ${e[0]}, o reikėjo bent ${n[0]}. Ten mesti būtų buvę pigiau.`, `The costly spot was ${AT[w.street][1]}: you paid ${w.toCall} with a ${e[1]} chance and needed at least ${n[1]}. Folding there would have been cheaper.`) : t(`Mesti nereikėjo: net brangiausią kartą tavo šansas buvo ${e[0]}, o užteko ${n[0]}.`, `There was no need to fold: even at the tightest spot your chance was ${e[1]}, and ${n[1]} was enough.`);
     }
     default: {
