@@ -4,5 +4,6 @@ export const NAMES: Record<string, Text> = {
   crash: ['Aitvaras', 'Kite'], dice: ['Matuoklė', 'Gauge'], mines: ['Kiemo minos', 'Yard Mines'], plinko: ['Kritulys', 'Raindrop'],
   pokeris: ['Pokeris', 'Poker'], turnyras: ['Pokerio turnyras', 'Poker tournament'],
   blackjack: ['Blackjack', 'Blackjack'], rulete: ['Ruletė', 'Roulette'], bakara: ['Bakara', 'Baccarat'],
+  skrynia: ['Skrynia', 'Chest'], 'skryniu-dvikova': ['Skrynių dvikova', 'Chest battle'],
   limbo: ['Šulinys', 'Well'], hilo: ['Aukštyn žemyn', 'Up and Down'], keno: ['Keno', 'Keno'], wheel: ['Vėjarodis', 'Weathervane'],
 };

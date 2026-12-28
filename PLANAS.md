@@ -10,11 +10,11 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] Plinko, limbo, hi-lo, keno, ratas
 - [x] „Kiek tai kainuotų tikrais pinigais“, pagalbos nuorodos
 ## 2. Pokeris
-- [ ] Kombinacijų vertintojas, šoniniai bankai, testai
-- [ ] Botai su skirtingais stiliais, grynieji stalai, greiti turnyrai
-- [ ] Rankų istorija, atkūrimas, laimėjimo tikimybės, klaidų analizė
+- [x] Kombinacijų vertintojas, šoniniai bankai, testai
+- [x] Botai su skirtingais stiliais, grynieji stalai, greiti turnyrai
+- [x] Rankų istorija, atkūrimas, laimėjimo tikimybės, klaidų analizė
 ## 3. Likę kiemai
-- [ ] Dėžės ir dėžių dvikovos
+- [x] Dėžės ir dėžių dvikovos
 - [ ] Automatai: 6 temos, 4+ mechanikos, tikslus RTP
 - [x] Blackjack, ruletė, bakara su patarėju
 - [ ] Sporto spėjimai su gyvomis rungtynėmis

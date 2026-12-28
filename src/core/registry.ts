@@ -6,9 +6,10 @@ import { blackjack } from './games/blackjack';
 import { roulette } from './games/roulette';
 import { pokeris } from './poker/deck';
 import { baccarat } from './games/baccarat';
+import { skrynia, skryniuDvikova } from './games/chests';
 
 /** Visi žaidimai, kuriuos moka patikrinti tikrinimo puslapis ir simuliacija. */
-export const GAMES: GameDef[] = [crash, dice, mines, plinko, limbo, hilo, keno, wheel, blackjack, roulette, baccarat, pokeris];
+export const GAMES: GameDef[] = [crash, dice, mines, plinko, limbo, hilo, keno, wheel, blackjack, roulette, baccarat, pokeris, skrynia, skryniuDvikova];
 /** Žaidimai, turintys grąžą statymui. */
 export const RTP_GAMES = GAMES.filter((g) => !g.dealOnly);
 export const gameById = (id: string) => GAMES.find((g) => g.id === id);

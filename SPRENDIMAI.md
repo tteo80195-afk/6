@@ -20,6 +20,20 @@
 - Patarėjas rekomenduoja lentelės ėjimą, o šalia rodo kiekvieno veiksmo vertę, suskaičiuotą iš tiksliai likusių kortų. Skaidymo vertė – artinys (rankos laikomos nepriklausomomis). Kai lentelė ir tiksli vertė skiriasi, tai parašoma.
 - Ruletės „paskutiniai skaičiai“ rodomi be „karštų“ ir „šaltų“ skaičių: jie nieko nereiškia.
 
+## „Ąžuolo stalas“
+- Banko mokesčio (rake) nėra: botai žaidžia išgalvotais kreditais, imti iš ko nėra prasmės. Todėl RTP čia nerodomas, rodomas tik rezultatas.
+- Kreditai pernešami prie stalo kaip žetonai ir atsistojus grįžta. Pralaimėjimo limitas tikrinamas visai atsinešamai sumai.
+- Botams paduodama tik vieša būsena, tipas `VieszaBusena` svetimų kortų lauko neturi. Botų stekai papildomi patys.
+- Analizė naudoja spėjamus varžovų diapazonus, ne tikras jų kortas. Taip vertinamas sprendimas, o ne sėkmė. Atkūrime tikros tikimybės rodomos atskirai.
+- Kol skirtukas nematomas, nauja ranka nepradedama, kad blindai nemokėtų už tave.
+
+## „Skrynios“
+- Dažniausio radinio vertė ir svoris išvesti taip, kad RTP būtų 96,000 %, todėl kai kurios vertės neapvalios (pvz., 161,66).
+- Tarp atidarymų 2,5 s, kaip automatuose: pagal pojūtį tai artimiausias žaidimas.
+- Juostos kaimynai yra piešinys ir traukiami naršyklės atsitiktiniais skaičiais pagal tikrus svorius. Apie tai parašyta žaidime.
+- Dvikovos lygiosios: bankas dalijamas po lygiai, o ne metamas papildomas burtas. Taip paprasčiau patikrinti.
+- Daiktų inventoriaus nėra: radinys iškart virsta kreditais.
+
 ## Limitai
 - Griežtinti galima iškart, švelninti – po 24 val. Pertraukos atšaukti negalima. „Ištrinti duomenis“ limitų netrina.
 - Pagalbos kontaktas – tik vadovo patikrintas tekstas apie „Vilties liniją“.
