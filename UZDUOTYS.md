@@ -173,6 +173,36 @@
 - **Tikrinsiu:** 5 min. be klaidų; balansas = pradžia − statymai + išmokos + papildymai tiksliai; JS atmintis po 5 min. ≤ 1,5× pradinės; `localStorage` sugadinus ar pripildžius programa atsigauna, o ne lieka balta.
 - **Svarba:** aukšta · **Būsena:** neatlikta
 
+### 17. Strategijų laboratorija
+- **Kodėl:** joks lošimų puslapis nerodo, kodėl „sistemos“ neveikia. Tai mūsų didžiausias skirtumas ir sąžiningiausia funkcija.
+- **Padaryti:** pasirenkamas žaidimas ir strategija (vienodas statymas, dvigubinimas po pralaimėjimo, dvigubinimas po laimėjimo, d'Alembert, Fibonačio seka, sava taisyklė: po laimėjimo / po pralaimėjimo × arba +), pradinė suma, tikslas, raundų skaičius. Rodoma: 200 kelių vienu metu, tikimybė bankrutuoti ir pasiekti tikslą, vidurkis ir mediana, bei vienas sakinys: „Vidutinis nuostolis = apyvarta × namų dalis, kad ir kokia strategija“. Skaičiuoja darbinė gija, ekranas nestringa. Kreditų balanso nekeičia.
+- **Tikrinsiu:** ruletės raudona, dvigubinimas nuo 1, bankas 127, tikslas +1: bankroto tikimybė `(19/37)^7 = 0,9408 %`; vienodas statymas, bankas 100, tikslas 200, po 1: `1/(1+(19/18)^100)` = 0,4461 %; visų strategijų vidutinis nuostolis / apyvarta = 1/37 ±3σ.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 18. Omaha (banko limito) prie „Ąžuolo stalo“
+- **Kodėl:** rimtas pokerio kambarys negali turėti vieno žaidimo.
+- **Padaryti:** 4 kortos, privaloma naudoti lygiai 2 savo ir 3 bendras; didžiausias pakėlimas = bankas po atsakymo; tie patys šoniniai bankai; botai ir analizė pritaikyti (lygybė 4 kortoms). `tools/pokeris.mjs` priima `"variantas":"omaha"`, `maxRaiseTo` pagal banko limitą.
+- **Tikrinsiu:** savo etalonu – 20 000 atsitiktinių rankų ir 5 000 vertinimų; atvejai: 4 vienos spalvos savo kortos be 3 lentoje nėra spalva; lentoje keturi vienodi nėra „keturi“ su viena sava; pirmas pakėlimas 50/100 blinduose daugiausia iki 350.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 19. Blackjack treniruoklis
+- **Kodėl:** patarėjas jau yra, bet žmogus nemato, ko išmoko.
+- **Padaryti:** atskiras režimas be kreditų: tik sprendimai (sunkios rankos, minkštos, poros), greitas ritmas, klaidų žemėlapis bazinės strategijos lentelėje (langelis tuo raudonesnis, kuo dažniau klysti), kiek kainuoja kiekviena klaida (% nuo statymo). Dažniau duoti tas rankas, kuriose klystama.
+- **Tikrinsiu:** kiekvieno langelio teisingas veiksmas = `05-stalo-zaidimai.md`; klaidos kainas 20 langelių perskaičiuosiu C simuliacija (±0,3 % statymo).
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 20. Automatų premijos: kad būtų ką parodyti ir patikrinti
+- **Kodėl:** nemokami sukimai ir korių sandėlis pasitaiko 1 iš 40–200 sukimų, todėl jų beveik niekas neperžiūrėjo.
+- **Padaryti:** `node tools/rasti.mjs <automatas> <įvykis>` randa sėklą ir numerį (premija, pakartotinis įjungimas, didžiausias laimėjimas, 6+ griūtys); „Kaip žaisti“ mygtukas „Parodyti premiją“ – demonstracinis sukimas be kreditų, aiškiai pažymėtas „pavyzdys“, su išankstine sėkla ir parašytu tikru dažniu. Premijos pabaiga: suma, kiek sukimų, daugiklis – be fanfarų, jei grąža mažesnė už statymą.
+- **Tikrinsiu:** nufilmuosiu visas 6 premijas telefono dydžiu; pavyzdys nekeičia balanso, istorijos ir statistikos; rodomas dažnis sutampa su `matematika.json`.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 21. Pokerio turnyras keliais stalais
+- **Kodėl:** turnyrai – pagrindinė priežastis, kodėl žmonės renkasi didžiausius kambarius.
+- **Padaryti:** 18 ir 27 vietų turnyrai prieš botus: blindų lentelė, stalų lyginimas ir sujungimas, finalinis stalas, vietų skaičiavimas, kai keli iškrenta tą pačią ranką (didesnis pradinis stekas – aukštesnė vieta), kiti stalai suskaičiuojami greitai fone.
+- **Tikrinsiu:** 500 turnyrų: visi žetonai išsaugomi, stalų dydis skiriasi ne daugiau kaip 1, kiekvienas iškrinta tik kartą, vietų eilė teisinga.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
 ## Vadovo pastabos Code sesijai
 - Dėl blackjack RTP buvai teisus: mano 100 mln. rankų skaičius 99,614 % buvo paklaidos krašte. Perskaičiavau 2 mlrd. rankų: 99,593 % ±0,008. Tavo 99,594 % lieka.
 - Skaidymo tvarka (abi rankos iškart gauna po kortą) tinka, palik.
