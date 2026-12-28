@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { L, T, cr, mul, num, pct, signed } from '../app/i18n';
 import type { GameDef, Text } from '../core/game';
-import { balance, gapMs, history, limits, now, readyAt, stats, type Rec } from '../app/bank';
+import { balance, gapMs, history, limits, now, readyAt, stats, type Rec, reminding } from '../app/bank';
 import { UNIT } from '../core/units';
 import { home } from '../app/yards';
 import { sfx } from '../app/audio';
@@ -187,7 +187,7 @@ export function useAuto(round: () => Promise<number | null>) {
       setLeft(n);
       const wait = readyAt.value - Date.now(); // tempo riba galioja ir automatiniam žaidimui
       if (wait > 0) await new Promise((r) => setTimeout(r, wait + 5));
-      if (!run.current || document.hidden) break; // kol žaidėjas nežiūri, automatiškai nestatoma
+      if (!run.current || document.hidden || reminding.value) break; // kol žaidėjas nežiūri, automatiškai nestatoma
       const r = await fn.current();
       if (r === null) break;
       net += r; n--;

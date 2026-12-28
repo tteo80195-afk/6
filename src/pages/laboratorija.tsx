@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { L, T, num, pct } from '../app/i18n';
 import { toast } from '../app/bank';
-import { home } from '../app/yards';
+import { MATHS } from '../app/shell';
 import { simWorker } from '../app/sim';
 import type { Text } from '../core/game';
 import type { Plan, Result, Step, System } from '../core/strategijos';
@@ -86,7 +86,7 @@ export default function Lab() {
           <tbody>{ALL.filter((k) => k !== 'sava' || out.sel === 'sava').map((k) => { const x = out.by[k]; return <tr key={k} class={k === out.sel ? 'sel' : ''}><td>{k === out.sel ? <b>{T(SYS[k].name)}</b> : T(SYS[k].name)}</td><td class="r">{x ? p1(x.ruin) : '…'}</td><td class="r">{x ? p1(x.goal) : '…'}</td><td class="r">{x ? num(x.mean, 2) : '…'}</td><td class="r">{x ? <>{pct(x.ratio, 2)} <span class="soft">±{num(x.ratioSe * 196, 2)}</span></> : '…'}</td></tr>; })}</tbody></table></div>
         <p>{L(`Paskutinis stulpelis visur artimas ${pct(edge, 2)}: tai žaidimo namų dalis. Sistema keičia tik tai, kaip pasiskirsto laimėjimai: dažnai po truputį ir retai viskas iš karto, arba atvirkščiai.`, `The last column is close to ${pct(edge, 2)} everywhere: that is the house edge. A system only changes how results are spread: small wins often and one rare total loss, or the other way round.`)}</p>
         <p class="small soft">{L('Kai kreditų kitam statymui neužtenka, statomas likutis. Raundai čia skaičiuojami greitu atsitiktinių skaičių generatoriumi pagal tas pačias tikimybes, ne SG1 sėklomis.', 'When the next stake is not covered, the remainder is staked. Rounds here use a fast random generator with the same chances, not SG1 seeds.')}</p></section>}
-      <p><a href={home('matematika')}>{L('Tavo matematika', 'Your maths')}</a></p>
+      <p><a href={MATHS}>{L('Tavo matematika', 'Your maths')}</a></p>
     </div>
   );
 }
