@@ -28,25 +28,29 @@ Kambariuose žaidžiama taškais, ne kreditais. Taip tyčia pralaimint kreditų 
 | Kiemas | Kas jame |
 |---|---|
 | Blyksnis | crash, dice, mines, plinko, limbo, hi-lo, keno, ratas |
-| Ąžuolo stalas | Texas Hold’em prieš 6 stilių botus, rankų analizė, sprendimo pakartojimas, 240 situacijų treniruoklis |
+| Ąžuolo stalas | Texas Hold’em ir Pot-limit Omaha, turnyrai iki 27 vietų prieš 6 stilių botus, rankų analizė, sprendimo pakartojimas, 240 situacijų treniruoklis |
 | Skrynios | 12 skrynių su matomais šansais, skrynių dvikovos |
 | Būgnai | 6 automatai su skirtingomis mechanikomis |
-| Aksomas | blackjack, ruletė, bakara su patarėju |
+| Aksomas | blackjack, ruletė, bakara su patarėju, blackjack treniruoklis |
 | Išgalvota lyga | išgalvotos komandos ir gyvai simuliuojamos rungtynės |
 | Dvikova | dvikovos, lenktynės ir turnyrai prieš botus, kambarys dviem |
 
-Bendri puslapiai: „Tikrinti raundus“, „Tavo matematika“ (kiek nulėmė vidurkis, o kiek sėkmė), „Kiek tai kainuotų tikrais pinigais“, limitai ir pertrauka.
+Bendri puslapiai: „Strategijų laboratorija“ (kodėl jokia statymo sistema neaplenkia vidurkio), „Tikrinti raundus“, „Tavo matematika“ (kiek nulėmė vidurkis, o kiek sėkmė), „Kiek tai kainuotų tikrais pinigais“, limitai ir pertrauka.
 
 ## Kaip patikrinti
 
 ```bash
 npm test                                 # vienetų testai
+npm run patikra                          # viskas viena komanda, pabaigoje lentelė (-- --greita: be naršyklės testų)
 npm run e2e                              # žaidimų eiga tikroje naršyklėje
 npm run sim                              # po 10 mln. raundų kiekvienam nustatymui → src/data/rtp.json
 node tools/raundas.mjs --pagalba         # vieno raundo perskaičiavimas
 node tools/pokeris.mjs --lygybe '{"holes":[["As","Ah"],["Kd","Kc"]],"board":[]}'
 node tools/pokeris.mjs '{"variantas":"omaha","stacks":[…],…}'   # Pot-limit Omaha: rankos po 4 kortas, maxRaiseTo riboja bankas
 node tools/treniruoklis.mjs --rodyti     # visos treniruoklio situacijos su skaičiais
+node tools/istverme.mjs --min 5          # atsitiktiniai žaidėjai: piniginė, atmintis, sugadinta saugykla
+node tools/rasti.mjs                     # automato premijos paieška ir jos dažnis
+node tools/bjkaina.mjs                   # blackjack klaidų kainos
 ```
 
 Planas – `PLANAS.md`, eiga ir žinomi trūkumai – `EIGA.md`, sprendimai – `SPRENDIMAI.md`.

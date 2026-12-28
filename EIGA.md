@@ -15,6 +15,16 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 | 9. „Dvikova“ | padaryta |
 | 10. Vanduo ir šlifas | padaryta |
 | 11. Prieinamumas | padaryta |
+| 12–15. Pokerio gylis, „Tavo matematika“, žemas ekranas, tikrintojas | padaryta |
+| 16. Ištvermė | padaryta, žr. žemiau |
+| 17. „Strategijų laboratorija“ | padaryta |
+| 18. Pot-limit Omaha | padaryta |
+| 19. Blackjack treniruoklis | padaryta |
+| 20. Automatų premijos | padaryta |
+| 21. Turnyrai keliais stalais | padaryta |
+| 22. Gulsčias telefonas ir planšetė | daroma |
+| 23. `npm run patikra` | padaryta |
+| Užsakovo 16:55: sveikata, 320 px, pokerio mokykla, taisyklės, anglų kalba | daroma |
 
 ## Pataisos po patikrų (K1–K9 ir užsakovo pastabos)
 - K1: crash ir limbo didysis skaičius raundo pabaigoje lygus istorijai; e2e tikrina 14 raundų iš eilės.
@@ -118,6 +128,24 @@ Viršuje – prieš, apačioje – po. Kadrai iš tikros naršyklės, 390 px.
 - Garsų ausimis neklausiau – to čia padaryti negaliu, tikrinau tik laiką, aukštį ir garsumą skaičiais.
 
 Kadrų dažnis lėtame telefone dar matuojamas.
+
+### Nauja po 16:15
+- **Strategijų laboratorija** (`laboratorija.html`): 6 statymo sistemos, 9 žaidimai, tūkstančiai žaidėjų. Dvigubinimas ruletėje sutampa su tikslia formule.
+- **Omaha**: lygiai 2 savos ir 3 stalo kortos, kėlimo riba – bankas. 20 000 rankų palyginta su visų derinių perrinkimu. Rankų analizė Omahoje tik apytikslė, taip ir parašyta.
+- **Blackjack treniruoklis**: kiekvienos klaidos kaina, klaidų žemėlapis. Kainos nuo C simuliacijos skiriasi iki 0,21 % statymo.
+- **Automatų premijos**: „Parodyti premiją“ be kreditų ir tikras jos dažnis kiekviename automate.
+- **Turnyrai 18 ir 27 vietų** keliais stalais. 500 turnyrų iš eilės: žetonų suma nekinta, stalai skiriasi ne daugiau kaip vienu žaidėju.
+- **Maži telefonai (K22–K31)**: bakaros laukai, ruletės 0–12 ir raudona/juoda, minų laukas, skrynių dvikova matomi be slinkimo 390×664 ir 360×640. Meniu vardai matomi nuo 1100 px. Lietuviškoje istorijoje – kablelis. `dist/licencijos.txt` su šriftų ir bibliotekų licencijomis.
+- **320 px**: nauja patikra eina per visus ekranus, visas 12 skrynių ir kiekvieno žaidimo simuliaciją abiem kalbomis. Rado 6 per plačius puslapius, visi pataisyti.
+
+### Tempas ir sveikata
+- Po 30 min. (galima keisti) rodoma sesijos santrauka: laikas, raundai, rezultatas ir kiek būtų vidutiniškai. Mygtukai „Pailsėti 15 min.“, „Baigti“, „Tęsti“. Pasirodo tik raundui pasibaigus ir sustabdo automatinį žaidimą.
+- „Tavo matematika“ turi „Šiandien“ ir „Savaitė“: laikas, raundai ir rezultatas kiekvieną dieną.
+- Limitas griežtėja iškart, o padidėja arba išsijungia tik po 24 val.; per tą laiką galima persigalvoti. „Ištrinti duomenis“ jo nepanaikina. Testai: `node tools/e2e.mjs sveikata`.
+- Ko negalima apsaugoti: kas pakeičia kompiuterio laikrodį arba pats išvalo naršyklės saugyklą, limitą apeina. Be serverio kitaip neišeina.
+
+### Ištvermės radinys: raundas dviejuose skirtukuose
+Atsitiktiniai žaidėjai rado, kad vienas skirtukas galėjo prikelti kitame jau baigtą raundą kartu su statymu (balansas nesutapo 10–12 kreditų). Pataisyta minose, hi-lo, aitvare, blackjack ir turnyre. Testas `du skirtukai`: senoje versijoje minų atvejis krenta, naujoje visi praeina.
 
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
