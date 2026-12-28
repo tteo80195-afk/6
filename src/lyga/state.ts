@@ -67,7 +67,7 @@ export const openFor = (m: Match) => !isOver(m, stepOf(m));
 export function toggle(no: number, pick: string, group: string[]) { sfx.tap(); const has = cart.value.some((l) => l.no === no && l.pick === pick), rest = cart.value.filter((l) => !(l.no === no && group.includes(l.pick))); if (has) cart.value = rest; else if (rest.length >= 8) toast(L('Kupone telpa 8 spėjimai.', 'A slip holds 8 picks.'), 'warn'); else cart.value = [...rest, { no, pick }]; }
 export function place(groups: Leg[][], stake: number): boolean {
   tick(); const all = groups.map((legs) => ({ legs, p: chance(legs), m: [...new Set(legs.map((l) => l.no))].map(known) })), ok = all.map((x) => ({ ...x, odds: x.m.every((m) => m && openFor(m)) ? oddsOf(x.p) : null }));
-  if (!ok.length || ok.some((x) => x.odds === null)) { toast(L('Bent viena rinka jau uždaryta. Pašalink ją iš kupono.', 'At least one market is closed. Remove it from the slip.'), 'warn'); return false; }
+  if (!ok.length || ok.some((x) => x.odds === null)) { toast(L('Bent vienas spėjimas nebepriimamas. Pašalink jį iš kupono.', 'At least one pick is no longer available. Remove it from the slip.'), 'warn'); return false; }
   if (!begin(stake * ok.length, 1000)) return false; let id = (bets.value[0]?.id ?? 0) + 1;
   bets.value = [...ok.map((x) => ({ id: id++, at: Date.now(), stake, odds: x.odds!, p: x.p, legs: x.legs, m: x.m as Match[] })).reverse(), ...bets.value].slice(0, 80); sfx.bet(); return true;
 }
