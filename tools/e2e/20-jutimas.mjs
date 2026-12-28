@@ -14,7 +14,7 @@ export default (it) => {
   });
   it('jutimas: būgnai ir siūlas', async ({ p, go, ok }) => {
     await start(p, go, 'bugnai/gintaras'); await p.locator('main .btn.main').click(); const t = await p.evaluate(() => performance.now()); await p.waitForTimeout(1900); const s = await g(p, 118); ok(s.length >= 5, 'būgnų garsų ' + s.length); const d = s.slice(1, 5).map((x, i) => x - s[i]); ok(d.every((x) => Math.abs(x - 165) <= 50), 'tarpai ' + d.map(Math.round)); ok(s[0] > t - 200, 'laikas');
-    await p.goto(p.url().replace(/bugnai.*/, 'blyksnis.html#/crash')); await p.waitForTimeout(500); await p.evaluate(() => { window.__t = 0; new MutationObserver(() => { if (!window.__t && /trūko/.test(document.querySelector('.stage').innerText)) window.__t = performance.now(); }).observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true }); });
+    await p.goto(p.url().replace(/bugnai.*/, 'blyksnis.html#/crash')); await p.waitForTimeout(500); await p.evaluate(() => { window.__t = 0; new MutationObserver(() => { if (!window.__t && /Siūlas trūko\./.test(document.querySelector('.stage').innerText)) window.__t = performance.now(); }).observe(document.querySelector('main'), { subtree: true, childList: true, characterData: true }); });
     for (let i = 0; i < 8; i++) { await p.locator('main .btn.main').click(); await p.waitForFunction(() => !JSON.parse(localStorage['sk:active']).crash, null, { timeout: 30000 }); await p.waitForTimeout(80); if (await p.evaluate(() => window.__t)) break; await p.waitForTimeout(900); }
     const seen = await p.evaluate(() => window.__t); if (seen) all(ok, 'siūlas', await g(p, 520), [seen]);
   });

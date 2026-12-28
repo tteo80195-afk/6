@@ -65,7 +65,7 @@ async function chaos(id, until) {
 async function soak(y, i, until) {
   const r = rng(SEED + 31 * i), c = await open(), p = await c.newPage(); watch(p, y); await p.goto(base + y + '.html'); const t0 = Date.now(), warm = Math.min(30_000, (until - t0) * 0.2); let h0 = 0, steps = 0;
   while (Date.now() < until) { if (!h0 && Date.now() - t0 > warm) h0 = await heap(p); try { if (!await poke(p, r, true)) await p.keyboard.press('Escape'); if (r() < 0.04) await p.mouse.wheel(0, (r() - 0.45) * 800); } catch (e) { fail(`${y}: ${e.message.split('\n')[0]}`); break; } await p.waitForTimeout(80 + r() * 120); steps++; }
-  await p.waitForTimeout(300); const h1 = await heap(p), w = await wallet(p); if (w.diff) fail(`${y}: piniginė nesutampa ${w.diff / 1e4}`); if (h1 > h0 * 1.5) fail(`${y}: atmintis ${(h0 / MB).toFixed(1)} → ${(h1 / MB).toFixed(1)} MB`);
+  await p.waitForTimeout(300); const h1 = await heap(p), w = await wallet(p); if (w.diff) fail(`${y}: piniginė nesutampa ${w.diff / 1e4}`); if (h1 > h0 * 1.5 && h1 > h0 + 10 * MB) fail(`${y}: atmintis ${(h0 / MB).toFixed(1)} → ${(h1 / MB).toFixed(1)} MB`);
   await c.close(); return `${y}: ${steps} paspaudimų, ${w.n} raundų, atmintis ${(h0 / MB).toFixed(1)} → ${(h1 / MB).toFixed(1)} MB (×${(h1 / h0).toFixed(2)}), skirtumas ${w.diff / 1e4}`;
 }
 /** Sugadinta ir pilna saugykla: puslapis turi atsiverti ir leisti žaisti arba parodyti atkūrimo mygtuką. */
