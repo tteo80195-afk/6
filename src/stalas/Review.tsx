@@ -4,7 +4,7 @@ import { FairStream } from '../core/sg1';
 import { home } from '../app/yards';
 import { history } from '../app/bank';
 import { Icon } from '../ui/bits';
-import { CATS, evalCards } from '../core/poker/eval';
+import { CATS, evalHand } from '../core/poker/eval';
 import { steps, trueEquity, verdict, review, type Decision } from '../core/poker/review';
 import { Felt } from './Felt';
 import { Retry } from './Retry';
@@ -13,7 +13,7 @@ import { chips, type HandRec } from './room';
 const cache = new Map<string, Decision[]>();
 export function analyse(r: HandRec): Decision[] {
   const k = r.at + '-' + r.id + T(['lt', 'en']); let d = cache.get(k);
-  if (!d) { d = review(r, new FairStream('analize', 'r' + r.at, r.id), (x) => chips(x, r)); cache.set(k, d); if (cache.size > 80) cache.delete(cache.keys().next().value!); }
+  if (!d) { d = review(r, new FairStream('analize', 'r' + r.at, r.id), (x) => chips(x, r), r.variant === 'omaha' ? 1500 : 5000); cache.set(k, d); if (cache.size > 80) cache.delete(cache.keys().next().value!); }
   return d;
 }
 export const verdictOf = (r: HandRec) => T(verdict(analyse(r), r.bb, (x) => num(x, 1)));
@@ -38,12 +38,12 @@ export function Replay({ r, up }: { r: HandRec; up: boolean }) {
         </div>
         <p class="soft small">{L('Procentai – tikra tikimybė laimėti, matant visų kortas.', 'Percentages show the true chance to win with all cards visible.')}</p>
         <ol class="decs">{dec.map((x) => <li key={x.index}><button class={'dec ' + x.level} aria-current={x.index === i || undefined} onClick={() => { setOn(false); setK(x.index); }}>{T(x.text)}{x.loss > 0 && <b>−{num(x.loss / r.bb, 1)} bb</b>}</button></li>)}</ol>
-        {i < last && r.moves[i][0] === r.me ? <Retry key={r.at + '-' + i} r={r} k={i} /> : dec.length > 0 && <p class="soft small">{L('Paspausk sprendimą – galėsi jį pakartoti kitaip ir palyginti.', 'Tap a decision to replay it differently and compare.')}</p>}
+        {r.variant === 'omaha' ? <p class="soft small">{L('Omahos sprendimai vertinami tik apytiksliai: keturių kortų rankos stiprumas ir varžovų diapazonai yra įverčiai.', 'Omaha decisions are assessed only approximately: four-card hand strength and opponents’ ranges are estimates.')}</p> : i < last && r.moves[i][0] === r.me ? <Retry key={r.at + '-' + i} r={r} k={i} /> : dec.length > 0 && <p class="soft small">{L('Paspausk sprendimą – galėsi jį pakartoti kitaip ir palyginti.', 'Tap a decision to replay it differently and compare.')}</p>}
       </div>
     </div>
   );
 }
 export function HandLine({ r }: { r: HandRec }) {
-  const s = r.shown.length ? CATS[evalCards([...r.holes[r.me], ...r.board]) >> 20] : null, id = history.value.find((x) => x.game === 'pokeris' && x.seed?.nonce === r.ref.nonce && x.seed.hash === r.ref.hash)?.id;
-  return <p class="soft small">{r.mode === 'cash' ? L('Laisvas stalas', 'Open table') : L('Turnyras', 'Tournament')}, {L('blindai', 'blinds')} {chips(r.sb, r)}/{chips(r.bb, r)}. {L('Rezultatas', 'Result')} {r.mode === 'cash' ? signed(r.net) : (r.net > 0 ? '+' : r.net < 0 ? '−' : '') + chips(Math.abs(r.net), r)}.{s && ' ' + L('Tavo ranka: ', 'Your hand: ') + T(s) + '.'} {id && <a href={home('tikrinti/' + id)}>{L('Patikrinti dalijimą', 'Verify the deal')}</a>}</p>;
+  const s = r.shown.length ? CATS[evalHand(r.holes[r.me], r.board) >> 20] : null, id = history.value.find((x) => x.game === 'pokeris' && x.seed?.nonce === r.ref.nonce && x.seed.hash === r.ref.hash)?.id;
+  return <p class="soft small">{r.variant === 'omaha' && 'Omaha. '}{r.mode === 'cash' ? L('Laisvas stalas', 'Open table') : L('Turnyras', 'Tournament')}, {L('blindai', 'blinds')} {chips(r.sb, r)}/{chips(r.bb, r)}. {L('Rezultatas', 'Result')} {r.mode === 'cash' ? signed(r.net) : (r.net > 0 ? '+' : r.net < 0 ? '−' : '') + chips(Math.abs(r.net), r)}.{s && ' ' + L('Tavo ranka: ', 'Your hand: ') + T(s) + '.'} {id && <a href={home('tikrinti/' + id)}>{L('Patikrinti dalijimą', 'Verify the deal')}</a>}</p>;
 }

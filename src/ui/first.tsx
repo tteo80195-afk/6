@@ -4,7 +4,7 @@ import { firstSeen, session } from '../app/bank';
 import type { Text } from '../core/game';
 
 /** Naujokui: ką spausti pirmą kartą, viena taisyklės eilutė ir vienas pavyzdys skaičiais. Pavyzdžius tikrina tests/naujokui.test.ts. */
-type Row = [tip: Text, rule: Text, example: Text];
+export type Row = [tip: Text, rule: Text, example: Text];
 const DUEL: Text = ['Abu įmetate po 10: laimėtojas gauna 20, pralaimėjęs – nieko.', 'You both put in 10: the winner gets 20, the loser gets nothing.'];
 export const FIRST: Record<string, Row> = {
   'blyksnis/crash': [['Spausk, kad pakiltų, ir dar kartą, kad sustotum.', 'Press to launch, then press again to stop.'], ['Kylant aitvarui daugiklis auga, kol siūlas netikėtai nutrūksta.', 'The multiplier grows as the kite climbs, until the string snaps without warning.'], ['Statai 10 ir sustoji ties ×1,50 – gauni 15. Nespėjus sustoti, 10 prarandi.', 'Bet 10 and stop at ×1.50 to get 15. If you are too late, the 10 is lost.']],
@@ -43,10 +43,10 @@ export function firstKey(yard = document.documentElement.dataset.yard ?? '', has
   return FIRST[k] ? k : FIRST[yard] ? yard : `${yard}/${HOME[yard]}`;
 }
 /** Viena eilutė virš pirmo spaudžiamo mygtuko. Rodoma vieną kartą, dingsta po pirmo raundo. */
-export function First({ gone }: { gone?: boolean }) {
-  const [k] = useState(firstKey), [show] = useState(() => !firstSeen.value[k]), n = useRef(session.value.n);
-  useEffect(() => { if (show && FIRST[k]) firstSeen.value = { ...firstSeen.value, [k]: 1 }; }, []);
-  return show && !gone && FIRST[k] && session.value.n === n.current ? <p class="first-tip">{T(FIRST[k][0])}</p> : null;
+export function First({ gone, id, row }: { gone?: boolean; /** Žaidimo atmaina su sava eilute. */ id?: string; row?: Row }) {
+  const [k] = useState(() => id ?? firstKey()), r = row ?? FIRST[k], [show] = useState(() => !firstSeen.value[k]), n = useRef(session.value.n);
+  useEffect(() => { if (show && r) firstSeen.value = { ...firstSeen.value, [k]: 1 }; }, []);
+  return show && !gone && r && session.value.n === n.current ? <p class="first-tip">{T(r[0])}</p> : null;
 }
 /** „Kaip žaisti“ pradžia: vienas sakinys ir vienas pavyzdys. */
-export function Intro() { const r = FIRST[firstKey()]; return r ? <><p class="rule">{T(r[1])}</p><p class="example"><b>{L('Pavyzdys.', 'Example.')}</b> {T(r[2])}</p></> : null; }
+export function Intro({ row }: { row?: Row }) { const r = row ?? FIRST[firstKey()]; return r ? <><p class="rule">{T(r[1])}</p><p class="example"><b>{L('Pavyzdys.', 'Example.')}</b> {T(r[2])}</p></> : null; }

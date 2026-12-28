@@ -9,8 +9,8 @@ const hits = () => {
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push('horizontalus perteklius'); return out;
 };
 export default (it) => {
-  for (const [w, h] of [[360, 640], [360, 740], [390, 844], [1440, 900]]) for (const n of [2, 6, 9]) it(`pokerio išdėstymas ${w}×${h}, ${n} vietos: bendros kortos neuždengtos, 18+ matoma`, async ({ p, go, ok, ls }) => {
-    await p.setViewportSize({ width: w, height: h }); await go('stalas'); await p.locator('.lob-form .seg').nth(1).getByRole('button', { name: String(n), exact: true }).click(); await p.getByRole('button', { name: 'Sėsti prie stalo' }).click();
+  for (const omaha of [false, true]) for (const [w, h] of [[360, 640], [360, 740], [390, 844], [1440, 900]]) for (const n of [2, 6, 9]) it(`pokerio išdėstymas${omaha ? ' Omaha' : ''} ${w}×${h}, ${n} vietos: bendros kortos neuždengtos, 18+ matoma`, async ({ p, go, ok, ls }) => {
+    await p.setViewportSize({ width: w, height: h }); await go('stalas'); await p.locator('.lob-form .seg').nth(1).getByRole('button', { name: String(n), exact: true }).click(); if (omaha) await p.getByRole('button', { name: 'Omaha', exact: true }).click(); await p.getByRole('button', { name: 'Sėsti prie stalo' }).click(); if (omaha) { await p.waitForSelector('.seat.me .hole .card'); ok(await p.locator('.seat.me .hole .card').count() === 4, 'ne keturios kortos'); }
     const seen = new Set(), t0 = Date.now(); let board = 0; while (Date.now() - t0 < 16000) { for (const x of await p.evaluate(hits)) seen.add(x); board = Math.max(board, await p.locator('.play .board .card').count()); const b = p.locator('.mainacts .btn.call'); if (await b.isVisible().catch(() => false)) await b.click({ timeout: 300 }).catch(() => {}); const top = p.getByRole('button', { name: /Papildyti iki/ }).first(); if (await top.isVisible().catch(() => false)) await top.click({ timeout: 300 }).catch(() => {}); await p.waitForTimeout(90); }
     ok(!seen.size, [...seen].slice(0, 5).join('; ')); ok(board >= 3, 'nė karto neatverstas flopas'); void ls;
   });

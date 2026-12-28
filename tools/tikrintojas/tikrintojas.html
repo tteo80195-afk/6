@@ -316,7 +316,8 @@ ZAIDIMAI.bakara = async (s, p) => {
 
 /* ---------- Pokeris: tikrinamas kortų dalijimas ---------- */
 ZAIDIMAI.pokeris = async (s, p) => {
-  const k = await new Kalade(s, 52).imtiKelis(2 * p.n + 5), rankos = Array.from({ length: p.n }, (_, i) => [k[2 * i], k[2 * i + 1]]), lenta = k.slice(2 * p.n);
+  const po = p.variant === 'omaha' ? 4 : 2; // Omahoje kiekvienam po keturias kortas, senuose įrašuose varianto nėra – tai Holdem
+  const k = await new Kalade(s, 52).imtiKelis(po * p.n + 5), rankos = Array.from({ length: p.n }, (_, i) => k.slice(po * i, po * i + po)), lenta = k.slice(po * p.n);
   return { o: { holes: rankos, board: lenta }, moka: null, zingsniai: [
     ...rankos.map((r, i) => [i === (p.me ?? 0) ? t('Tavo kortos', 'Your cards') : t(`${i + 1} vieta`, `Seat ${i + 1}`), kortos(r)]),
     [t('Bendros kortos', 'Board'), kortos(lenta)],

@@ -6,16 +6,16 @@ import { sfx } from '../app/audio';
 import { buzz, chips as clink, slide, turn } from '../app/moments';
 import { reduced as calm } from '../ui/canvas';
 import { UNIT } from '../core/units';
-import { STREET_CARDS, alive, apply, deal, options, settle, type Hand, type Result } from '../core/poker/engine';
-import { evalCards } from '../core/poker/eval';
+import { STREET_CARDS, alive, apply, deal, options, settle, type Hand, type Result, type Variant } from '../core/poker/engine';
+import { evalHand } from '../core/poker/eval';
 import { STYLES, count, decide, styleOf, tally, viesa, type Seen, type Tally } from '../core/poker/bots';
 import { pokeris, type PokerDeal } from '../core/poker/deck';
 import type { Move, Played } from '../core/poker/review';
 import type { ActKind } from '../core/poker/engine';
 
 export interface Seat { bot: string | null; stack: number; place?: number }
-export interface Room { mode: 'cash' | 'sng'; seats: Seat[]; me: number; button: number; sb: number; bb: number; hands: number; buyin: number; seen: Seen[]; done?: { place: number; prize: number } }
-interface Live { ref: SeedRef; start: number[]; button: number; sb: number; bb: number; moves: Move[] }
+export interface Room { mode: 'cash' | 'sng'; seats: Seat[]; me: number; button: number; sb: number; bb: number; hands: number; buyin: number; seen: Seen[]; done?: { place: number; prize: number }; /** Senuose įrašuose nėra – tai Holdem. */ variant?: Variant }
+interface Live { ref: SeedRef; start: number[]; button: number; sb: number; bb: number; moves: Move[]; variant?: Variant }
 export interface HandRec extends Played { id: number; at: number; ref: SeedRef; bots: (string | null)[]; mode: 'cash' | 'sng'; net: number; win: number[]; shown: number[] }
 
 export const room = persisted<Room | null>('poker', null, (r) => !r || (Array.isArray(r.seats) && Array.isArray(r.seen) && r.bb > 0 && r.seats.every((s) => s?.stack >= 0) && !!r.seats[r.me]));
@@ -34,21 +34,24 @@ export const prizeOf = (buyin: number, n: number, place: number) => Math.floor((
 /* ---------- Dabartinė ranka ---------- */
 const live = computed(() => (active.value.pokeris as Live | undefined) ?? null);
 let cacheKey = '', cached: PokerDeal | null = null;
-export function dealOf(ref: SeedRef, n: number): PokerDeal { const k = ref.hash + ref.nonce + '/' + n; if (k !== cacheKey || !cached) { cached = pokeris.play(streamOf(ref)!, { n }); cacheKey = k; } return cached; }
-export function handOf(l: Live): Hand { const h = deal({ stacks: l.start, button: l.button, sb: l.sb, bb: l.bb }); for (const m of l.moves) apply(h, { seat: m[0], kind: m[1], to: m[2] }); return h; }
+export function dealOf(ref: SeedRef, n: number, variant?: Variant): PokerDeal { const k = ref.hash + ref.nonce + '/' + n + variant; if (k !== cacheKey || !cached) { cached = pokeris.play(streamOf(ref)!, { n, variant }); cacheKey = k; } return cached; }
+export function handOf(l: Live): Hand { const h = deal({ stacks: l.start, button: l.button, sb: l.sb, bb: l.bb, variant: l.variant }); for (const m of l.moves) apply(h, { seat: m[0], kind: m[1], to: m[2] }); return h; }
 /** Kiek lentos kortų jau matoma, kai visi all-in ir lenta dalijama iki galo. */
 export const boardShown = signal(0);
 /** Kelinta ranka dalijama šiame apsilankyme: 0 – perkrauta ranka, jos kortos nebeskrenda. */
 export const dealNo = signal(0);
-/** Dalinimo tvarka nuo mygtuko, po vieną kortą du ratus. Tie patys laikai naudojami vaizdui ir garsui. */
+/** Kiek kortų gauna kiekvienas. */
+export const handSize = (v?: Variant) => (v === 'omaha' ? 4 : 2);
+const isOmaha = (v?: Variant) => (v === 'omaha' ? { variant: v } : {});
+/** Dalinimo tvarka nuo mygtuko, po vieną kortą du (Omahoje – keturis) ratus. Tie patys laikai naudojami vaizdui ir garsui. */
 export const GAP = 0.085, FLY = 0.3;
 export const dealAt = (button: number, stacks: number[], i: number, round: number) => { const n = stacks.length, order = Array.from({ length: n }, (_, k) => (button + 1 + k) % n).filter((k) => stacks[k] > 0); return (round * order.length + order.indexOf(i)) * GAP; };
-const dealEnd = (stacks: number[]) => 2 * stacks.filter((x) => x > 0).length * GAP + FLY;
+const dealEnd = (stacks: number[], v?: Variant) => handSize(v) * stacks.filter((x) => x > 0).length * GAP + FLY;
 export interface View { hand: Hand; cards: PokerDeal; board: number[]; result: Result | null; shown: number[]; live: boolean }
 const finished = signal<View | null>(null);
 export const view = computed<View | null>(() => {
   const l = live.value, r = room.value; if (!r) return null; if (!l) return finished.value;
-  const h = handOf(l), c = dealOf(l.ref, h.n); return { hand: h, cards: c, board: c.board.slice(0, h.over ? Math.max(boardShown.value, 0) : STREET_CARDS[h.street]), result: null, shown: h.over && alive(h).length > 1 ? alive(h) : [], live: true };
+  const h = handOf(l), c = dealOf(l.ref, h.n, l.variant); return { hand: h, cards: c, board: c.board.slice(0, h.over ? Math.max(boardShown.value, 0) : STREET_CARDS[h.street]), result: null, shown: h.over && alive(h).length > 1 ? alive(h) : [], live: true };
 });
 inPot.value = () => { const v = view.value, r = room.value; return v?.live && r?.mode === 'cash' ? v.hand.put[r.me] : 0; };
 export const myTurn = computed(() => { const v = view.value, r = room.value; return !!(v && r && v.live && !v.hand.over && v.hand.toAct === r.me); });
@@ -66,7 +69,7 @@ export function pump() {
     if (!h.over) {
       if (h.toAct === r.me) return;
       const quick = h.folded[r.me];
-      timer = setTimeout(botMove, quick ? 170 : fast ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0) + (dealNo.value && !l.moves.length ? dealEnd(l.start) * 1000 : 0)) as unknown as number;
+      timer = setTimeout(botMove, quick ? 170 : fast ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0) + (dealNo.value && !l.moves.length ? dealEnd(l.start, l.variant) * 1000 : 0)) as unknown as number;
       return;
     }
     const target = alive(h).length > 1 ? 5 : STREET_CARDS[h.street], from = Math.max(boardShown.value, STREET_CARDS[h.log.length ? h.log[h.log.length - 1].street : 0]);
@@ -86,7 +89,7 @@ function push(m: Move, expect: number) {
 }
 function botMove() {
   syncAll(); const l = live.value, r = room.value; if (!l || !r) return; const h = handOf(l); if (h.over || h.toAct === r.me) return pump();
-  const c = dealOf(l.ref, h.n), i = h.toAct, v = viesa(h, c.board.slice(0, STREET_CARDS[h.street]), r.seen), a = decide(v, c.holes[i], styleOf(r.seats[i].bot!), { next: Math.random });
+  const c = dealOf(l.ref, h.n, l.variant), i = h.toAct, v = viesa(h, c.board.slice(0, STREET_CARDS[h.street]), r.seen), a = decide(v, c.holes[i], styleOf(r.seats[i].bot!), { next: Math.random });
   if (a.kind === 'raiseTo') { const s = h.bb / 2; a.to = Math.max(v.minRaiseTo!, Math.min(v.maxRaiseTo!, Math.round(a.to! / s) * s)); }
   push(a.to === undefined ? [i, a.kind] : [i, a.kind, a.to], l.moves.length);
 }
@@ -106,8 +109,8 @@ function reveal(h: Hand, res: Result): number[] {
 }
 function finish() {
   syncAll(); const l = live.value, r = room.value; if (!l || !r) return;
-  const h = handOf(l), c = dealOf(l.ref, h.n), res = settle(h, c.holes.map((x) => evalCards([...x, ...c.board]))), me = r.me, shown = reveal(h, res), bet = h.put[me] - res.refund[me], net = res.stacks[me] - l.start[me];
-  const rec: HandRec = { id: (hands.value[0]?.id ?? 0) + 1, at: Date.now(), ref: l.ref, n: h.n, me, start: l.start, button: l.button, sb: l.sb, bb: l.bb, ante: 0, holes: c.holes, board: c.board, moves: l.moves, seen: r.seen, bots: r.seats.map((s) => s.bot), mode: r.mode, net, win: res.win, shown };
+  const h = handOf(l), c = dealOf(l.ref, h.n, l.variant), res = settle(h, c.holes.map((x) => evalHand(x, c.board))), me = r.me, shown = reveal(h, res), bet = h.put[me] - res.refund[me], net = res.stacks[me] - l.start[me];
+  const rec: HandRec = { id: (hands.value[0]?.id ?? 0) + 1, at: Date.now(), ref: l.ref, n: h.n, me, start: l.start, button: l.button, sb: l.sb, bb: l.bb, ante: 0, holes: c.holes, board: c.board, moves: l.moves, seen: r.seen, bots: r.seats.map((s) => s.bot), mode: r.mode, net, win: res.win, shown, ...isOmaha(l.variant) };
   const seats = r.seats.map((s, i) => ({ ...s, stack: res.stacks[i] })), seen = r.seen.map((s, i) => { const t = tally(); if (l.start[i] > 0) count(t, h.log, i, 0); return { hands: s.hands + t.hands, vpip: s.vpip + t.vpip, pfr: s.pfr + t.pfr }; });
   let done: Room['done'];
   batch(() => {
@@ -117,12 +120,12 @@ function finish() {
       if (left === 1) seats.find((s) => !s.place)!.place = 1;
       const p = seats[me].place; if (p) done = { place: p, prize: prizeOf(r.buyin, h.n, p) };
     }
-    const t = { ...mine.value }; count(t, h.log, me, net / h.bb); mine.value = t;
+    if (!l.variant) { const t = { ...mine.value }; count(t, h.log, me, net / h.bb); mine.value = t; } // stiliaus statistika – tik Holdem
     hands.value = [rec, ...hands.value].slice(0, 60);
     finished.value = { hand: { ...h, stacks: res.stacks }, cards: c, board: c.board.slice(0, boardShown.value), result: res, shown, live: false };
     room.value = { ...r, seats, seen, hands: r.hands + 1, done };
     setActive('pokeris', null);
-    if (r.mode === 'cash' && bet > 0) tableRound({ game: 'pokeris', bet, payout: res.win[me], text: pokeris.show({ n: h.n, me }, c), seed: l.ref, p: { n: h.n, me } });
+    if (r.mode === 'cash' && bet > 0) tableRound({ game: 'pokeris', bet, payout: res.win[me], text: pokeris.show({ n: h.n, me }, c), seed: l.ref, p: { n: h.n, me, ...isOmaha(l.variant) } });
     if (done) closeRound('turnyras', { bet: r.buyin, payout: done.prize, text: [`${done.place}-a vieta iš ${h.n}`, `place ${done.place} of ${h.n}`] });
   });
   if (!settings.value.fast) clink(0.12, Math.min(8, 3 + Math.round(Math.log2(1 + res.win.reduce((a, x) => a + x, 0) / h.bb)))); if (net > 0) sfx.win(1 + net / Math.max(1, bet)); else if (net < 0) sfx.lose();
@@ -140,26 +143,26 @@ export function newHand() {
   let button = r.button; do button = (button + 1) % seats.length; while (!seats[button].stack);
   batch(() => {
     room.value = { ...r, seats, button, sb, bb }; finished.value = null; boardShown.value = 0; waiting.value = 0;
-    setActive('pokeris', { ref: drawStream().ref, start: seats.map((s) => s.stack), button, sb, bb, moves: [] } satisfies Live);
+    setActive('pokeris', { ref: drawStream().ref, start: seats.map((s) => s.stack), button, sb, bb, moves: [], ...isOmaha(r.variant) } satisfies Live);
   });
   if (settings.value.fast || calm()) { dealNo.value = 0; sfx.card(); } else {
-    dealNo.value++; const st = seats.map((s) => s.stack); st.forEach((x, i) => { if (x) for (const k of [0, 1]) slide(dealAt(button, st, i, k) + FLY * 0.8, i === r.me ? 1 : 0.55); }); turn(dealEnd(st)); buzz(8, dealEnd(st) + 0.17);
+    dealNo.value++; const st = seats.map((s) => s.stack); st.forEach((x, i) => { if (x) for (let k = 0; k < handSize(r.variant); k++) slide(dealAt(button, st, i, k) + FLY * 0.8, i === r.me ? 1 : 0.55); }); turn(dealEnd(st, r.variant)); buzz(8, dealEnd(st, r.variant) + 0.17);
   }
   pump();
 }
 
 /* ---------- Atsisėsti ir atsistoti ---------- */
 const fill = (n: number, pick?: string[]): Seat[] => { const ids = pick ?? STYLES.map((s) => s.id).sort(() => Math.random() - 0.5); return Array.from({ length: n }, (_, i) => ({ bot: i ? ids[(i - 1) % ids.length] : null, stack: 0 })); };
-export function sitCash(n: number, bb: number, buyin: number) {
+export function sitCash(n: number, bb: number, buyin: number, variant?: Variant) {
   if (room.value || !toTable(buyin)) return;
   finished.value = null; leaving.value = false;
-  room.value = { mode: 'cash', seats: fill(n).map((s) => ({ ...s, stack: s.bot ? 100 * bb : buyin })), me: 0, button: Math.floor(Math.random() * n), sb: bb / 2, bb, hands: 0, buyin, seen: Array.from({ length: n }, () => ({ hands: 0, vpip: 0, pfr: 0 })) };
+  room.value = { mode: 'cash', seats: fill(n).map((s) => ({ ...s, stack: s.bot ? 100 * bb : buyin })), me: 0, button: Math.floor(Math.random() * n), sb: bb / 2, bb, hands: 0, buyin, seen: Array.from({ length: n }, () => ({ hands: 0, vpip: 0, pfr: 0 })), ...isOmaha(variant) };
   pump();
 }
-export function sitSng(n: number, buyin: number) {
+export function sitSng(n: number, buyin: number, variant?: Variant) {
   if (room.value || !take(buyin)) return;
   finished.value = null; leaving.value = false; setActive('turnyras', { buyin });
-  room.value = { mode: 'sng', seats: fill(n).map((s) => ({ ...s, stack: START_CHIPS })), me: 0, button: Math.floor(Math.random() * n), sb: 10, bb: 20, hands: 0, buyin, seen: Array.from({ length: n }, () => ({ hands: 0, vpip: 0, pfr: 0 })) };
+  room.value = { mode: 'sng', seats: fill(n).map((s) => ({ ...s, stack: START_CHIPS })), me: 0, button: Math.floor(Math.random() * n), sb: 10, bb: 20, hands: 0, buyin, seen: Array.from({ length: n }, () => ({ hands: 0, vpip: 0, pfr: 0 })), ...isOmaha(variant) };
   pump();
 }
 export function topUp() { const r = room.value; if (!r || r.mode !== 'cash' || live.value) return; const need = 100 * r.bb - r.seats[r.me].stack, x = Math.min(need, balance.value); if (x <= 0 || !toTable(x)) return; room.value = { ...r, buyin: r.buyin + x, seats: r.seats.map((s, i) => (i === r.me ? { ...s, stack: s.stack + x } : s)) }; pump(); }

@@ -1,8 +1,9 @@
-/** No-limit Texas Hold'em vienos rankos variklis. Tik taisyklės: kortų nežino, sumos – sveikieji skaičiai. */
+/** Vienos rankos variklis: No-limit Texas Hold'em arba Pot-limit Omaha. Tik taisyklės: kortų nežino, sumos – sveikieji skaičiai. */
+export type Variant = 'holdem' | 'omaha';
 export type ActKind = 'fold' | 'check' | 'call' | 'raiseTo';
 export interface Action { seat: number; kind: ActKind; to?: number }
 export interface Log extends Action { street: number; paid: number; allIn: boolean; raise: boolean }
-export interface Setup { stacks: number[]; button: number; sb: number; bb: number; ante?: number }
+export interface Setup { stacks: number[]; button: number; sb: number; bb: number; ante?: number; /** Nenurodyta – Holdem. */ variant?: Variant }
 export interface Options { seat: number; toCall: number; minRaiseTo: number | null; maxRaiseTo: number | null }
 export interface Hand {
   n: number; button: number; sb: number; bb: number; ante: number; start: number[];
@@ -10,6 +11,7 @@ export interface Hand {
   /** Statymo lygis, kurį žaidėjas matė paskutinį kartą veikdamas šiame rate (null – dar neveikė). */
   seen: (number | null)[];
   street: number; cur: number; full: number; toAct: number; over: boolean; log: Log[]; sbSeat: number; bbSeat: number;
+  /** Yra tik Omahoje: pakėlimą riboja bankas. */ variant?: 'omaha';
 }
 export const STREET_CARDS = [0, 3, 4, 5];
 
@@ -20,7 +22,7 @@ export function deal(s: Setup): Hand {
   const two = live.filter(Boolean).length === 2, sbSeat = two && live[s.button] ? s.button : next(s.button), bbSeat = next(sbSeat);
   const h: Hand = {
     n, button: s.button, sb: s.sb, bb: s.bb, ante: s.ante ?? 0, start: [...s.stacks], stacks: [...s.stacks], put: Array(n).fill(0), bet: Array(n).fill(0),
-    folded: live.map((x) => !x), seen: Array(n).fill(null), street: 0, cur: s.bb, full: s.bb, toAct: -1, over: false, log: [], sbSeat, bbSeat,
+    folded: live.map((x) => !x), seen: Array(n).fill(null), street: 0, cur: s.bb, full: s.bb, toAct: -1, over: false, log: [], sbSeat, bbSeat, ...(s.variant === 'omaha' ? { variant: 'omaha' as const } : {}),
   };
   for (let i = 0; i < n; i++) if (live[i]) pay(h, i, h.ante);
   h.bet[sbSeat] = pay(h, sbSeat, s.sb); h.bet[bbSeat] = pay(h, bbSeat, s.bb);
@@ -45,8 +47,10 @@ function advance(h: Hand, from: number) {
     h.street++; h.bet.fill(0); h.seen.fill(null); h.cur = 0; h.full = h.bb; from = h.button;
   }
 }
+/** Banko riba: iki statymo lygio, prie kurio pridėtas visas bankas po atsakymo. Blindai 50/100, pirmas keliantis: 100 + (150 + 100) = 350. */
+export const potCap = (h: Hand) => h.cur + h.put.reduce((a, b) => a + b, 0) + h.cur - h.bet[h.toAct];
 export function options(h: Hand): Options {
-  const i = h.toAct, top = h.bet[i] + h.stacks[i], owed = h.cur - h.bet[i];
+  const i = h.toAct, all = h.bet[i] + h.stacks[i], top = h.variant ? Math.min(all, potCap(h)) : all, owed = h.cur - h.bet[i];
   const rivals = h.stacks.some((x, j) => j !== i && x > 0 && !h.folded[j]), open = h.seen[i] === null || h.cur - h.seen[i]! >= h.full;
   const can = rivals && open && top > h.cur;
   return { seat: i, toCall: Math.min(owed, h.stacks[i]), minRaiseTo: can ? Math.min(top, h.cur + h.full) : null, maxRaiseTo: can ? top : null };
