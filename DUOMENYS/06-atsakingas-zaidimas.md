@@ -18,3 +18,6 @@ Taisyklės (Jungtinės Karalystės techniniai standartai naudojami kaip gairė, 
 | Jokių nuorodų į tikrus lošimus, jokios reklamos | paieška kode |
 
 Pagalbos kontaktų iš galvos nerašyti: tik tuos, kuriuos patikrinsiu ir įrašysiu čia.
+
+## Pagalbos kontaktas (vienintelis leidžiamas tekstas)
+„Jei lošimas ar mintys apie jį kelia sunkumų, gali paskambinti „Vilties linijai“ 116 123 – nemokamai, visą parą. viltieslinija.lt“. Šaltinis: findahelpline.com/lt/topics/gambling, žiūrėta 2026-12-28. Tai emocinės paramos linija, ne specializuota lošimų tarnyba – kitaip nevadinti.
