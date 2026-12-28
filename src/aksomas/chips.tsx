@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { L, crs, num } from '../app/i18n';
+import { L, crs, num, signed } from '../app/i18n';
 import { sfx } from '../app/audio';
 import { UNIT } from '../core/units';
 
@@ -9,9 +9,10 @@ const tone = (credits: number) => { let i = 0; CHIPS.forEach((c, k) => { if (cre
 const short = (c: number) => (c >= 1000 ? num(Math.floor(c / 100) / 10, 1, 0) + 'k' : num(c, 1, 0));
 
 /** Žetonas: spalva pagal vertę, skaičius visada parašytas. */
-export function Chip({ units, size = 34 }: { units: number; size?: number }) {
+export function Chip({ units, size = 34, net }: { units: number; size?: number; net?: number }) {
   const c = units / UNIT;
-  return <i class={`chip k${tone(c)}`} style={`--s:${size}px`}><b>{short(c)}</b></i>;
+  // Po raundo: pralaimėjęs žetonas išblunka, laimėjęs parodo savo prieaugį
+  return <i class={`chip k${tone(c)}${net === undefined ? '' : net > 0 ? ' paid' : net < 0 ? ' lost' : ' back'}`} style={`--s:${size}px`}><b>{short(c)}</b>{net !== undefined && net > 0 && <em>{signed(net).replace(/[.,]00$/, '')}</em>}</i>;
 }
 export function ChipPicker({ disabled }: { disabled?: boolean }) {
   return (
