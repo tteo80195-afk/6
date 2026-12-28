@@ -1,0 +1,539 @@
+[
+{
+"kortos": [
+10,
+6
+],
+"dalytojas": 10,
+"ev": {
+"stovėti": -0.54093,
+"imti": -0.5347,
+"dubliuoti": -1.07057
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+10,
+6
+],
+"dalytojas": 9,
+"ev": {
+"stovėti": -0.54236,
+"imti": -0.50441,
+"dubliuoti": -1.00873
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+10,
+6
+],
+"dalytojas": 7,
+"ev": {
+"stovėti": -0.47595,
+"imti": -0.40853,
+"dubliuoti": -0.81705
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+10,
+2
+],
+"dalytojas": 3,
+"ev": {
+"stovėti": -0.25357,
+"imti": -0.23116,
+"dubliuoti": -0.46374
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+10,
+2
+],
+"dalytojas": 4,
+"ev": {
+"stovėti": -0.21202,
+"imti": -0.21053,
+"dubliuoti": -0.42068
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+10,
+3
+],
+"dalytojas": 2,
+"ev": {
+"stovėti": -0.2962,
+"imti": -0.30737,
+"dubliuoti": -0.61218
+},
+"geriausias": "stovėti"
+},
+{
+"kortos": [
+10,
+5
+],
+"dalytojas": 10,
+"ev": {
+"stovėti": -0.53992,
+"imti": -0.50446,
+"dubliuoti": -1.00832
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+6,
+5
+],
+"dalytojas": 1,
+"ev": {
+"stovėti": -0.66142,
+"imti": 0.14742,
+"dubliuoti": 0.12966
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+6,
+5
+],
+"dalytojas": 10,
+"ev": {
+"stovėti": -0.54149,
+"imti": 0.11842,
+"dubliuoti": 0.17761
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+6,
+4
+],
+"dalytojas": 9,
+"ev": {
+"stovėti": -0.54318,
+"imti": 0.11712,
+"dubliuoti": 0.14699
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+6,
+4
+],
+"dalytojas": 10,
+"ev": {
+"stovėti": -0.54158,
+"imti": 0.02654,
+"dubliuoti": -0.00526
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+5,
+4
+],
+"dalytojas": 2,
+"ev": {
+"stovėti": -0.28962,
+"imti": 0.07816,
+"dubliuoti": 0.07206
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+5,
+4
+],
+"dalytojas": 3,
+"ev": {
+"stovėti": -0.24472,
+"imti": 0.10777,
+"dubliuoti": 0.13348
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+1,
+7
+],
+"dalytojas": 9,
+"ev": {
+"stovėti": -0.18199,
+"imti": -0.09896,
+"dubliuoti": -0.28493
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+1,
+7
+],
+"dalytojas": 2,
+"ev": {
+"stovėti": 0.12418,
+"imti": 0.06297,
+"dubliuoti": 0.11864
+},
+"geriausias": "stovėti"
+},
+{
+"kortos": [
+1,
+7
+],
+"dalytojas": 3,
+"ev": {
+"stovėti": 0.15234,
+"imti": 0.09122,
+"dubliuoti": 0.17941
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+1,
+7
+],
+"dalytojas": 1,
+"ev": {
+"stovėti": -0.10024,
+"imti": -0.09558,
+"dubliuoti": -0.36139
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+1,
+6
+],
+"dalytojas": 2,
+"ev": {
+"stovėti": -0.14956,
+"imti": 0.00157,
+"dubliuoti": -0.00445
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+1,
+6
+],
+"dalytojas": 3,
+"ev": {
+"stovėti": -0.11346,
+"imti": 0.03022,
+"dubliuoti": 0.05789
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+1,
+4
+],
+"dalytojas": 4,
+"ev": {
+"stovėti": -0.20369,
+"imti": 0.05865,
+"dubliuoti": 0.06299
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+1,
+2
+],
+"dalytojas": 5,
+"ev": {
+"stovėti": -0.1591,
+"imti": 0.1373,
+"dubliuoti": 0.1404
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+1,
+2
+],
+"dalytojas": 4,
+"ev": {
+"stovėti": -0.2065,
+"imti": 0.10344,
+"dubliuoti": 0.0679
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+8,
+8
+],
+"dalytojas": 10,
+"ev": {
+"stovėti": -0.53667,
+"imti": -0.5358,
+"dubliuoti": -1.07096,
+"skaidyti": -0.47515
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+8,
+8
+],
+"dalytojas": 1,
+"ev": {
+"stovėti": -0.66256,
+"imti": -0.51319,
+"dubliuoti": -1.02674,
+"skaidyti": -0.36401
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+9,
+9
+],
+"dalytojas": 7,
+"ev": {
+"stovėti": 0.39927,
+"imti": -0.58713,
+"dubliuoti": -1.1754,
+"skaidyti": 0.36938
+},
+"geriausias": "stovėti"
+},
+{
+"kortos": [
+9,
+9
+],
+"dalytojas": 9,
+"ev": {
+"stovėti": -0.18557,
+"imti": -0.61311,
+"dubliuoti": -1.22618,
+"skaidyti": -0.08234
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+9,
+9
+],
+"dalytojas": 2,
+"ev": {
+"stovėti": 0.12372,
+"imti": -0.62375,
+"dubliuoti": -1.24658,
+"skaidyti": 0.19699
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+4,
+4
+],
+"dalytojas": 5,
+"ev": {
+"stovėti": -0.15624,
+"imti": 0.08442,
+"dubliuoti": 0.02964,
+"skaidyti": 0.1086
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+4,
+4
+],
+"dalytojas": 4,
+"ev": {
+"stovėti": -0.20259,
+"imti": 0.04847,
+"dubliuoti": -0.04869,
+"skaidyti": 0.00794
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+6,
+6
+],
+"dalytojas": 6,
+"ev": {
+"stovėti": -0.15482,
+"imti": -0.17407,
+"dubliuoti": -0.34865,
+"skaidyti": 0.15733
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+6,
+6
+],
+"dalytojas": 7,
+"ev": {
+"stovėti": -0.47756,
+"imti": -0.22053,
+"dubliuoti": -0.51979,
+"skaidyti": -0.24963
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+7,
+7
+],
+"dalytojas": 7,
+"ev": {
+"stovėti": -0.47911,
+"imti": -0.33173,
+"dubliuoti": -0.69081,
+"skaidyti": -0.04775
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+7,
+7
+],
+"dalytojas": 8,
+"ev": {
+"stovėti": -0.51527,
+"imti": -0.37818,
+"dubliuoti": -0.7812,
+"skaidyti": -0.3896
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+2,
+2
+],
+"dalytojas": 7,
+"ev": {
+"stovėti": -0.47496,
+"imti": -0.08946,
+"dubliuoti": -0.94961,
+"skaidyti": 0.00887
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+2,
+2
+],
+"dalytojas": 8,
+"ev": {
+"stovėti": -0.5105,
+"imti": -0.15691,
+"dubliuoti": -1.02239,
+"skaidyti": -0.17398
+},
+"geriausias": "imti"
+},
+{
+"kortos": [
+3,
+3
+],
+"dalytojas": 2,
+"ev": {
+"stovėti": -0.29238,
+"imti": -0.14211,
+"dubliuoti": -0.56263,
+"skaidyti": -0.13438
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+1,
+1
+],
+"dalytojas": 1,
+"ev": {
+"stovėti": -0.66625,
+"imti": -0.02168,
+"dubliuoti": -0.61953,
+"skaidyti": 0.12725
+},
+"geriausias": "skaidyti"
+},
+{
+"kortos": [
+10,
+10
+],
+"dalytojas": 6,
+"ev": {
+"stovėti": 0.70233,
+"imti": -0.8523,
+"dubliuoti": -1.70484,
+"skaidyti": 0.56566
+},
+"geriausias": "stovėti"
+},
+{
+"kortos": [
+5,
+5
+],
+"dalytojas": 9,
+"ev": {
+"stovėti": -0.54247,
+"imti": 0.117,
+"dubliuoti": 0.15139,
+"skaidyti": -0.52849
+},
+"geriausias": "dubliuoti"
+},
+{
+"kortos": [
+10,
+7
+],
+"dalytojas": 1,
+"ev": {
+"stovėti": -0.47678,
+"imti": -0.55715,
+"dubliuoti": -1.11446
+},
+"geriausias": "stovėti"
+}
+]

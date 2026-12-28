@@ -18,6 +18,9 @@ def ev5(c):
     if s==[2,1,1,1]:return(1,*o)
     return(0,*r)
 def ev7(c):return max(ev5(x) for x in combinations(c,5))
+def evO(h,b):
+    """Omaha: lygiai 2 savo ir 3 bendros."""
+    return max(ev5(list(x)+list(y)) for x in combinations(h,2) for y in combinations(b,3))
 class Klaida(Exception):pass
 def play(h,policy=None):
     """policy(seat,toCall,can,cur,full,mx) -> veiksmas; naudojama atsitiktinėms rankoms kurti, veiksmai papildo h["actions"]."""
@@ -28,7 +31,7 @@ def play(h,policy=None):
     for i in range(n):pay(i,ante)
     s=btn if n==2 else(btn+1)%n;b=(s+1)%n
     bet[s]=pay(s,sb);bet[b]=pay(b,bb)
-    acts=iter(h["actions"]);street=0;cur=bb;full=bb;first=(b+1)%n
+    oma=h.get("variantas")=="omaha";acts=iter(h["actions"]);street=0;cur=bb;full=bb;first=(b+1)%n
     alive=lambda:[i for i in range(n) if not fold[i]]
     while True:
         seen=[None]*n # statymo lygis paskutinio veiksmo metu
@@ -41,7 +44,9 @@ def play(h,policy=None):
             others=[j for j in alive() if j!=i and st[j]>0]
             if not others and bet[i]>=max(bet[j] for j in alive() if j!=i):continue
             can=(seen[i] is None or cur-seen[i]>=full) and bool(others) and st[i]>cur-bet[i]
-            mx=bet[i]+st[i];mn=min(cur+full,mx) if can else None
+            mx=bet[i]+st[i]
+            if oma:mx=min(mx,max(cur+(sum(put)+cur-bet[i]),0))  # banko limitas: bankas po atsakymo
+            mn=min(cur+full,mx) if can else None
             if policy:
                 a=[i,*policy(i,min(cur-bet[i],st[i]),can,cur,full,mx)];h["actions"].append(a)
             else:a=next(acts,None)
@@ -82,7 +87,7 @@ def play(h,policy=None):
     for amt,el in pots:
         if len(el)==1:w=el
         else:
-            v={i:ev7(h["holes"][i]+h["board"]) for i in el};t=max(v.values());w=[i for i in el if v[i]==t]
+            v={i:(evO(h["holes"][i],h["board"]) if oma else ev7(h["holes"][i]+h["board"])) for i in el};t=max(v.values());w=[i for i in el if v[i]==t]
         w=sorted(w,key=lambda i:(i-btn-1)%n);q,r=divmod(amt,len(w))
         for k,i in enumerate(w):win[i]+=q+(k<r)
     st=[a+b for a,b in zip(st,win)];assert sum(st)==sum(h["stacks"])

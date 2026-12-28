@@ -1,10 +1,10 @@
 """Atsitiktinės pokerio rankos (2–9 žaidėjai, trumpi stekai, ante, nelyginės sumos) per etaloną ir programą."""
 import random,json,subprocess,sys,copy
 from pokeris_etalonas import *
-root,N,seed=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);random.seed(seed);D=[r+s for r in R for s in"cdhs"];C=[]
+root,N,seed=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);OM="omaha" in sys.argv;random.seed(seed);D=[r+s for r in R for s in"cdhs"];C=[]
 for k in range(N):
-    n=random.randint(2,9);bb=random.choice([2,10,51,100]);c=random.sample(D,2*n+5)
-    h=dict(stacks=[random.choice([random.randint(1,2*bb),random.randint(bb,20*bb),random.randint(bb,120*bb)]) for _ in range(n)],button=random.randrange(n),sb=bb//2,bb=bb,ante=random.choice([0,0,0,max(1,bb//10)]),holes=[c[2*i:2*i+2] for i in range(n)],board=c[2*n:],actions=[])
+    n=random.randint(2,9);bb=random.choice([2,10,51,100]);K=4 if OM else 2;c=random.sample(D,K*n+5)
+    h=dict(stacks=[random.choice([random.randint(1,2*bb),random.randint(bb,20*bb),random.randint(bb,120*bb)]) for _ in range(n)],button=random.randrange(n),sb=bb//2,bb=bb,ante=random.choice([0,0,0,max(1,bb//10)]),holes=[c[K*i:K*i+K] for i in range(n)],board=c[K*n:],actions=[],**(dict(variantas="omaha") if OM else {}))
     ag=random.random()*.5
     def pol(i,tc,can,cur,full,mx):
         x=random.random()

@@ -44,3 +44,7 @@ Visų RTP lygiai 36/37 = 97,297 %. 0 pralaimi visus išorinius. Trio 0-1-2 ir 0-
 ## Bakara: 8 kaladės, `pick(416,6)`, vertė pagal `c%13`
 Tiksli enumeracija (`tikrinimas/bakara.py`): bankininkas 45,8597 %, žaidėjas 44,6247 %, lygiosios 9,5156 %. RTP: bankininkas 98,942 % (−5 % komisinis), žaidėjas 98,765 %, **lygiosios 8:1 – 85,640 %** (sąsajoje įspėti, kad tai blogiausias statymas).
 Eilė: Ž, B, Ž, B, tada trečios. 8/9 – natūrali, niekas netraukia. Žaidėjas traukia 0–5. Jei žaidėjas netraukė – bankininkas traukia 0–5. Jei traukė kortą t: bankas 0–2 visada; 3, jei t≠8; 4, jei t 2–7; 5, jei t 4–7; 6, jei t 6–7; 7 stovi.
+
+## Klaidų kainos treniruokliui
+`blackjack-ev.json`: 40 situacijų, kiekvieno pirmo veiksmo vertė pradinio statymo dalimis (mano C simuliacija po 4 mln., paklaida ≈ ±0,0015–0,003; dalytojas neturi blackjack; toliau žaidžiama bazine strategija). Klaidos kaina = geriausio ir pasirinkto skirtumas.
+Žinoma išimtis: 10+2 prieš 4 tiksliai geriau imti (−0,2105 prieš −0,2120), nors lentelė pagal bendrą sumą sako „stovėti“ (kitos 12 sudėtys nusveria). Treniruoklis moko lentelės, bet šios klaidos kainą rodo ≈ 0.
