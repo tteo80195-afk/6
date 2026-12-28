@@ -25,15 +25,15 @@ export function Odds({ c }: { c: Chest }) {
 }
 let ids = 1;
 export function Open({ c }: { c: Chest }) {
-  const [many, setMany] = useState(1), [spins, setSpins] = useState<Spin[]>([]), [got, setGot] = useState<Played<{ item: number }>[] | null>(null), [busy, setBusy] = useState(false);
+  const [many, setMany] = useState(1), [spins, setSpins] = useState<Spin[]>([]), [got, setGot] = useState<Played<{ item: number }>[] | null>(null), [busy, setBusy] = useState(false), [stopped, setStopped] = useState<number[]>([]);
   const total = c.price * many;
   const go = () => {
     if (busy || !begin(total, 2500)) return;
     const rs = Array.from({ length: many }, () => resolve(skrynia, { chest: c.id }, c.price, 9000)); let left = many;
-    setBusy(true); setGot(null); if (settings.value.fast || reduced()) sfx.snap(); else lid(); setSpins(rs.map((r, k) => ({ id: ids++, item: r.o.item, ms: 3600 + k * 450, wait: 340 })));
-    ends.current = () => { if (--left) return; rs.forEach((r) => r.finish()); const net = rs.reduce((s, r) => s + r.net, 0); setGot(rs); setBusy(false); if (net > 0) sfx.win(1 + net / total); else sfx.lose(); };
+    setBusy(true); setGot(null); setStopped([]); if (settings.value.fast || reduced()) sfx.snap(); else lid(); setSpins(rs.map((r, k) => ({ id: ids++, item: r.o.item, ms: 3600 + k * 450, wait: 340 })));
+    ends.current = (k) => { setStopped((s) => [...s, k]); if (--left) return; rs.forEach((r) => r.finish()); const net = rs.reduce((s, r) => s + r.net, 0); setGot(rs); setBusy(false); if (net > 0) sfx.win(1 + net / total); else sfx.lose(); };
   };
-  const [ends] = useState<{ current: () => void }>({ current: () => {} });
+  const [ends] = useState<{ current: (k: number) => void }>({ current: () => {} });
   useKeys({ space: go });
   const back = got ? got.reduce((s, r) => s + r.payout, 0) : 0, net = back - total, list = history.value.filter((r) => r.game === 'skrynia');
   return (
@@ -46,12 +46,12 @@ export function Open({ c }: { c: Chest }) {
           <ChestArt g={c.g} p={c.p} body={c.body} open={busy || !!got} />
         </div>
         <div class={'o-reels n' + many}>
-          {Array.from({ length: many }, (_, k) => <Reel key={k} c={c} spin={spins[k] ?? null} quiet={k > 0} lit={!!got && !!spins[k]} done={() => ends.current()} />)}
-          <div class="o-say" aria-live="polite">{got ? <><strong>{got.map((r) => T(c.items[r.o.item].name)).join(', ')}</strong><span>{L('Verta', 'Worth')} {cr(back)} <em class={net > 0 ? 'good' : ''}>{signed(net)}</em></span></> : <span class="soft">{busy ? '\u00a0' : L('Radinys iškart virsta žaidimo kreditais.', 'Whatever you find turns into play credits at once.')}</span>}</div>
+          {Array.from({ length: many }, (_, k) => <Reel key={k} c={c} spin={spins[k] ?? null} quiet={k > 0} plate={many > 1} lit={!!spins[k] && stopped.includes(k)} done={() => ends.current(k)} />)}
+          <div class="o-say" aria-live="polite">{got ? <><strong class={got.length > 1 ? 'sr' : ''}>{got.map((r) => T(c.items[r.o.item].name)).join(', ')}</strong><span>{got.length > 1 ? L('Iš viso verta', 'Worth in total') : L('Verta', 'Worth')} {cr(back)} <em class={net > 0 ? 'good' : ''}>{signed(net)}</em></span>{got.length === 1 && <small>{L('Šansas buvo ', 'The chance was ')}{chance(c.items[got[0].o.item].weight)}</small>}</> : <span class="soft">{busy ? '\u00a0' : L('Radinys iškart virsta žaidimo kreditais.', 'Whatever you find turns into play credits at once.')}</span>}</div>
         </div>
       </div>
       <div class="panel dock">
-        <div class="field"><span class="lab">{L('Kiek iš karto', 'How many at once')}</span><Seg value={many} disabled={busy} onChange={(v) => { setMany(v); setSpins([]); setGot(null); }} options={[[1, '1'], [2, '2'], [3, '3']]} /></div>
+        <div class="field"><span class="lab">{L('Kiek iš karto', 'How many at once')}</span><Seg value={many} disabled={busy} onChange={(v) => { setMany(v); setSpins([]); setGot(null); setStopped([]); }} options={[[1, '1'], [2, '2'], [3, '3']]} /></div>
         <MainBtn disabled={busy} onClick={go}>{L('Atidaryti už', 'Open for')} {crs(total)}</MainBtn>
       </div>
       <Odds c={c} />
