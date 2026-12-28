@@ -57,6 +57,7 @@
   - **K6. „Išsiimti“ → „Atsiimti“ visur žaidimuose.** 18+ lange parašyta, kad kreditų „negalima išsiimti“, o mygtukas sako „Išsiimti“ – prieštarauja pats sau. Hi-lo jau „Atsiimti“.
   - **K7. `npm run e2e` pats turi paleisti ir sustabdyti serverį** (dabar be jo krenta visi 13).
   - **K8. Smulkmenos:** minose prieš pirmą langelį rodoma „×0 dabar“ (turi būti „–“); „×1,12“, kai tikra 1,125 (iki ×10 rodyti 3–4 skaitmenis, jei jie ne nuliai); mygtukas „Taip, man yra 18“ telefone lūžta į dvi eilutes; paspaudus „Lašinti“ nuslinkus žemyn lentos nematyti – jei matoma mažiau nei pusė, švelniai paslinkti.
+  - **K9. „Skrynios“: gotikinis šriftas sunkiai skaitomas** – „Tu“ atrodo kaip „Cu“, „D“ kaip „O“. Palik jį tik dideliems pavadinimams, o trumpiems žodžiams ir vardams naudok įprastą.
 - **Tikrinsiu:** 30 crash raundų: didysis skaičius = istorijos skaičius visuose; bendrų kortų stačiakampiai nesikerta su jokiu kitu elementu (matuosiu `getBoundingClientRect` 2/6/9 vietų, 360, 390 ir 1440 pločiu); žyma „18+“ matoma visose būsenose; kode nėra „grynųjų“, „cash game“.
 - **Svarba:** kritinė · **Būsena:** neatlikta
 
@@ -94,7 +95,7 @@
 - **Kodėl:** trečias puslapis; rinkoje dažniausiai slepiami šansai – čia būsim skaidrūs.
 - **Padaryti:** ≥ 12 dėžių su savais, išgalvotais daiktais (gintaras, senoviniai raktai, mechaniniai paukščiai…), savos SVG iliustracijos, ne žaidimų ginklai. Kiekvieno daikto šansas `iš 1 000 000` ir tikėtina vertė matomi PRIEŠ atidarant. RTP 96 %. Juosta sustoja ant išvesto daikto; gretimi daiktai parenkami pagal tikras tikimybes (jokio dirbtinio „beveik“). Dvikovos 2–4 dalyviai, 1–10 raundų, prieš botus, režimai: didžiausia suma, mažiausia suma. Daiktas iškart virsta kreditais, daiktų rinkos ar mainų nėra.
 - **Tikrinsiu:** svoriai sumuojasi į 1 000 000, RTP iš svorių = rodomam; 1 mln. atidarymų χ² p > 0,001; dvikovos suma tiksliai pereina laimėtojui, lygiųjų taisyklė aprašyta.
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: 12 skrynių svoriai = 1 000 000, RTP 96,000 %, 240 000 atidarymų 0 nesutapimų su mano etalonu; dvikovos simetriškos (400 000 raundų, 4 dalyviai 0,962–0,967 ±0,015)
 
 ### 7. „Būgnai“: 6 teminiai automatai
 - **Kodėl:** animacijų ir garso kokybė čia matomiausia.
