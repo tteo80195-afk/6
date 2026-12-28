@@ -19,7 +19,8 @@ def ev5(c):
     return(0,*r)
 def ev7(c):return max(ev5(x) for x in combinations(c,5))
 class Klaida(Exception):pass
-def play(h):
+def play(h,policy=None):
+    """policy(seat,toCall,can,cur,full,mx) -> veiksmas; naudojama atsitiktinėms rankoms kurti, veiksmai papildo h["actions"]."""
     st=[*h["stacks"]];n=len(st);btn=h["button"];sb,bb=h["sb"],h["bb"];ante=h.get("ante",0)
     put=[0]*n;fold=[False]*n;bet=[0]*n;log=[]
     def pay(i,x):
@@ -41,7 +42,9 @@ def play(h):
             if not others and bet[i]>=max(bet[j] for j in alive() if j!=i):continue
             can=(seen[i] is None or cur-seen[i]>=full) and bool(others) and st[i]>cur-bet[i]
             mx=bet[i]+st[i];mn=min(cur+full,mx) if can else None
-            a=next(acts,None)
+            if policy:
+                a=[i,*policy(i,min(cur-bet[i],st[i]),can,cur,full,mx)];h["actions"].append(a)
+            else:a=next(acts,None)
             if a is None:raise Klaida("trūksta veiksmo, eilė vietos %d"%i)
             if a[0]!=i:raise Klaida("ne ta eilė: laukta %d"%i)
             log.append(dict(seat=i,toCall=min(cur-bet[i],st[i]),minRaiseTo=mn,maxRaiseTo=mx if can else None))
@@ -63,7 +66,7 @@ def play(h):
             seen[i]=cur
         if len(alive())==1 or street==3:break
         street+=1;bet=[0]*n;cur=0;full=bb;first=(btn+1)%n
-    if next(acts,None) is not None:raise Klaida("per daug veiksmų")
+    if not policy and next(acts,None) is not None:raise Klaida("per daug veiksmų")
     # neatsakyta dalis grąžinama
     ref=[0]*n;m=sorted(put,reverse=True)
     if m[0]>m[1]:

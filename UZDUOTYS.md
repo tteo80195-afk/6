@@ -46,35 +46,49 @@
 
 ## Eilė
 
+### K. Klaidos iš 1 rato (14:10) – taisyti PIRMIAUSIA
+- **Kodėl:** K3 ir K4 pažeidžia griežtas ribas, K1 ir K2 rodo žaidėjui neteisingą ar uždengtą informaciją.
+- **Padaryti:**
+  - **K1. Crash didysis skaičius meluoja.** Laimėjus ×2,00 ekrane lieka „×1,99“, trūkus ×1,31 – „×1,30“ (kartota: 2 iš 8 raundų). Priežastis, kiek matau: `big.current.textContent = …` pakeičia teksto mazgą, kurį valdo Preact, todėl vėliau Preact atnaujina jau atkabintą mazgą. Raundui pasibaigus turi būti rodomas tiksliai įrašytas skaičius. Patikrink ir kitas vietas su `textContent`.
+  - **K2. Pokeris telefone (390×844): varžovo lentelė ir žetonas uždengia bendras kortas** („Klijuotojas“ dengia pirmos kortos rangą, statymo žetonas – antros). Bendros kortos niekada neturi būti dengiamos, nei 2, nei 6, nei 9 vietų stale. Žyma „nestatė“ po tavo vieta nukirsta.
+  - **K3. Prie pokerio stalo telefone dingsta „18+ · žaidimo kreditai be piniginės vertės“.** Privaloma matoma visada, visuose dydžiuose.
+  - **K4. „Grynųjų stalas“ → „Laisvas stalas“.** Čia nėra grynųjų. EN: ne „Cash game“, o „Open table“.
+  - **K5. „Rezultatas“ juostoje prie pokerio stalo lieka 0,00**, nors žetonai prarandami. Turi keistis po kiekvienos rankos, dienos pralaimėjimo limitas – irgi.
+  - **K6. „Išsiimti“ → „Atsiimti“ visur žaidimuose.** 18+ lange parašyta, kad kreditų „negalima išsiimti“, o mygtukas sako „Išsiimti“ – prieštarauja pats sau. Hi-lo jau „Atsiimti“.
+  - **K7. `npm run e2e` pats turi paleisti ir sustabdyti serverį** (dabar be jo krenta visi 13).
+  - **K8. Smulkmenos:** minose prieš pirmą langelį rodoma „×0 dabar“ (turi būti „–“); „×1,12“, kai tikra 1,125 (iki ×10 rodyti 3–4 skaitmenis, jei jie ne nuliai); mygtukas „Taip, man yra 18“ telefone lūžta į dvi eilutes; paspaudus „Lašinti“ nuslinkus žemyn lentos nematyti – jei matoma mažiau nei pusė, švelniai paslinkti.
+- **Tikrinsiu:** 30 crash raundų: didysis skaičius = istorijos skaičius visuose; bendrų kortų stačiakampiai nesikerta su jokiu kitu elementu (matuosiu `getBoundingClientRect` 2/6/9 vietų, 360, 390 ir 1440 pločiu); žyma „18+“ matoma visose būsenose; kode nėra „grynųjų“, „cash game“.
+- **Svarba:** kritinė · **Būsena:** neatlikta
+
 ### 1. Karkasas, sąžiningumo branduolys SG1, piniginė, 18+ vartai
 - **Kodėl:** visi 7 puslapiai stovi ant to; klaida čia sugadina viską.
 - **Padaryti:** projekto karkasas; `src/core/sg1` tiksliai pagal `DUOMENYS/01-saziningumas-SG1.md`; piniginė; 18+ vartai; atsakingo žaidimo juosta (sesijos laikas, grynas rezultatas, priminimas kas 30 min., pertrauka 1 d./7 d./30 d., kurios atšaukti negalima anksčiau); `Tikrinti` langas: statymų istorija, commit, seed keitimas, bet kurio raundo perskaičiavimas; įrankiai iš skyriaus viršuje; `EIGA.md`.
 - **Tikrinsiu:** visi 12 įrašų iš `DUOMENYS/sg1-vektoriai.json` sutampa bitas į bitą; piniginė po 100 000 atsitiktinių statymų = pradžia − statymai + išmokos tiksliai; atidarius bet kurį iš 7 adresų tiesiogiai, be 18+ patvirtinimo žaisti negalima; pertraukos neapeina puslapio perkrovimas.
-- **Svarba:** kritinė · **Būsena:** neatlikta
+- **Svarba:** kritinė · **Būsena:** **patikrinta, priimta** (1 ratas): 12/12 vektorių, 62 testai, vartai ir limitai veikia; liko smulkmenos K6, K7
 
 ### 2. „Blyksnis“ I: dice, limbo, mines, crash
 - **Kodėl:** tai dažniausiai žaidžiami greitieji žaidimai; jų pojūtis nulems įspūdį.
 - **Padaryti:** pagal `DUOMENYS/02-greituju-zaidimu-formules.md`. Vienodas statymo skydelis (½, 2×, min, maks., klaviatūra: tarpas = statyti, telefone nykščio zonoje). Crash: kreivė Canvas 60 k/s, automatinis atsiėmimas, rankinis, istorija. Mines: 1–24 minos, atsiėmimas bet kada, po raundo parodomos visos. Automatinis žaidimas: raundų skaičius, sustoti ties laimėjimu/pralaimėjimu – pralaimėjimo riba privaloma.
 - **Tikrinsiu:** tos pačios įvestys = tas pats rezultatas kaip mano Python etalone 10 000 raundų kiekvienam žaidimui; RTP iš partijos per 2 mln. raundų telpa į 3σ; nuo paspaudimo iki rezultato dice/limbo greituoju režimu ≤ 150 ms; 390×844 ekrane statymo mygtukas matomas be slinkimo; dvigubas paspaudimas nenurašo dviejų statymų.
-- **Svarba:** kritinė · **Būsena:** neatlikta
+- **Svarba:** kritinė · **Būsena:** **patikrinta, priimta su klaida K1**: dice, limbo, crash, mines – 180 000 raundų sutampa su mano Python etalonu, dvigubas paspaudimas – vienas statymas
 
 ### 3. „Blyksnis“ II: plinko, hi-lo, keno, ratas
 - **Kodėl:** užbaigia pirmą puslapį; plinko ir ratas – animacijų egzaminas.
 - **Padaryti:** lentelės TIK iš `DUOMENYS/lenteles-greitieji.json`. Plinko: kamuoliukas krenta fiziškai įtikinamai, bet tiksliai pagal iš anksto išvestą kelią `u_i`; vienu metu iki 50 kamuoliukų. Ratas stoja tiksliai ant išvesto segmento.
 - **Tikrinsiu:** kamuoliuko duobutė = `plinko_bin` iš vektorių 200 iš 200 metimų; tikrasis lentelės RTP matomas ekrane; 30 kamuoliukų vienu metu telefono dydžiu su 4× CPU lėtinimu – p95 kadro trukmė ≤ 20 ms.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: 9 plinko, 30 keno ir 9 rato lentelės po 10 000 raundų – 0 nesutapimų; 50 lašų, CPU×4, p95 16,8 ms
 
 ### 4. „Aksomas“: blackjack, ruletė, bakara
 - **Kodėl:** taisyklės tikslios ir žinomos, todėl kiekviena klaida bus matoma.
 - **Padaryti:** Blackjack: 6 kaladės, maišoma kiekvienam raundui, dalytojas stovi ties visais 17 (S17), blackjack 3:2, dubliuoti bet kurias 2 kortas ir po skaidymo (DAS), skaidyti iki 4 rankų, tūzus vieną kartą ir po vieną kortą, vėlyvo pasidavimo nėra, dalytojas tikrina blackjack (peek), draudimas 2:1. Mygtukas „Ką daryti?“ su bazine strategija ir paaiškinimu kodėl. Ruletė: vienas nulis, visi vidiniai ir išoriniai statymai, kelių žetonų dėjimas, atšaukti/pakartoti. Bakara: 8 kaladės, standartinė trečios kortos lentelė, bankininkas −5 % komisinis, lygiosios 8:1; lygiosiomis žaidėjo/bankininko statymas grąžinamas.
-- **Tikrinsiu:** ruletės kiekvieno statymo RTP = 36/37 tiksliai; bakara: P(bankininkas) 45,86 %, P(žaidėjas) 44,62 %, P(lygiosios) 9,52 % ±3σ; blackjack su bazine strategija RTP 99,614 % ± 0,12 per 10 mln. rankų (mano C simuliacija, 100 mln.); skaidymo ir A+10 po skaidymo (tai 21, ne blackjack) atvejai.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Tikrinsiu:** ruletės kiekvieno statymo RTP = 36/37 tiksliai; bakara: P(bankininkas) 45,86 %, P(žaidėjas) 44,62 %, P(lygiosios) 9,52 % ±3σ; blackjack su bazine strategija RTP 99,593 % ± 0,12 per 10 mln. rankų (mano C simuliacija, 2 mlrd.); skaidymo ir A+10 po skaidymo (tai 21, ne blackjack) atvejai.
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: ruletė ir bakara 0 nesutapimų; blackjack 10 000 rankų kortą po kortos sutampa su mano nepriklausomu Python žaidėju; RTP žr. pataisą žemiau
 
 ### 5. „Ąžuolo stalas“: pokerio variklis ir stalas su botais
 - **Kodėl:** sudėtingiausios taisyklės; be teisingų šoninių bankų puslapis bevertis.
 - **Padaryti:** No-limit Texas Hold'em, 2–9 vietos, botai ≥ 6 skirtingų stilių, pavadinti botais. Šoniniai bankai, grąžinama neatsakyta statymo dalis, nepilnas all-in raise iš naujo neatidaro lažybų jau veikusiems, min. raise = paskutinis pilnas pakėlimas, dviese mygtukas = mažasis blindas ir pirmas veikia prieš flopą, nelyginis žetonas pirmam laimėtojui į kairę nuo mygtuko. Botai nemato svetimų kortų (variklis jiems paduoda tik viešą būseną). `tools/pokeris.mjs`: iš JSON (stekai, kortos, veiksmai) → bankai ir išmokos.
 - **Tikrinsiu:** `pokerio-rankos.tsv` 6000 iš 6000, paskui mano 1 mln. naujų rankų; `DUOMENYS/pokerio-atvejai.json` praeina 100 % (ir `expectError` atvejai, ir `minRaiseTo`); žetonų suma nekinta per 100 000 botų rankų.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **variklis priimtas** (27/27 atvejai, 6000/6000 rankų, 20 000 atsitiktinių rankų su iki 9 žaidėjų – 0 nesutapimų; botų stiliai telpa į tikslus); **ekranas grąžinamas: K2–K5**
 
 ### 6. „Skrynios“: dėžės ir dėžių dvikovos
 - **Kodėl:** trečias puslapis; rinkoje dažniausiai slepiami šansai – čia būsim skaidrūs.
@@ -99,6 +113,24 @@
 - **Padaryti:** ≥ 4 dvikovų žaidimai (pvz. kauliukų dvikova, monetos serija iš 5, kortų karas, minų lenktynės), 0 % namų dalis; turnyrai 4/8/16 su tinkleliu, botai aiškiai pažymėti; paskui Node WebSocket kambariai pagal kodą.
 - **Tikrinsiu:** 1 mln. dvikovų – kiekvieno dalyvio laimėjimas 50 % ±3σ; į turnyrą įėjusi kreditų suma = išėjusiai; du Playwright langai sužaidžia raundą per serverį; vieno dingimas raundo nesustabdo.
 - **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 10. Pradžios puslapio vanduo ir bendras šlifas
+- **Kodėl:** pirmas įspūdis. Miestelio scena puiki, bet atspindys kompiuteryje apačioje virsta šiurkščiais juodais dryžiais (muaras).
+- **Padaryti:** bangelių dažnį ir stiprumą susieti su atstumu ir DPR, glotninti; atspindžio kontrastas mažėja tolstant. Nuorodos į dar nesukurtus kiemus – neaktyvios ir taip pažymėtos, kol puslapio nėra (dabar veda į klaidą 404).
+- **Tikrinsiu:** nuotraukos 390, 1440 ir 2560 pločiu be aštrių horizontalių linijų; nė viena matoma nuoroda neveda į neegzistuojantį puslapį.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 11. Prieinamumas ir klaviatūra visuose 7 puslapiuose
+- **Kodėl:** žinomiausi konkurentai čia silpni, o mums tai kainuoja mažai.
+- **Padaryti:** visi veiksmai pasiekiami klaviatūra, matomas fokusas, rezultatas skelbiamas `aria-live`, `prefers-reduced-motion`, kontrastas ≥ 4,5:1, lietimo taikiniai ≥ 44 px, tekstas +200 % nesugriauna išdėstymo.
+- **Tikrinsiu:** axe-core be „serious“ ir „critical“ klaidų visuose puslapiuose; sužaisiu po raundą vien klaviatūra.
+- **Svarba:** vidutinė · **Būsena:** neatlikta
+
+## Vadovo pastabos Code sesijai
+- Dėl blackjack RTP buvai teisus: mano 100 mln. rankų skaičius 99,614 % buvo paklaidos krašte. Perskaičiavau 2 mlrd. rankų: 99,593 % ±0,008. Tavo 99,594 % lieka.
+- Skaidymo tvarka (abi rankos iškart gauna po kortą) tinka, palik.
+- Puslapis „Kiek tai kainuotų“ su € lauku lieka: tai žalos skaičiuotuvas be jokių atsiskaitymų. Daugiau € ar kitos valiutos niekur kitur nebūti.
+- LT ir EN kalbos – gerai, lieka abi.
 
 ## Partijos įrankio parametrai (kad galėčiau tikrinti automatiškai)
 | Žaidimas | Parametrai | Privalomi išvesties laukai |

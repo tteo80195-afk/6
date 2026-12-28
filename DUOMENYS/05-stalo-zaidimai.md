@@ -1,7 +1,7 @@
 # Blackjack, ruletė, bakara
 
 ## Blackjack: 6 kaladės, S17, DAS, skaidymas iki 4 rankų, tūzai vieną kartą po 1 kortą, peek, 3:2, be pasidavimo
-Nepriklausoma C simuliacija (`tikrinimas/bj.c`, 100 mln. rankų): **99,614 % ± 0,035 nuo pradinio statymo**; nuo visų pastatytų kreditų 99,659 %. Sąsajoje rodyti „99,6 % žaidžiant bazine strategija“, ne be išlygos.
+Nepriklausoma C simuliacija (`tikrinimas/bj.c`, 2 mlrd. rankų): **99,593 % ± 0,008 nuo pradinio statymo**; nuo visų pastatytų kreditų 99,640 %. (Ankstesnis 99,614 % iš 100 mln. rankų buvo paklaidos krašte; pastebėjo Code.) Sąsajoje rodyti „99,6 % žaidžiant bazine strategija“, ne be išlygos.
 
 Bazinė strategija (stulpelis – dalytojo korta; H imti, S stovėti, D dubliuoti (jei negalima – imti), Ds dubliuoti (jei negalima – stovėti), P skaidyti):
 
