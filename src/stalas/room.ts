@@ -12,13 +12,14 @@ import { STYLES, count, decide, styleOf, tally, viesa, type Seen, type Tally } f
 import { pokeris, type PokerDeal } from '../core/poker/deck';
 import type { Move, Played } from '../core/poker/review';
 import type { ActKind } from '../core/poker/engine';
+import { botHand, create, finishRound, left, tableOf, type Moves, type Mtt } from '../core/poker/turnyras';
 
 export interface Seat { bot: string | null; stack: number; place?: number }
-export interface Room { mode: 'cash' | 'sng'; seats: Seat[]; me: number; button: number; sb: number; bb: number; hands: number; buyin: number; seen: Seen[]; done?: { place: number; prize: number } }
+export interface Room { mode: 'cash' | 'sng'; seats: Seat[]; me: number; button: number; sb: number; bb: number; hands: number; buyin: number; seen: Seen[]; /** Turnyras keliais stalais: `ids` – kas sėdi prie šio stalo, `note` – kas pasikeitė prieš kitą ranką. */ mtt?: { m: Mtt; n: number; ids: number[]; note?: Moves & { out: number } }; done?: { place: number; prize: number } }
 interface Live { ref: SeedRef; start: number[]; button: number; sb: number; bb: number; moves: Move[] }
 export interface HandRec extends Played { id: number; at: number; ref: SeedRef; bots: (string | null)[]; mode: 'cash' | 'sng'; net: number; win: number[]; shown: number[] }
 
-export const room = persisted<Room | null>('poker', null, (r) => !r || (Array.isArray(r.seats) && Array.isArray(r.seen) && r.bb > 0 && r.seats.every((s) => s?.stack >= 0) && !!r.seats[r.me]));
+export const room = persisted<Room | null>('poker', null, (r) => !r || (Array.isArray(r.seats) && Array.isArray(r.seen) && r.bb > 0 && r.seats.every((s) => s?.stack >= 0) && !!r.seats[r.me] && (!r.mtt || (Array.isArray(r.mtt.m?.players) && Array.isArray(r.mtt.m.tables) && Array.isArray(r.mtt.ids)))));
 export const hands = persisted<HandRec[]>('pokerhist', [], each((x) => x.ref && x.moves && x.holes));
 export const mine = persisted<Tally>('pokerstat', tally());
 export const table = persisted('pokertable', { odds: false, auto: true });
@@ -27,7 +28,7 @@ export const table = persisted('pokertable', { odds: false, auto: true });
 export const START_CHIPS = 1500;
 export const LEVELS = [[10, 20], [15, 30], [25, 50], [40, 80], [60, 120], [100, 200], [150, 300], [250, 500], [400, 800], [600, 1200], [1000, 2000]];
 export const LEVEL_HANDS = 7;
-export const PAYS: Record<number, number[]> = { 2: [100], 6: [65, 35], 9: [50, 30, 20] };
+export const PAYS: Record<number, number[]> = { 2: [100], 6: [65, 35], 9: [50, 30, 20], 18: [40, 30, 20, 10], 27: [35, 25, 18, 13, 9] };
 export const levelOf = (h: number) => Math.min(LEVELS.length - 1, Math.floor(h / LEVEL_HANDS));
 export const prizeOf = (buyin: number, n: number, place: number) => Math.floor((buyin * n * (PAYS[n][place - 1] ?? 0)) / 100);
 
@@ -109,9 +110,13 @@ function finish() {
   const h = handOf(l), c = dealOf(l.ref, h.n), res = settle(h, c.holes.map((x) => evalCards([...x, ...c.board]))), me = r.me, shown = reveal(h, res), bet = h.put[me] - res.refund[me], net = res.stacks[me] - l.start[me];
   const rec: HandRec = { id: (hands.value[0]?.id ?? 0) + 1, at: Date.now(), ref: l.ref, n: h.n, me, start: l.start, button: l.button, sb: l.sb, bb: l.bb, ante: 0, holes: c.holes, board: c.board, moves: l.moves, seen: r.seen, bots: r.seats.map((s) => s.bot), mode: r.mode, net, win: res.win, shown };
   const seats = r.seats.map((s, i) => ({ ...s, stack: res.stacks[i] })), seen = r.seen.map((s, i) => { const t = tally(); if (l.start[i] > 0) count(t, h.log, i, 0); return { hands: s.hands + t.hands, vpip: s.vpip + t.vpip, pfr: s.pfr + t.pfr }; });
-  let done: Room['done'];
+  let done: Room['done'], mtt = r.mtt; const field = r.mtt?.n ?? h.n;
   batch(() => {
-    if (r.mode === 'sng') { // iškritę tą pačią ranką rikiuojami pagal pradinį steką
+    if (r.mtt) { // kiti stalai per tą laiką irgi sužaidžia po vieną ranką
+      const m = structuredClone(r.mtt.m), ids = r.mtt.ids, was = left(m); ids.forEach((id, i) => { m.players[id].seen = seen[i]; });
+      const note = finishRound(m, m.tables.map((t) => (t.ids.includes(0) ? t.ids.map((id) => res.stacks[ids.indexOf(id)]) : botHand(m, t, l.sb, l.bb, { next: Math.random })))); mtt = { ...r.mtt, m, note: { ...note, out: was - left(m) } };
+      ids.forEach((id, i) => { seats[i].place = m.players[id].place; }); const p = m.players[0].place; if (p) done = { place: p, prize: prizeOf(r.buyin, r.mtt.n, p) };
+    } else if (r.mode === 'sng') { // iškritę tą pačią ranką rikiuojami pagal pradinį steką
       const out = seats.flatMap((s, i) => (s.stack === 0 && !s.place ? [i] : [])).sort((a, b) => l.start[a] - l.start[b]); let left = seats.filter((s) => !s.place).length;
       for (const i of out) seats[i].place = left--;
       if (left === 1) seats.find((s) => !s.place)!.place = 1;
@@ -120,10 +125,10 @@ function finish() {
     const t = { ...mine.value }; count(t, h.log, me, net / h.bb); mine.value = t;
     hands.value = [rec, ...hands.value].slice(0, 60);
     finished.value = { hand: { ...h, stacks: res.stacks }, cards: c, board: c.board.slice(0, boardShown.value), result: res, shown, live: false };
-    room.value = { ...r, seats, seen, hands: r.hands + 1, done };
+    room.value = { ...r, seats, seen, hands: r.hands + 1, done, ...(mtt ? { mtt } : {}) };
     setActive('pokeris', null);
     if (r.mode === 'cash' && bet > 0) tableRound({ game: 'pokeris', bet, payout: res.win[me], text: pokeris.show({ n: h.n, me }, c), seed: l.ref, p: { n: h.n, me } });
-    if (done) closeRound('turnyras', { bet: r.buyin, payout: done.prize, text: [`${done.place}-a vieta iš ${h.n}`, `place ${done.place} of ${h.n}`] });
+    if (done) closeRound('turnyras', { bet: r.buyin, payout: done.prize, text: [`${done.place}-a vieta iš ${field}`, `place ${done.place} of ${field}`] });
   });
   if (!settings.value.fast) clink(0.12, Math.min(8, 3 + Math.round(Math.log2(1 + res.win.reduce((a, x) => a + x, 0) / h.bb)))); if (net > 0) sfx.win(1 + net / Math.max(1, bet)); else if (net < 0) sfx.lose();
   pump();
@@ -132,14 +137,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 export function newHand() {
   syncAll(); const r = room.value; if (!r || live.value || r.done) return;
   const stop = stopReason(); if (stop) { toast(stop, 'warn'); return; }
-  let seats = r.seats, { sb, bb } = r;
+  let { seats, sb, bb, seen, mtt } = r;
   if (r.mode === 'cash') {
     if (seats[r.me].stack < bb) return;
     seats = seats.map((s) => (s.bot && (s.stack < 30 * bb || s.stack > 400 * bb) ? { ...s, stack: 100 * bb } : s)); // botas nusiperka iš naujo
   } else [sb, bb] = LEVELS[levelOf(r.hands)];
-  let button = r.button; do button = (button + 1) % seats.length; while (!seats[button].stack);
+  let button = r.button; if (mtt) ({ seats, seen, button, mtt } = place(mtt.m, mtt.n)); do button = (button + 1) % seats.length; while (!seats[button].stack);
   batch(() => {
-    room.value = { ...r, seats, button, sb, bb }; finished.value = null; boardShown.value = 0; waiting.value = 0;
+    room.value = { ...r, seats, seen, button, sb, bb, ...(mtt ? { mtt } : {}) }; finished.value = null; boardShown.value = 0; waiting.value = 0;
     setActive('pokeris', { ref: drawStream().ref, start: seats.map((s) => s.stack), button, sb, bb, moves: [] } satisfies Live);
   });
   if (settings.value.fast || calm()) { dealNo.value = 0; sfx.card(); } else {
@@ -162,13 +167,24 @@ export function sitSng(n: number, buyin: number) {
   room.value = { mode: 'sng', seats: fill(n).map((s) => ({ ...s, stack: START_CHIPS })), me: 0, button: Math.floor(Math.random() * n), sb: 10, bb: 20, hands: 0, buyin, seen: Array.from({ length: n }, () => ({ hands: 0, vpip: 0, pfr: 0 })) };
   pump();
 }
+/** Žmogaus stalas iš turnyro būsenos: žmogus visada nulinėje vietoje, `button` – vieta prieš kitą dalintoją. */
+function place(m: Mtt, n: number) {
+  const t = m.tables[tableOf(m, 0)], at = t.ids.indexOf(0), ids = [...t.ids.slice(at), ...t.ids.slice(0, at)], who = ids.map((i) => m.players[i]);
+  return { seats: who.map((p): Seat => ({ bot: p.bot, stack: p.stack })), seen: who.map((p) => p.seen), button: (ids.indexOf(t.next) - 1 + ids.length) % ids.length, mtt: { m, n, ids } as Room['mtt'] };
+}
+export function sitMtt(n: number, buyin: number) {
+  if (room.value || !take(buyin)) return;
+  finished.value = null; leaving.value = false; setActive('turnyras', { buyin });
+  room.value = { mode: 'sng', me: 0, sb: 10, bb: 20, hands: 0, buyin, ...place(create(n, START_CHIPS, { next: Math.random }), n) };
+  pump();
+}
 export function topUp() { const r = room.value; if (!r || r.mode !== 'cash' || live.value) return; const need = 100 * r.bb - r.seats[r.me].stack, x = Math.min(need, balance.value); if (x <= 0 || !toTable(x)) return; room.value = { ...r, buyin: r.buyin + x, seats: r.seats.map((s, i) => (i === r.me ? { ...s, stack: s.stack + x } : s)) }; pump(); }
 export function leave() {
   syncAll(); const r = room.value; if (!r) return;
   if (live.value) { leaving.value = !leaving.value; return; }
   clearTimeout(timer);
   if (r.mode === 'cash') fromTable(r.seats[r.me].stack);
-  else if (!r.done) closeRound('turnyras', { bet: r.buyin, payout: 0, text: [`turnyras paliktas (${r.seats.filter((s) => !s.place).length} likę)`, `left the tournament (${r.seats.filter((s) => !s.place).length} remaining)`] });
+  else if (!r.done) closeRound('turnyras', { bet: r.buyin, payout: 0, text: [`turnyras paliktas (${r.mtt ? left(r.mtt.m) : r.seats.filter((s) => !s.place).length} likę)`, `left the tournament (${r.mtt ? left(r.mtt.m) : r.seats.filter((s) => !s.place).length} remaining)`] });
   leaving.value = false; finished.value = null; room.value = null;
 }
 export const chips = (x: number, r: Pick<Room, 'mode'>) => (r.mode === 'cash' ? crs(x) : Math.round(x).toLocaleString(L('lt-LT', 'en-GB')));

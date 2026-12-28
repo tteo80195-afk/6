@@ -26,7 +26,7 @@ export function info(m: Match): Info {
   if (m.s === 'f') stop[45] = 4000; if (m.s === 'k') { [38, 76, 114, 152].forEach((k) => (stop[k] = k === 76 ? 4000 : 2500)); for (let k = 170; k < c.steps; k += 18) stop[k] = 2500; }
   if (m.s === 't') { const t = new Court(); let sets = 0; c.seq.forEach((w, i) => { t.point(w); if (t.done.length > sets) { sets = t.done.length; stop[i + 1] = 2500; } }); }
   const times = [0]; for (let k = 1, t = 0; k <= c.steps; k++) { t += STEP[m.s] + (stop[k - 1] ?? 0); times.push(t); }
-  x = { m, p, c, times, dists: [] }; infos.set(m.hash, x); if (infos.size > 60) infos.delete(infos.keys().next().value!); return x;
+  x = { m, p, c, times, dists: [] }; infos.set(m.hash, x); if (infos.size > 30) infos.delete(infos.keys().next().value!); return x;
 }
 /** Kiek žingsnių jau parodyta: −1 – dar neprasidėjo. */
 export function stepAt(m: Match, t = Date.now()): number { const { times } = info(m), e = t - m.at; if (e < 0) return -1; let a = 0, b = times.length - 1; while (a < b) { const k = (a + b + 1) >> 1; if (times[k] <= e) a = k; else b = k - 1; } return a; }

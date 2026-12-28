@@ -14,7 +14,7 @@ import { Felt, Mark, botName } from './Felt';
 import { Trainer } from './Trainer';
 import { Week, syncWeek } from './Week';
 import { HandLine, Replay, verdictOf } from './Review';
-import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitSng, table, topUp, view, waiting, FLY, GAP, dealAt, dealNo } from './room';
+import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitMtt, sitSng, table, topUp, view, waiting, FLY, GAP, dealAt, dealNo, type Room } from './room';
 import { turn } from '../app/moments';
 
 const useUp = () => { const [up, set] = useState(innerWidth < 860); useEffect(() => { const f = () => set(innerWidth < 860); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return up; };
@@ -34,17 +34,17 @@ function Lobby() {
         <p>{L('Texas Hold’em prieš šešių stilių botus. Po kiekvienos rankos viename sakinyje sužinosi, kur suklydai ir kiek tai kainavo.', 'Texas Hold’em against bots of six styles. After every hand, one sentence tells you where you went wrong and what it cost.')}</p>
       </div>
       <div class="lob-form stack">
-        <Seg value={mode} onChange={setMode} options={[['cash', L('Laisvas stalas', 'Open table')], ['sng', L('Greitas turnyras', 'Quick tournament')]]} />
-        <div class="field"><span class="lab">{L('Vietų prie stalo', 'Seats')}</span><Seg value={n} onChange={setN} options={[[2, '2'], [6, '6'], [9, '9']]} /></div>
+        <Seg value={mode} onChange={(m) => { setMode(m); if (m === 'cash' && n > 9) setN(6); }} options={[['cash', L('Laisvas stalas', 'Open table')], ['sng', L('Turnyras', 'Tournament')]]} />
+        <div class="field"><span class="lab">{mode === 'cash' ? L('Vietų prie stalo', 'Seats') : L('Žaidėjų turnyre', 'Players')}</span><Seg value={n} onChange={setN} options={(mode === 'cash' ? [2, 6, 9] : [2, 6, 9, 18, 27]).map((x) => [x, '' + x] as const)} /></div>
         {mode === 'cash' ? <>
           <div class="field"><span class="lab">{L('Blindai', 'Blinds')} <em>{L('žaidimo kreditai', 'play credits')}</em></span><Seg value={bb} onChange={setBb} options={STAKES.map((x) => [x, `${crs(x / 2)}/${crs(x)}`] as const)} /></div>
           <p class="soft small">{L(`Prie stalo atsineši ${cr(sit)}. Atsistojus viskas, kas liko, grįžta į balansą. Banko mokesčio nėra.`, `You bring ${cr(sit)}. Whatever is left returns to your balance when you leave. No fee is taken from pots.`)}</p>
         </> : <>
           <div class="field"><span class="lab">{L('Įnašas', 'Entry')} <em>{L('žaidimo kreditai', 'play credits')}</em></span><Seg value={fee} onChange={setFee} options={[10, 50, 200, 1000].map((x) => [x * UNIT, num(x)] as const)} /></div>
-          <p class="soft small">{L('Visi įnašai padalijami: ', 'All entries are paid out: ')}{PAYS[n].map((_, i) => L(`${i + 1}-a vieta ${cr(prizeOf(fee, n, i + 1))}`, `place ${i + 1} gets ${cr(prizeOf(fee, n, i + 1))}`)).join(', ')}. {L(`Blindai auga kas ${LEVEL_HANDS} rankas.`, `Blinds rise every ${LEVEL_HANDS} hands.`)}</p>
+          <p class="soft small">{L('Visi įnašai padalijami: ', 'All entries are paid out: ')}{PAYS[n].map((_, i) => L(`${i + 1}-a vieta ${cr(prizeOf(fee, n, i + 1))}`, `place ${i + 1} gets ${cr(prizeOf(fee, n, i + 1))}`)).join(', ')}. {L(`Blindai auga kas ${LEVEL_HANDS} rankas.`, `Blinds rise every ${LEVEL_HANDS} hands.`)}{n > 9 && L(` Pradedama prie ${Math.ceil(n / 6)} stalų. Kol sužaidi ranką, kiti stalai irgi sužaidžia po vieną.`, ` It starts at ${Math.ceil(n / 6)} tables. While you play a hand, every other table plays one too.`)}</p>
         </>}
         <First />
-        <button class="btn main wide" disabled={poor} onClick={() => { sfx.bet(); if (mode === 'cash') sitCash(n, bb, sit); else sitSng(n, fee); }}>{mode === 'cash' ? L('Sėsti prie stalo', 'Sit down') : L('Pradėti turnyrą', 'Start the tournament')}</button>
+        <button class="btn main wide" disabled={poor} onClick={() => { sfx.bet(); if (mode === 'cash') sitCash(n, bb, sit); else if (n > 9) sitMtt(n, fee); else sitSng(n, fee); }}>{mode === 'cash' ? L('Sėsti prie stalo', 'Sit down') : L('Pradėti turnyrą', 'Start the tournament')}</button>
         {poor && <p class="small">{L('Neužtenka kreditų. Juos nemokamai papildysi paspaudęs balansą.', 'Not enough credits. Tap your balance for a free top-up.')}</p>}
       </div>
     </section>
@@ -68,6 +68,7 @@ function Play() {
         <Switch on={table.value.odds} set={(odds) => (table.value = { ...table.value, odds })}>{L('Tikimybės', 'Odds')}</Switch>
         <button class="btn slim" onClick={leave}>{leaving.value ? L('Lieku', 'Stay') : v?.live && !up ? L('Atsistoti po rankos', 'Leave after hand') : L('Atsistoti', 'Leave')}</button>
       </div>
+      {r.mtt && !done && <Field r={r} />}
       <div class="stage oak">
         <Felt deal={h && !settings.value.fast ? dealNo.value : 0} at={(i, k) => dealAt(h!.button, h!.start, i, k)} flip={h ? 2 * h.start.filter((x) => x > 0).length * GAP + FLY : 0} hand={h} me={me} bots={bots} stacks={h ? h.stacks : r.seats.map((s) => s.stack)} board={v?.board ?? []} pot={pot} fmt={fmt} up={up} best={best} win={v?.result?.win} places={r.seats.map((s) => s.place)}
           cards={(i) => (!v || !h || !h.start[i] ? undefined : i === me ? (h.folded[me] && !v.result ? undefined : v.cards.holes[me]) : v.shown.includes(i) ? v.cards.holes[i] : h.folded[i] || v.result ? undefined : null)}>
@@ -75,7 +76,7 @@ function Play() {
         </Felt>
       </div>
       <div class="panel acts-bar">
-        {done ? <div class="row"><p class="big-line">{L(`${done.place}-a vieta iš ${r.seats.length}. `, `Place ${done.place} of ${r.seats.length}. `)}{done.prize ? L(`Gauni ${cr(done.prize)}.`, `You get ${cr(done.prize)}.`) : L('Įnašas atiteko pirmoms vietoms.', 'The entry went to the top places.')}</p><button class="btn main" onClick={leave}>{L('Grįžti prie stalų', 'Back to the tables')}</button></div>
+        {done ? <div class="row"><p class="big-line">{L(`${done.place}-a vieta iš ${r.mtt?.n ?? r.seats.length}. `, `Place ${done.place} of ${r.mtt?.n ?? r.seats.length}. `)}{done.prize ? L(`Gauni ${cr(done.prize)}.`, `You get ${cr(done.prize)}.`) : L('Įnašas atiteko pirmoms vietoms.', 'The entry went to the top places.')}</p><button class="btn main" onClick={leave}>{L('Grįžti prie stalų', 'Back to the tables')}</button></div>
           : broke ? <div class="row"><p class="big-line">{L('Žetonai prie stalo baigėsi.', 'You are out of chips at this table.')}</p><button class="btn main" disabled={balance.value < r.bb} onClick={topUp}>{L(`Papildyti iki ${crs(100 * r.bb)}`, `Top up to ${crs(100 * r.bb)}`)}</button><button class="btn" onClick={leave}>{L('Atsistoti', 'Leave')}</button></div>
             : myOptions.value ? <Bets odds={odds} pot={pot} fmt={fmt} />
               : v?.result ? <div class="row between"><p class="verd">{last && verdictOf(last)}</p><button class="btn main" onClick={() => newHand()}>{L('Kita ranka', 'Next hand')}{table.value.auto && waiting.value > Date.now() && <i key={waiting.value} class="cool" style={`animation-duration:${waiting.value - Date.now()}ms`} />}</button></div>
@@ -84,6 +85,13 @@ function Play() {
       {r.mode === 'cash' && !v?.live && !broke && stack < 60 * r.bb && <button class="btn slim" style="margin-top:8px" onClick={topUp}>{L(`Papildyti iki ${crs(100 * r.bb)}`, `Top up to ${crs(100 * r.bb)}`)}</button>}
     </section>
   );
+}
+
+/** Viso turnyro būklė: kiek liko, kelintas esi pagal žetonus, kas pasikeitė po rankos. */
+function Field({ r }: { r: Room }) {
+  const { m, n, note, ids } = r.mtt!, live = m.players.filter((p) => p.stack > 0), mine = m.players[0].stack, at = 1 + live.filter((p) => p.stack > mine).length, paid = PAYS[n].length, my = m.tables.findIndex((t) => t.ids.includes(0)), moved = note?.moved.includes(0) || (!!note?.closed && my >= 0 && m.tables[my].ids.some((i) => !ids.includes(i)));
+  const news = !note ? '' : m.tables.length === 1 && note.closed ? L('Kita ranka – finalinis stalas.', 'Next hand: the final table.') : note.moved.includes(0) ? L('Kitą ranką sėsi prie kito stalo.', 'Next hand you sit at another table.') : moved ? L('Prie tavo stalo sėda nauji žaidėjai.', 'New players join your table.') : note.out ? L(`Šią ranką iškrito ${note.out}.`, `${note.out} out this hand.`) : '';
+  return <p class="field-line" aria-live="polite"><span>{L('Liko', 'Left')} <b>{live.length}</b>/{n}</span><span>{L('Tavo vieta', 'Your place')} <b>{at}</b></span><span>{m.tables.length > 1 ? L(`Stalų ${m.tables.length}`, `${m.tables.length} tables`) : L('Finalinis stalas', 'Final table')}</span><span class="hide-m">{L(`Moka ${paid} vietoms`, `${paid} places paid`)}</span>{news && <em>{news}</em>}</p>;
 }
 
 function Bets({ odds, pot, fmt }: { odds: number | null; pot: number; fmt: (x: number) => string }) {

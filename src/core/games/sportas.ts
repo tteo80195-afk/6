@@ -54,6 +54,9 @@ export class Court {
 const memo = new Map<string, any>();
 const once = <T>(k: string, f: () => T): T => { let v = memo.get(k); if (v === undefined) { if (memo.size > 1200) memo.clear(); memo.set(k, (v = f())); } return v; };
 const poisson = (l: number) => { const o: number[] = []; let v = Math.exp(-l); for (let k = 0; k < 40 && (k < l + 3 || v > 1e-13); k++) { o.push(v); v *= l / (k + 1); } return o; };
+/** Teniso porų lentelės didelės, todėl laikomos tik kelios paskutinės. */
+const pairs = new Map<string, Tennis>();
+const pairOf = (a: number, b: number) => { const k = a + '|' + b; let t = pairs.get(k); if (!t) { t = new Tennis(a, b); if (pairs.size > 5) pairs.delete(pairs.keys().next().value!); } else pairs.delete(k); pairs.set(k, t); return t; };
 /** n atakų taškų skirstiniai visiems 0…n. */
 const powers = (w: number[], n: number) => once('w' + w + '/' + n, () => { const out = [[1]]; for (let i = 0; i < n; i++) { const a = out[i], b = Array(a.length + 3).fill(0); a.forEach((v, k) => { for (let j = 0; j < 4; j++) b[k + j] += v * w[j]; }); out.push(b); } return out; });
 /** Tikimybė, kad namų komanda laimi pratęsimą, kai skirtumas d, liko nh ir na atakų. */
@@ -89,7 +92,7 @@ export function distAt(p: Params, c: Course | null, step: number): Dist {
     else if (h !== a) add(1, h, a, h > a ? 0 : 1);
     else { let e = 0; for (let i = n; i < step; i++) e += i % 2 ? -c!.seq[i] : c!.seq[i]; const k = (step - n) % (OT * 2), fin = step - n > 0 && k === 0; const w = fin && e ? (e > 0 ? 1 : 0) : fin ? overtime(p, 0, OT, OT) : overtime(p, e, OT - Math.ceil(k / 2), OT - Math.floor(k / 2)); add(w, h, a, 0); add(1 - w, h, a, 1); }
   } else {
-    const t = new Court(); for (let i = 0; i < step; i++) t.point(c!.seq[i]); const T = once(`T${p.h}|${p.a}`, () => new Tennis(p.h, p.a)), acc = new Map<string, number>();
+    const t = new Court(); for (let i = 0; i < step; i++) t.point(c!.seq[i]); const T = pairOf(p.h, p.a), acc = new Map<string, number>();
     const go = (q: number, x: number, y: number, f: number, g: number[] | null) => { if (x === 2 || y === 2) { const k = x + '|' + y + '|' + f; acc.set(k, (acc.get(k) ?? 0) + q); return; } g!.forEach((z, i) => { if (z) { const w = i < 2 ? 0 : 1, nx = x + (1 - w), ny = y + w; go(q * z, nx, ny, x + y ? f : w, nx < 2 && ny < 2 ? T.set(0, 0, i % 2) : null); } }); };
     go(1, t.sets[0], t.sets[1], t.first, t.over ? null : T.set(t.games[0], t.games[1], t.srv, t.pts[0], t.pts[1])); acc.forEach((q, k) => { const [x, y, f] = k.split('|').map(Number); add(q, x, y, f); });
   }
