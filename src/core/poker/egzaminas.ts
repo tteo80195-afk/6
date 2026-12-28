@@ -18,7 +18,7 @@ export function spotHand(s: Spot): Hand { const h = deal({ stacks: s.bots.map(()
 export function spotText(s: Spot): Text {
   const h = spotHand(s), o = options(h), pot = h.put.reduce((a, b) => a + b, 0), z = styleOf(s.bots[0]);
   if (h.street === 0) return s.button === 0 ? [`Prie stalo šeši, blindai ${SB} ir ${BB}. Trys prieš tave metė. Tu sėdi ties mygtuku D, po tavęs spręs tik du.`, `Six players, blinds ${SB} and ${BB}. The three before you folded. You are on the button D and only two act after you.`] : [`Prie stalo šeši, blindai ${SB} ir ${BB}. Sprendi pirmas, po tavęs dar penki.`, `Six players, blinds ${SB} and ${BB}. You act first, with five still to act.`];
-  const left = ([['liko dvi kortos', 'two cards to come'], ['liko viena korta', 'one card to come'], ['visos kortos atverstos', 'all the cards are out']] as Text[])[h.street - 1];
+  const left = ([['bus atverstos dar dvi kortos', 'two cards to come'], ['bus atversta dar viena korta', 'one card to come'], ['visos kortos atverstos', 'all the cards are out']] as Text[])[h.street - 1];
   return o.toCall ? [`Žaidi prieš vieną botą, ${left[0]}. Banke buvo ${pot - o.toCall}, botas pastatė ${o.toCall}.`, `You play one bot, ${left[1]}. The pot was ${pot - o.toCall} and the bot bet ${o.toCall}.`] : [`Žaidi prieš botą „${z.name[0]}“, kuris ${z.about[0]}; ${left[0]}. Banke ${pot}, botas nestatė.`, `You play the bot “${z.name[1]}”, which ${z.about[1]}; ${left[1]}. The pot is ${pot} and the bot has checked.`];
 }
 export function optText(s: Spot, i: number): Text {
