@@ -35,6 +35,7 @@ function Lobby() {
       <div class="lob-text">
         <h1>{L('Sėsk prie stalo', 'Take a seat')}</h1>
         <p>{omaha ? L('Pot-limit Omaha prieš šešių stilių botus: keturios kortos, iš jų žaidžia lygiai dvi, o kelti galima iki banko dydžio.', 'Pot-limit Omaha against bots with six styles: you get four cards and use exactly two, and a raise can be no bigger than the pot.') : L('Texas Hold’em prieš šešių stilių botus. Po kiekvienos rankos viename sakinyje sužinosi, kur suklydai ir kiek tai kainavo.', 'Texas Hold’em against bots with six styles. After every hand, one sentence tells you where you went wrong and what it cost.')}</p>
+          <a class="btn lob-school" href="./mokykla.html">{L('Niekada nežaidei? Pradėk nuo mokyklos', 'Never played? Start with the school')}</a>
       </div>
       <div class="lob-form stack">
         <Seg value={mode} onChange={(m) => { setMode(m); if (m === 'cash' && n > 9) setN(6); }} options={[['cash', L('Laisvas stalas', 'Open table')], ['sng', L('Turnyras', 'Tournament')]]} />

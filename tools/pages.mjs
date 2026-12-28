@@ -1,1 +1,1 @@
-export const PAGES = ['index', 'laboratorija', 'blyksnis', 'stalas', 'skrynios', 'bugnai', 'aksomas', 'lyga', 'dvikova'];
+export const PAGES = ['index', 'laboratorija', 'mokykla', 'blyksnis', 'stalas', 'skrynios', 'bugnai', 'aksomas', 'lyga', 'dvikova'];
