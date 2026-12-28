@@ -57,6 +57,21 @@ export const view = computed<View | null>(() => {
 inPot.value = () => { const v = view.value, r = room.value; return v?.live && r?.mode === 'cash' ? v.hand.put[r.me] : 0; };
 export const myTurn = computed(() => { const v = view.value, r = room.value; return !!(v && r && v.live && !v.hand.over && v.hand.toAct === r.me); });
 
+/** Iš anksto pasirinktas ėjimas. Galioja tik šiai rankai ir gatvei, o „nestatyti“ ir „atsakyti“ – tik kol statymas nepasikeitė: kitaip sutiktum su suma, kurios nematei. */
+export interface Plan { kind: 'fold' | 'check' | 'call'; hand: number; street: number; cur: number }
+export const plan = signal<Plan | null>(null);
+const planned = (l: Live, h: Hand) => { const p = plan.value; return p && p.hand === l.ref.nonce && p.street === h.street && (p.kind === 'fold' || p.cur === h.cur) ? p : null; };
+/** Ką galima pasirinkti dar negavus eilės: null, kai šioje gatvėje tavęs gali nebeklausti. */
+export const ahead = computed(() => {
+  const v = view.value, r = room.value; if (!v?.live || !r) return null; const h = v.hand, me = r.me;
+  if (h.over || h.toAct === me || h.folded[me] || !h.stacks[me] || (h.seen[me] !== null && h.bet[me] >= h.cur)) return null;
+  return { owed: Math.min(h.cur - h.bet[me], h.stacks[me]), picked: planned(live.value!, h)?.kind ?? null };
+});
+export function planAct(kind: Plan['kind']) {
+  const l = live.value, a = ahead.value; if (!l || !a) return; const h = view.value!.hand;
+  plan.value = a.picked === kind ? null : { kind, hand: l.ref.nonce, street: h.street, cur: h.cur }; pump();
+}
+
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 let timer = 0;
 export const waiting = signal(0); // iki kada laukiama kitos rankos (ekrano juostelei)
@@ -68,9 +83,10 @@ export function pump() {
   if (l) {
     const h = handOf(l);
     if (!h.over) {
-      if (h.toAct === r.me) return;
+      const p = planned(l, h);
+      if (h.toAct === r.me) { plan.value = null; if (p) act(options(h).toCall ? (p.kind === 'fold' ? 'fold' : 'call') : 'check'); return; }
       const quick = h.folded[r.me];
-      timer = setTimeout(botMove, quick ? 170 : fast ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0) + (dealNo.value && !l.moves.length ? dealEnd(l.start, l.variant) * 1000 : 0)) as unknown as number;
+      timer = setTimeout(botMove, quick ? 170 : fast || (p && l.moves.length) ? 260 : between(600, 1500) + (h.log.length && h.street ? 300 : 0) + (dealNo.value && !l.moves.length ? dealEnd(l.start, l.variant) * 1000 : 0)) as unknown as number;
       return;
     }
     const target = alive(h).length > 1 ? 5 : STREET_CARDS[h.street], from = Math.max(boardShown.value, STREET_CARDS[h.log.length ? h.log[h.log.length - 1].street : 0]);

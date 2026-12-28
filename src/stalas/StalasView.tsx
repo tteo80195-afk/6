@@ -13,10 +13,11 @@ import { CATS, bestHand, evalHand } from '../core/poker/eval';
 import type { Variant } from '../core/poker/engine';
 import { OMAHA, OmahaRules } from './omaha';
 import { Felt, Mark, botName } from './Felt';
+import { Peek } from './Peek';
 import { Trainer } from './Trainer';
 import { Week, syncWeek } from './Week';
 import { HandLine, Replay, verdictOf } from './Review';
-import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitMtt, sitSng, table, topUp, view, waiting, FLY, GAP, dealAt, dealNo, handSize, type Room } from './room';
+import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitMtt, sitSng, table, topUp, view, waiting, ahead, planAct, FLY, GAP, dealAt, dealNo, handSize, type Room } from './room';
 import { turn } from '../app/moments';
 
 const useUp = () => { const [up, set] = useState(innerWidth < 860); useEffect(() => { const f = () => set(innerWidth < 860); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return up; };
@@ -61,6 +62,7 @@ function Play() {
   const odds = useMemo(() => { if (!table.value.odds || !h || !my || !inHand || h.over) return null; const s = viesa(h, v!.board, r.seen), o = h.folded.flatMap((f, j) => (f || j === me ? [] : [j])); return equity(my, v!.board, o.map((j) => rangeOf(s, j)), my.length > 2 ? 1200 : 3000, new FairStream('sansai', 'x', h.log.length)); }, [table.value.odds, h?.log.length, h?.street, v?.live, r.hands]);
   const best = v?.result && v.shown.length ? (() => { const w = v.result!.win.findIndex((x, i) => x > 0 && v.shown.includes(i)); return w < 0 ? [] : bestHand(v.cards.holes[w], v.board); })() : [];
   const winners = v?.result ? v.result.win.flatMap((x, i) => (x > 0 ? [i] : [])) : [];
+  const [peek, setPeek] = useState<number | null>(null);
   const lev = levelOf(r.hands), shownCards = v?.board.length ?? 0, before = useRef(shownCards);
   useEffect(() => { const from = before.current; before.current = shownCards; if (shownCards > from) for (let k = from; k < shownCards; k++) turn(k < 3 && !settings.value.fast ? k * 0.11 : 0); }, [shownCards]);
   useEffect(() => { if (up) document.querySelector('.play')?.scrollIntoView({ block: 'start' }); }, []);
@@ -73,16 +75,18 @@ function Play() {
       </div>
       {r.mtt && !done && <Field r={r} />}
       <div class="stage oak">
-        <Felt deal={h && !settings.value.fast ? dealNo.value : 0} at={(i, k) => dealAt(h!.button, h!.start, i, k)} flip={h ? handSize(h.variant) * h.start.filter((x) => x > 0).length * GAP + FLY : 0} hand={h} me={me} bots={bots} stacks={h ? h.stacks : r.seats.map((s) => s.stack)} board={v?.board ?? []} pot={pot} fmt={fmt} up={up} best={best} win={v?.result?.win} places={r.seats.map((s) => s.place)}
+        <Felt peek={h ? (i) => setPeek(i === peek ? null : i) : undefined} deal={h && !settings.value.fast ? dealNo.value : 0} at={(i, k) => dealAt(h!.button, h!.start, i, k)} flip={h ? handSize(h.variant) * h.start.filter((x) => x > 0).length * GAP + FLY : 0} hand={h} me={me} bots={bots} stacks={h ? h.stacks : r.seats.map((s) => s.stack)} board={v?.board ?? []} pot={pot} fmt={fmt} up={up} best={best} win={v?.result?.win} places={r.seats.map((s) => s.place)}
           cards={(i) => (!v || !h || !h.start[i] ? undefined : i === me ? (h.folded[me] && !v.result ? undefined : v.cards.holes[me]) : v.shown.includes(i) ? v.cards.holes[i] : h.folded[i] || v.result ? undefined : null)}>
           <div class="say" aria-live="polite">{v?.result ? L('Laimi ', '') + winners.map((w) => (w === me ? L('tu', 'You') : botName(bots, w))).join(L(' ir ', ' and ')) + L('', winners.length > 1 || winners[0] === me ? ' win' : ' wins') + (v.shown.length && winners.length === 1 ? ': ' + T(CATS[evalHand(v.cards.holes[winners[0]], v.board) >> 20]) : '') : cat ? T(cat) : ''}</div>
         </Felt>
+        {peek !== null && h && <Peek key={peek} i={peek} h={h} r={r} bots={bots} fmt={fmt} close={() => setPeek(null)} />}
       </div>
       <div class="panel acts-bar">
         {done ? <div class="row"><p class="big-line">{L(`${done.place}-a vieta iš ${r.mtt?.n ?? r.seats.length}. `, `Place ${done.place} of ${r.mtt?.n ?? r.seats.length}. `)}{done.prize ? L(`Gauni ${cr(done.prize)}.`, `You get ${cr(done.prize)}.`) : L('Įnašas atiteko pirmoms vietoms.', 'The entry went to the top places.')}</p><button class="btn main" onClick={leave}>{L('Grįžti prie stalų', 'Back to the tables')}</button></div>
           : broke ? <div class="row"><p class="big-line">{L('Žetonai prie stalo baigėsi.', 'You are out of chips at this table.')}</p><button class="btn main" disabled={balance.value < r.bb} onClick={topUp}>{L(`Papildyti iki ${crs(100 * r.bb)}`, `Top up to ${crs(100 * r.bb)}`)}</button><button class="btn" onClick={leave}>{L('Atsistoti', 'Leave')}</button></div>
             : myOptions.value ? <Bets odds={odds} pot={pot} fmt={fmt} />
               : v?.result ? <div class="row between"><p class="verd">{last && verdictOf(last)}</p><button class="btn main" onClick={() => newHand()}>{L('Kita ranka', 'Next hand')}{table.value.auto && waiting.value > Date.now() && <i key={waiting.value} class="cool" style={`animation-duration:${waiting.value - Date.now()}ms`} />}</button></div>
+                : ahead.value ? <Ahead who={botName(bots, h!.toAct)} fmt={fmt} />
                 : <p class="soft wait-line">{h && h.toAct >= 0 ? L('Galvoja ', 'Thinking: ') + botName(bots, h.toAct) : h ? L('Lenta atverčiama', 'Dealing the board') : L('Dalijama', 'Dealing')}{h?.folded[me] && !h.over ? L('. Tu metei, todėl ranka baigiama greičiau.', '. You folded, so the hand plays out faster.') : ''}</p>}
       </div>
       {r.mode === 'cash' && !v?.live && !broke && stack < 60 * r.bb && <button class="btn slim" style="margin-top:8px" onClick={topUp}>{L(`Papildyti iki ${crs(100 * r.bb)}`, `Top up to ${crs(100 * r.bb)}`)}</button>}
@@ -97,25 +101,50 @@ function Field({ r }: { r: Room }) {
   return <p class="field-line" aria-live="polite"><span>{L('Liko', 'Left')} <b>{live.length}</b>/{n}</span><span>{L('Tavo vieta', 'Your place')} <b>{at}</b></span><span>{m.tables.length > 1 ? L(`Stalų ${m.tables.length}`, `${m.tables.length} tables`) : L('Finalinis stalas', 'Final table')}</span><span class="hide-m">{L(`Moka ${paid} vietoms`, `${paid} places paid`)}</span>{news && <em>{news}</em>}</p>;
 }
 
+/** Kol galvoja kiti: ėjimą galima pasirinkti iš anksto. Vietos tos pačios kaip tikrų mygtukų. */
+function Ahead({ who, fmt }: { who: string; fmt: (x: number) => string }) {
+  const { owed, picked } = ahead.value!, second = owed ? 'call' : 'check';
+  useKeys({ f: () => planAct('fold'), c: () => planAct(second) });
+  return (
+    <div class="ahead">
+      <p class="soft"><span>{L('Galvoja ', 'Thinking: ') + who}.</span> {picked ? L('Žaidi iškart, kai ateis eilė.', 'You act as soon as it is your turn.') : L('Gali pasirinkti iš anksto.', 'You can choose in advance.')}</p>
+      <div class="mainacts">
+        <button class="btn dark" aria-pressed={picked === 'fold'} onClick={() => planAct('fold')}>{owed ? L('Mesti', 'Fold') : L('Nestatyti arba mesti', 'Check or fold')}</button>
+        <button class="btn call" aria-pressed={picked === second} onClick={() => planAct(second)}>{owed ? <>{L('Atsakyti', 'Call')} <b>{fmt(owed)}</b></> : L('Tik nestatyti', 'Check only')}</button>
+      </div>
+    </div>
+  );
+}
+
 function Bets({ odds, pot, fmt }: { odds: number | null; pot: number; fmt: (x: number) => string }) {
   const o = myOptions.value!, h = view.value!.hand, me = o.seat, min = o.minRaiseTo ?? 0, max = o.maxRaiseTo ?? 0, step = h.bb / 2;
   const snap = (x: number) => (x >= max - step ? max : Math.max(min, Math.min(max, Math.round(x / step) * step)));
   const [to, setTo] = useState(() => snap(h.street === 0 ? h.cur * 2.5 : h.cur + (pot + o.toCall) * 0.6));
   useEffect(() => setTo(snap(h.street === 0 ? h.cur * 2.5 : h.cur + (pot + o.toCall) * 0.6)), [h.log.length, h.street]);
   const canRaise = o.minRaiseTo !== null, need = o.toCall / (pot + o.toCall), share = (k: number) => snap(h.cur + (pot + o.toCall) * k);
+  /* Pirma ketvirtį sekundės paspaudimas skirtas dar ankstesniam ekranui, todėl neskaičiuojamas. */
+  const born = useRef(Date.now()); useEffect(() => { born.current = Date.now(); }, [h.log.length]); const tap = (f: () => void) => () => { if (Date.now() - born.current > 250) f(); };
+  const nudge = (k: number) => setTo((t) => { const x = snap(t + k * step); return x === t && k < 0 ? snap(t - 2 * step) : x; });
+  const hold = useRef(0), stop = () => { clearTimeout(hold.current); hold.current = 0; }, press = (k: number) => { stop(); const again = (ms: number) => { hold.current = setTimeout(() => { nudge(k * 2); again(70); }, ms) as unknown as number; }; again(420); };
+  useEffect(() => stop, []);
+  const unit = room.value!.mode === 'cash' ? UNIT : 1, [txt, setTxt] = useState<string | null>(null);
+  const type = (s: string) => { setTxt(s); const x = Number(s.replace(/\s/g, '').replace(',', '.')), g = Math.min(step, unit); if (s && x >= 0) setTo(Math.max(min, Math.min(max, Math.round((x * unit) / g) * g))); };
+  const Step = (k: number) => <button type="button" class="btn slim stp" aria-label={k < 0 ? L('Mažiau', 'Less') : L('Daugiau', 'More')} disabled={k < 0 ? to <= min : to >= max} onClick={() => nudge(k)} onPointerDown={() => press(k)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>{k < 0 ? '−' : '+'}</button>;
+  const size = h.street === 0 && h.cur <= h.bb ? num(to / h.bb, 1, 0) + ' BB' : L(`${num((100 * (to - h.cur)) / (pot + o.toCall))} % banko`, `${num((100 * (to - h.cur)) / (pot + o.toCall))}% of pot`);
   const check = () => act(o.toCall ? 'call' : 'check'), raise = () => canRaise && act('raiseTo', to), most = to === max, allIn = max === h.bet[me] + h.stacks[me], all = most && allIn, cap = !!h.variant;
-  useKeys({ f: () => (o.toCall ? act('fold') : act('check')), c: check, r: raise, arrowup: () => setTo(snap(to + step * 2)), arrowdown: () => setTo(snap(to - step * 2)) });
+  useKeys({ f: () => (o.toCall ? act('fold') : act('check')), c: check, r: raise, arrowup: () => nudge(2), arrowdown: () => nudge(-2) });
   return (
     <div class="bets">
       {odds !== null && <p class="oddsline">{L(`Laimėtum apie ${num(odds * 100)} %`, `You win about ${num(odds * 100)}%`)}{o.toCall ? L(`, o atsakyti verta nuo ${num(need * 100)} %.`, `; calling is worth it from ${num(need * 100)}%.`) : '.'} <span class="soft">{L('Pagal tai, kaip varžovai žaidė šią ranką.', 'Judging by how opponents played this hand.')}</span></p>}
       {canRaise && <div class="sizer">
-        <div class="presets">{h.street === 0 && h.cur <= h.bb ? (cap ? [2, 2.5, 3] : [2, 2.5, 3, 4]).map((k) => <button key={k} class="btn slim" aria-pressed={to === snap(h.bb * k)} onClick={() => setTo(snap(h.bb * k))}>{num(k, 1, 0)} BB</button>) : ([[1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [1, L('bankas', 'pot')]] as [number, string][]).slice(0, cap ? 3 : 4).map(([k, l]) => <button key={l} class="btn slim" aria-pressed={to === share(k)} onClick={() => setTo(share(k))}>{l}</button>)}<button class="btn slim" aria-pressed={most} onClick={() => setTo(max)}>{allIn ? L('viskas', 'all in') : L('bankas', 'pot')}</button></div>
-        <input type="range" min={min} max={max} step={step} value={to} aria-label={L('Pakėlimo dydis', 'Raise size')} onInput={(e) => setTo(snap(+e.currentTarget.value))} />
+        <div class="presets">{h.street === 0 && h.cur <= h.bb ? (cap ? [2, 2.5, 3] : [2, 2.5, 3, 4]).map((k) => <button key={k} class="btn slim" aria-pressed={!most && to === snap(h.bb * k)} onClick={() => setTo(snap(h.bb * k))}>{num(k, 1, 0)} BB</button>) : ([[1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [1, L('bankas', 'pot')]] as [number, string][]).slice(0, cap ? 3 : 4).map(([k, l]) => <button key={l} class="btn slim" aria-pressed={!most && to === share(k)} onClick={() => setTo(share(k))}>{l}</button>)}<button class="btn slim" aria-pressed={most} onClick={() => setTo(max)}>{allIn ? L('viskas', 'all in') : L('bankas', 'pot')}</button></div>
+        <div class="fine">{Step(-1)}<input type="range" min={min} max={max} step={step} value={to} aria-label={L('Pakėlimo dydis', 'Raise size')} onInput={(e) => setTo(snap(+e.currentTarget.value))} />{Step(1)}
+          <input class="exact" inputMode="decimal" autocomplete="off" aria-label={L('Tiksli suma', 'Exact amount')} value={txt ?? num(to / unit, unit === 1 || !(to % unit) ? 0 : 2)} onFocus={(e) => e.currentTarget.select()} onInput={(e) => type(e.currentTarget.value)} onBlur={() => setTxt(null)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></div>
       </div>}
       <div class="mainacts">
-        {o.toCall > 0 && <button class="btn dark" onClick={() => act('fold')}>{L('Mesti', 'Fold')}</button>}
-        <button class="btn call" onClick={check}>{o.toCall ? <>{L('Atsakyti', 'Call')} <b>{fmt(o.toCall)}</b></> : L('Nestatyti', 'Check')}</button>
-        {canRaise && <button class="btn main" onClick={raise}>{all ? L('Viskas', 'All in') : h.cur ? L('Kelti iki', 'Raise to') : L('Statyti', 'Bet')} <b>{fmt(to)}</b></button>}
+        {o.toCall > 0 && <button class="btn dark" onClick={tap(() => act('fold'))}>{L('Mesti', 'Fold')}</button>}
+        <button class="btn call" onClick={tap(check)}>{o.toCall ? <>{L('Atsakyti', 'Call')} <b>{fmt(o.toCall)}</b></> : L('Nestatyti', 'Check')}</button>
+        {canRaise && <button class="btn main" onClick={tap(raise)}>{all ? L('Viskas', 'All in') : h.cur ? L('Kelti iki', 'Raise to') : L('Statyti', 'Bet')} <b>{fmt(to)}</b><small>{size}</small></button>}
       </div>
       <span class="sr">{L('Tavo eilė', 'Your turn')} {me}</span>
     </div>
