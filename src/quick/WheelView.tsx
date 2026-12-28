@@ -42,7 +42,7 @@ export function Wheel() {
     const q = rot.current, k = q.t0 < 0 ? 1 : clamp((performance.now() - q.t0) / DUR), ang = q.from + (q.to - q.from) * (1 - (1 - k) ** 4);
     // Telefone po ratu telpa spalvų paaiškinimas, todėl ratas pakeliamas
     const small = innerWidth <= 860, foot = small ? 58 : 10, head = small ? 44 : 52, step = TAU / n;
-    const R = Math.min(w / 2 - 24, (h - foot - head - 33) / 2), cx = w / 2, cy = head + 24 + R + Math.max(0, (h - foot - head - 33 - 2 * R) / 2);
+    const R = Math.max(30, Math.min(w / 2 - 24, (h - foot - head - 33) / 2)), cx = w / 2, cy = head + 24 + R + Math.max(0, (h - foot - head - 33 - 2 * R) / 2);
     const at = Math.floor(ang / step); if (at !== q.tick) { q.tick = at; if (k < 1) sfx.tick(at); }
     c.save(); c.translate(cx, cy); c.rotate(ang - Math.PI / 2);
     c.fillStyle = '#0f2a30'; c.beginPath(); c.arc(0, 0, R + 9, 0, 7); c.fill();
