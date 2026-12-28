@@ -175,7 +175,7 @@
   - **K20.** „Tikrinti raundus“ puslapyje nėra paskutinių raundų sąrašo, todėl atėjus iš meniu nežinai, ką daryti. Pridėti 10 paskutinių su mygtuku „Tikrinti“, o jei sėkla neatskleista – vienu paspaudimu atskleisti ir patikrinti.
   - **K21.** 1280 px pločiu meniu „Ąžuolo stalas“ ir „Išgalvota lyga“ lūžta į dvi eilutes.
 - **Tikrinsiu:** mano skriptas sugadina 14 įrašų po vieną ir kartu, 8 puslapiai × kiekvienas: nė vieno „NaN“, „undefined“, tuščio ekrano ar `pageerror`; pertrauka lieka galioti.
-- **Svarba:** kritinė · **Būsena:** **K18, K19 patikrinta, priimta** (14 sugadintų įrašų × 8 puslapiai – nė vienos klaidos); K20, K21 įkelta, tikrinu
+- **Svarba:** kritinė · **Būsena:** **K18, K19, K20 patikrinta, priimta**; K21 ištaisyta blogai – žr. K26
 
 ### K5. Klaidos iš 4 rato, antra dalis – taisyti PIRMIAUSIA
 - **Kodėl:** bakaroje mažame ekrane nematyti, kur dėti žetoną – žaisti neįmanoma suprasti.
@@ -184,7 +184,9 @@
   - **K23. Ruletė 390×664:** virš juostos matoma tik 0 ir viena eilutė skaičių. Žemame ekrane ratą sumažinti iki juostelės su paskutiniu skaičiumi (sukant – parodyti didelį virš lentelės), kad matytųsi bent 0–12 ir raudona/juoda.
   - **K24. Minų lenktynės 390×664:** „TU“ ženklas ir vardas nukirsti dešinėje, varžovo laukas paslėptas po juosta.
   - **K25.** e2e `pokerio išdėstymas 360×640, 6 vietos` kartais krenta: „dealer dengia 1 kortą“ (1 iš 4 paleidimų). Rasti padėtį, kurioje „D“ užeina ant kortos, ir ištaisyti vietą, ne testą.
-- **Tikrinsiu:** `elementFromPoint` kiekvieno lauko centre 390×664 ir 360×640; pokerio testas 10 kartų iš eilės.
+  - **K26. 1280 px pločiu meniu liko tik skaičiai 1–7 be vardų** (K21 taisymas). Tai dažniausias nešiojamojo kompiuterio plotis. Vardai privalo būti nuo 1100 px: mažesnis šriftas ar tarpai, „Stalas“ ir „Lyga“ kaip telefone.
+  - **K27. Istorijoje lietuviškai rašoma „iškrito 5.49“, „×2.00“** – turi būti kablelis („5,49“), EN – taškas. Visuose raundų aprašymuose.
+- **Tikrinsiu:** `elementFromPoint` kiekvieno lauko centre 390×664 ir 360×640; pokerio testas 10 kartų iš eilės; meniu vardai 1100, 1280, 1366 px vienoje eilutėje.
 - **Svarba:** kritinė · **Būsena:** neatlikta
 
 ### 16. Svarbiausių srautų ištvermė
@@ -197,7 +199,7 @@
 - **Kodėl:** joks lošimų puslapis nerodo, kodėl „sistemos“ neveikia. Tai mūsų didžiausias skirtumas ir sąžiningiausia funkcija.
 - **Padaryti:** pasirenkamas žaidimas ir strategija (vienodas statymas, dvigubinimas po pralaimėjimo, dvigubinimas po laimėjimo, d'Alembert, Fibonačio seka, sava taisyklė: po laimėjimo / po pralaimėjimo × arba +), pradinė suma, tikslas, raundų skaičius. Rodoma: 200 kelių vienu metu, tikimybė bankrutuoti ir pasiekti tikslą, vidurkis ir mediana, bei vienas sakinys: „Vidutinis nuostolis = apyvarta × namų dalis, kad ir kokia strategija“. Skaičiuoja darbinė gija, ekranas nestringa. Kreditų balanso nekeičia.
 - **Tikrinsiu:** ruletės raudona, dvigubinimas nuo 1, bankas 127, tikslas +1: bankroto tikimybė `(19/37)^7 = 0,9416 %`; vienodas statymas, bankas 100, tikslas 200, po 1: `1/(1+(19/18)^100)` = 0,4466 %; visų strategijų vidutinis nuostolis / apyvarta = 1/37 ±3σ.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: dvigubinimas bankrotas 0,949 % (tikslu 0,942 ±0,029), vienodas 0,418 % (0,447 ±0,079), Fibonačio, d'Alembert ir dvigubinimas laimėjus sutampa su mano C programa, visų nuostolis nuo apyvartos 1/37 ribose; balansas nesikeičia
 
 ### 18. Omaha (banko limito) prie „Ąžuolo stalo“
 - **Kodėl:** rimtas pokerio kambarys negali turėti vieno žaidimo.
