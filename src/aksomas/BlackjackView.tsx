@@ -8,8 +8,9 @@ import { BetInput, GameInfo, LastResults, MainBtn, RtpStrip, Switch, bet, useKey
 import { Card } from '../ui/cards';
 import { reduced, sleep } from '../ui/canvas';
 import { payout as pay } from '../core/units';
-import { STRATEGY, act, bjText, blackjack, isBJ, legal, outcome, settleBj, shoe, start, total, val, type Act, type BjState, type Outcome } from '../core/games/blackjack';
+import { STRATEGY, act, bjText, blackjack, isBJ, legal, outcome, settleBj, shoe, start, total, val, type Act, type BjState, type Hand, type Outcome } from '../core/games/blackjack';
 import { actName, advise, type Advice } from './advice';
+import { Chip, FLIP, STILL, Shoe, fly, toStage } from './chips';
 
 interface St { ref: SeedRef; bet: number; actions: Act[] }
 interface Skill { n: number; good: number; cost: number; tell: boolean }
@@ -25,7 +26,7 @@ const outName = (o: Outcome) => ({ bj: 'Blackjack', win: L('laimėta', 'won'), p
 
 export function Blackjack() {
   const [st, setSt] = useState<St | null>(() => active.value.blackjack ?? null);
-  const [end, setEnd] = useState<{ s: BjState; net: number } | null>(null);
+  const [end, setEnd] = useState<{ s: BjState; net: number; bet: number } | null>(null);
   const [shown, setShown] = useState(2); // kiek dalytojo kortų jau atversta
   const [busy, setBusy] = useState(false);
   const [tip, setTip] = useState<Advice | null>(null);
@@ -37,12 +38,12 @@ export function Blackjack() {
     setBusy(true);
     const quick = settings.value.fast || reduced();
     setShown(1);
-    if (!quick) await sleep(420);
+    if (!quick) await sleep(x.actions.length ? 520 : 1000); // pirmos keturios kortos dar skrenda
     for (let i = 2; i <= fin.dealer.length; i++) { setShown(i); sfx.flip(); if (!quick) await sleep(480); }
     const r = settleBj(fin), payout = pay(x.bet, r.back), all = fin.hands.reduce((a, h) => a + h.bet * x.bet, 0) + (fin.insured ? Math.floor(x.bet / 2) : 0);
     live.current = null; setSt(null); setBusy(false);
     if (!closeRound('blackjack', { bet: all, payout, seed: x.ref, p: { actions: x.actions, base: x.bet }, text: bjText(fin) })) return;
-    setEnd({ s: fin, net: payout - all });
+    setEnd({ s: fin, net: payout - all, bet: x.bet });
     if (payout > all) sfx.win(payout / all); else sfx.lose();
   };
   const go = (x: St) => { live.current = x; setActive('blackjack', x); setSt(x); setShown(2); const r = replay(x); if (r.phase === 'done') void finish(x, r); };
@@ -53,7 +54,7 @@ export function Blackjack() {
 
   const deal = () => {
     fresh(); if (live.current || !begin(bet.value)) return;
-    setEnd(null); setTip(null); setMiss(null); sfx.card();
+    setEnd(null); setTip(null); setMiss(null); sfx.card(); toStage();
     go({ ref: drawStream().ref, bet: bet.value, actions: [] });
   };
   const move = (a: Act) => {
@@ -73,6 +74,9 @@ export function Blackjack() {
   const dealer = s ? s.dealer.slice(0, st && !busy ? 1 : shown) : [], hole = s && dealer.length < 2;
   const cur = st && s && s.phase === 'play' ? s.hands[s.at] : null;
   const gain = end ? end.net > 0 : false;
+  const lead = tip ? actName(tip.best) : null, say = tip ? tip.why : miss && skill.value.tell ? `${L('Strategija siūlė: ', 'The strategy said: ')}${actName(miss.adv.best).toLowerCase()}. ${miss.adv.why}` : null; // telefone paaiškinimas – prie pat kortų
+  const netOf = (h: Hand, o: Outcome) => Math.floor((end?.bet ?? 0) * h.bet * { bj: 1.5, win: 1, push: 0, lose: -1, bust: -1 }[o]);
+  const ev2 = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), 2);
   const evText = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), 3);
   return (
     <>
@@ -81,34 +85,36 @@ export function Blackjack() {
           <div class="first">
             {can.length ? (
               <div class="acts">
-                {can.map((a) => <button key={a} class={'btn ' + (a === 'stand' || a === 'noinsure' ? 'dark' : 'main') + (tip?.best === a ? ' hinted' : '')} onClick={() => move(a)}>{actName(a)}{extra(a, 1) > 0 || a === 'insure' ? <small>+{cr(extra(a, st!.bet))}</small> : null}</button>)}
+                {can.map((a) => <button key={a} class={'btn ' + (a === 'stand' || a === 'noinsure' ? 'dark' : 'main') + (tip?.best === a ? ' hinted' : '')} onClick={() => move(a)}>{actName(a)}{tip ? <small>{ev2(tip.evs.find((e) => e[0] === a)![1])}</small> : extra(a, 1) > 0 || a === 'insure' ? <small>+{cr(extra(a, st!.bet))}</small> : null}</button>)}
                 <button class="btn ask" aria-expanded={!!tip} onClick={() => setTip(tip ? null : advise(s!))}>{L('Ką daryti?', 'What should I do?')}</button>
               </div>
             ) : <MainBtn disabled={busy} onClick={deal}>{L('Dalinti', 'Deal')}</MainBtn>}
           </div>
-          {tip && <div class="tip" role="status"><b>{actName(tip.best)}.</b> {tip.why}
+          {tip && small && <p class="soft small evnote">{L('Ant mygtukų – vidutinis rezultatas vienam statymui.', 'The buttons show the average result per bet.')}{tip.evs[0][0] !== tip.best && ' ' + L('Būtent su šiomis kortomis kitas veiksmas šiek tiek geresnis: lentelė žiūri tik į sumą.', 'With exactly these cards another action is slightly better: the chart looks only at the total.')}</p>}
+          {tip && !small && <div class="tip" role="status"><b>{actName(tip.best)}.</b> {tip.why}
             <table class="evs"><thead><tr><th>{L('Veiksmas', 'Action')}</th><th class="r">{L('Vidurkis vienam statymui', 'Average per bet')}</th></tr></thead><tbody>{tip.evs.map(([a, v]) => <tr key={a} class={a === tip.best ? 'on' : ''}><td>{actName(a)}</td><td class="r">{evText(v)}</td></tr>)}</tbody></table>
             {tip.evs[0][0] !== tip.best && <p class="small">{L('Būtent su šiomis kortomis kitas veiksmas šiek tiek geresnis: lentelė žiūri tik į sumą, ne į kiekvieną kortą.', 'With exactly these cards another action is slightly better: the chart looks only at the total, not at every card.')}</p>}</div>}
-          {!tip && miss && skill.value.tell && <div class="tip"><b>{L('Strategija siūlė: ', 'The strategy said: ')}{actName(miss.adv.best).toLowerCase()}.</b> {miss.adv.why}</div>}
+          {!tip && !small && miss && skill.value.tell && <div class="tip"><b>{L('Strategija siūlė: ', 'The strategy said: ')}{actName(miss.adv.best).toLowerCase()}.</b> {miss.adv.why}</div>}
           <BetInput disabled={!!st} />
           <Switch on={skill.value.tell} set={(tell) => (skill.value = { ...skill.value, tell })}>{L('Paaiškinti klaidas', 'Explain my mistakes')}</Switch>
           {skill.value.n > 0 && <dl class="kv small"><dt>{L('Ėjimai pagal strategiją', 'Moves by the strategy')}</dt><dd>{num(skill.value.good)} / {num(skill.value.n)}</dd><dt>{L('Klaidų kaina', 'Cost of mistakes')}</dt><dd>{num(skill.value.cost, 2)} {L('statymo', 'of a bet')}</dd></dl>}
         </div>
-        <div class="stage velvet">
+        <div class={'stage velvet' + (settings.value.fast ? ' quick' : '')}>
+          <Shoe />
           <LastResults game="blackjack" fmt={(r) => signed(r.payout - r.bet)} />
           <div class="bj">
             <div class="bj-side">
-              <div class="fan">{s ? <>{dealer.map((c, i) => <Card key={i + '-' + c} c={c} w={small ? 74 : 112} />)}{hole && <Card key="hole" c={null} w={small ? 74 : 112} />}</> : <><Card c={null} w={small ? 74 : 112} dim /><Card c={null} w={small ? 74 : 112} dim /></>}</div>
-              <span class="sum">{L('Dalytojas', 'Dealer')}{s && <b>{dealer.length ? total(dealer).t : ''}</b>}</span>
+              <div class="fan">{s ? <>{dealer.map((c, i) => <Card key={i + '-' + c} c={c} w={small ? 74 : 112} style={i === 1 ? FLIP : fly(i ? 0 : 110)} />)}{hole && <Card key="hole" c={null} w={small ? 74 : 112} style={fly(330)} />}</> : <><Card c={null} w={small ? 74 : 112} dim style={STILL} /><Card c={null} w={small ? 74 : 112} dim style={STILL} /></>}</div>
+              <span class="sum">{L('Dalytojas', 'Dealer')}{s && <b key={dealer.length}>{dealer.length ? total(dealer).t : ''}</b>}</span>
             </div>
-            <p class={'verdict' + (gain ? ' gain' : '')} aria-live="polite">{end ? (many === 1 && !end.s.insured && outcome(end.s, end.s.hands[0]) === 'bj' ? 'Blackjack ' : '') + (end.net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(end.net))
-              : !st ? L('Blackjack moka 3 : 2', 'Blackjack pays 3 : 2') : s!.phase === 'insurance' ? L('Dalytojas rodo tūzą. Drausti?', 'The dealer shows an ace. Insure?') : busy ? '\u00a0' : many > 1 ? L(`${s!.at + 1}-a ranka iš ${many}`, `Hand ${s!.at + 1} of ${many}`) : L('Tavo ėjimas', 'Your move')}</p>
+            <p class={'verdict' + (gain ? ' gain' : '') + (small && say ? ' say' : '')} aria-live="polite">{small && lead ? lead : end ? (many === 1 && !end.s.insured && outcome(end.s, end.s.hands[0]) === 'bj' ? 'Blackjack ' : '') + (end.net === 0 ? L('Statymas grąžintas', 'Bet returned') : signed(end.net))
+              : !st ? L('Blackjack moka 3 : 2', 'Blackjack pays 3 : 2') : s!.phase === 'insurance' ? L('Dalytojas rodo tūzą. Drausti?', 'The dealer shows an ace. Insure?') : busy ? '\u00a0' : many > 1 ? L(`${s!.at + 1}-a ranka iš ${many}`, `Hand ${s!.at + 1} of ${many}`) : L('Tavo ėjimas', 'Your move')}{small && say && <small>{say}</small>}</p>
             <div class="hands">
               {hands.length ? hands.map((h, i) => { const t = total(h.cards), o = end ? outcome(end.s, h) : null; return (
                 <div key={i} class={'bj-side' + (cur && cur !== h ? ' wait' : '')}>
-                  <div class="fan">{h.cards.map((c, k) => <Card key={k + '-' + c} c={c} w={w} />)}</div>
-                  <span class="sum">{many === 1 && L('Tu', 'You')}<b>{isBJ(h.cards) && !h.split ? 'BJ' : t.soft && t.t < 21 && cur === h ? `${t.t - 10}/${t.t}` : t.t}</b>{o ? <em>{outName(o)}</em> : <em>{cr((st?.bet ?? 0) * h.bet)}</em>}</span>
-                </div>); }) : <div class="bj-side"><div class="fan"><Card c={null} w={w} dim /><Card c={null} w={w} dim /></div><span class="sum">{L('Tu', 'You')}</span></div>}
+                  <div class="fan">{h.cards.map((c, k) => <Card key={k + '-' + c} c={c} w={w} style={fly(k === 1 ? 220 : 0)} />)}</div>
+                  <span class="sum">{many === 1 && L('Tu', 'You')}<b key={h.cards.length} style={h.cards.length === 2 ? '--s:0.6s' : undefined}>{isBJ(h.cards) && !h.split ? 'BJ' : t.soft && t.t < 21 && cur === h ? `${t.t - 10}/${t.t}` : t.t}</b><Chip units={(st?.bet ?? end?.bet ?? 0) * h.bet} size={30} net={o ? netOf(h, o) : undefined} />{o ? <em>{outName(o)}</em> : <em>{cr((st?.bet ?? 0) * h.bet)}</em>}</span>
+                </div>); }) : <div class="bj-side"><div class="fan"><Card c={null} w={w} dim style={STILL} /><Card c={null} w={w} dim style={STILL} /></div><span class="sum">{L('Tu', 'You')}</span></div>}
             </div>
           </div>
         </div>

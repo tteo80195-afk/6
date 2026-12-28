@@ -8,6 +8,16 @@ export const chip = signal(5);
 const tone = (credits: number) => { let i = 0; CHIPS.forEach((c, k) => { if (credits >= c) i = k; }); return i; };
 const short = (c: number) => (c >= 1000 ? num(Math.floor(c / 100) / 10, 1, 0) + 'k' : num(c, 1, 0));
 
+/** Telefone pradėjus raundą stalas grąžinamas į ekraną, jei buvo nuslinktas. */
+export function toStage() {
+  const e = innerWidth < 860 && document.querySelector('.stage'), top = e ? e.getBoundingClientRect().top : 0;
+  if (e && (top < 104 || top > innerHeight * 0.4)) e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+/** Kortos kelias iš dėžutės: vėlinimas, o jau gulinčiai kortai – tik apvertimas vietoje. */
+export const fly = (ms = 0) => `--d:${ms}ms`;
+export const FLIP = '--anim:ak-flip;--cover:ak-flip-back', STILL = '--anim:none;--cover:none';
+export const Shoe = () => <div class="shoe" aria-hidden="true"><i /><i /><i /></div>;
+
 /** Žetonas: spalva pagal vertę, skaičius visada parašytas. */
 export function Chip({ units, size = 34, net }: { units: number; size?: number; net?: number }) {
   const c = units / UNIT;
