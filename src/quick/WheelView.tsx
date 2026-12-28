@@ -19,7 +19,7 @@ export function Wheel() {
   const rot = useRef({ from: 0, to: 0, t0: -1, tick: 0 });
   const wake = useRef<(() => void) | null>(null);
   const sec = wheelSectors(n, risk), kinds = [...new Set(sec)].sort((a, b) => a - b), top = kinds.filter((k) => k > 0);
-  const color = (m: number) => (m === 0 ? '#0f2a30' : PAL[Math.max(0, PAL.length - top.length + top.indexOf(m))]);
+  const color = (m: number) => (m === 0 ? '#3a626b' : PAL[Math.max(0, PAL.length - top.length + top.indexOf(m))]);
 
   const DUR = 2100;
   const go = async (): Promise<number | null> => {
@@ -40,7 +40,9 @@ export function Wheel() {
 
   const draw = ({ c, w, h }: Frame) => {
     const q = rot.current, k = q.t0 < 0 ? 1 : clamp((performance.now() - q.t0) / DUR), ang = q.from + (q.to - q.from) * (1 - (1 - k) ** 4);
-    const cx = w / 2, cy = h / 2 + 18, R = Math.min(w / 2 - 34, h / 2 - 62), step = TAU / n;
+    // Telefone po ratu telpa spalvų paaiškinimas, todėl ratas pakeliamas
+    const small = innerWidth <= 860, foot = small ? 58 : 10, head = small ? 44 : 52, step = TAU / n;
+    const R = Math.min(w / 2 - 24, (h - foot - head - 33) / 2), cx = w / 2, cy = head + 24 + R + Math.max(0, (h - foot - head - 33 - 2 * R) / 2);
     const at = Math.floor(ang / step); if (at !== q.tick) { q.tick = at; if (k < 1) sfx.tick(at); }
     c.save(); c.translate(cx, cy); c.rotate(ang - Math.PI / 2);
     c.fillStyle = '#0f2a30'; c.beginPath(); c.arc(0, 0, R + 9, 0, 7); c.fill();
@@ -73,7 +75,9 @@ export function Wheel() {
           <dl class="kv small">{kinds.map((k) => <><dt><i style={`display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;background:${color(k)};box-shadow:0 0 0 1px var(--line)`} />{mul(k)} – {num((sec.filter((x) => x === k).length / n) * 100, 1)} %</dt><dd>{cr(bet.value * k)}</dd></>)}</dl>
           {auto && <><AutoFields a={a} /><FastSwitch /></>}
         </div>
-        <div class="stage"><Canvas draw={draw} wake={wake} label={L('Besisukantis vėjarodis', 'A spinning weathervane')} /><LastResults game="wheel" /><p class="sr" aria-live="polite">{res && mul(res.mult) + ' ' + signed(res.net)}</p></div>
+        <div class="stage"><Canvas draw={draw} wake={wake} label={L('Besisukantis vėjarodis', 'A spinning weathervane')} /><LastResults game="wheel" />
+          <div class="pays odds" aria-hidden="true">{kinds.map((k) => <div key={k} class={res?.mult === k ? (k > 1 ? 'on' : 'at') : ''}><i style={`background:${color(k)}`} />{'×' + num(k, 2, 0)}<small>{num((sec.filter((x) => x === k).length / n) * 100, 1, 0)} %</small></div>)}</div>
+          <p class="sr" aria-live="polite">{res && mul(res.mult) + ' ' + signed(res.net)}</p></div>
       </div>
       <RtpStrip def={wheel} p={{ n, risk }} cfg={`${n}_${risk}`} />
       <GameInfo def={wheel} how={<p>{L('Visi sektoriai vienodo dydžio ir vienodai tikėtini. Ratas sustoja ties sektoriaus viduriu, todėl niekada neatrodo, kad „vos nepataikei“.', 'All sectors are the same size and equally likely. The wheel stops at the middle of a sector, so it never looks like you “nearly” won.')}</p>} />
