@@ -1,15 +1,16 @@
 import { First } from '../ui/first';
-import { useMemo, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { L, T, cr, num, pct, signed } from '../app/i18n';
-import { stats } from '../app/bank';
+import { stats, toast } from '../app/bank';
 import { BetInput, Dialog, GameInfo, MainBtn, Seg, bet } from '../ui/bits';
 import { Court, MARGIN, distAt, markets, oddsOf, prob, rungtynes, run, type Dist, type Sport } from '../core/games/sportas';
 import { FairStream, commit } from '../core/sg1';
-import K from '../data/kalibravimas.json';
+import { K } from './kalibravimas';
 import { Crest } from './Crest';
 import { Field } from './Field';
-import { inkOn, LEAGUE, SPORT, TEAMS } from './teams';
-import { bets, cart, cashOf, cashOut, chance, dist, info, isOver, known, label, league, list, openFor, past, place, seconds, standings, stepOf, title, toggle, type Bet, type Match } from './state';
+import { LEAGUE, SPORT, TEAMS } from './teams';
+import { Last, Stats, Story } from './Story';
+import { bets, cart, cashOf, cashOut, chance, curve, dist, info, isOver, known, label, league, list, openFor, past, place, quick, seconds, standings, stepOf, title, toggle, type Bet, type Match } from './state';
 
 const odd = (v: number) => num(v, v >= 100 ? 0 : 2, v >= 100 ? 0 : 2);
 /** Rezultatas ir laikas pagal parodytą žingsnį. */
@@ -32,9 +33,11 @@ function Ticker({ sel, pick }: { sel: number; pick: (no: number) => void }) {
     </button>); })}</nav>;
 }
 
-const Odds = ({ m, id, text, group, q }: { m: Match; id: string; text: string; group: string[]; q: number }) => { const k = openFor(m) ? oddsOf(q) : null, on = cart.value.some((l) => l.no === m.no && l.pick === id); return (
+const Odds = ({ m, id, text, group, q }: { m: Match; id: string; text: string; group: string[]; q: number }) => { const k = openFor(m) ? oddsOf(q) : null, on = cart.value.some((l) => l.no === m.no && l.pick === id), st = stepOf(m), r = useRef({ k, d: 0, st: -9 }).current;
+  // Rodyklė tik po šuolio (bent 4 %), trims žingsniams; tolygus kitimas su laiku jos nerodo
+  if (k !== r.k) { if (k && r.k && Math.abs(k / r.k - 1) >= 0.04) { r.d = k - r.k; r.st = st; } r.k = k; } return (
   <button type="button" class="odd" aria-pressed={on} disabled={k === null && !on} onClick={() => toggle(m.no, id, group)} style={`--p:${(q * 100).toFixed(1)}%`}>
-    <span>{text}</span><b>{k === null ? '–' : odd(k)}</b><small>{pct(q, 1)}</small>
+    <span>{text}</span><b>{k === null ? '–' : odd(k)}</b><small>{pct(q, 1)}{k !== null && st - r.st < 3 && <i class="mv" aria-hidden="true">{r.d > 0 ? '▲' : '▼'}</i>}</small>
   </button>); };
 
 /** Tikslaus rezultato tikimybių žemėlapis: kuo tamsesnis langelis, tuo labiau tikėtina. */
@@ -46,53 +49,57 @@ function ScoreMap({ m, d }: { m: Match; d: Dist }) {
 
 /** Laimėjimo tikimybės kreivė nuo pradžios iki dabar. */
 function Curve({ m }: { m: Match }) {
-  const st = Math.max(0, stepOf(m)), one = m.s === 'f' ? '1' : 'w1', two = m.s === 'f' ? '2' : 'w2', A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], cache = useMemo(() => [] as [number, number][], [m.hash]);
-  for (let i = cache.length; i <= st; i++) { const d = dist(m, i); cache.push([prob(m.s, d, [one]), prob(m.s, d, [two])]); if (i < st) info(m).dists[i] = undefined; }
+  const st = Math.max(0, stepOf(m)), A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], cache = curve(m, st);
   const full = m.s === 'f' ? 90 : m.s === 'k' ? Math.max(152, st) : Math.max(140, st), X = (i: number) => (i / full) * 600, up = cache.map(([p], i) => `${X(i).toFixed(1)},${(p * 120).toFixed(1)}`), dn = cache.map(([, p], i) => `${X(i).toFixed(1)},${(120 - p * 120).toFixed(1)}`), [p, q] = cache[st], x = X(st);
   return <figure class="curve"><figcaption><span><i style={`background:${A.col}`} />{A.name} <b>{pct(p, 1)}</b></span>{m.s === 'f' && <span>{L('Lygiosios', 'Draw')} <b>{pct(Math.max(0, 1 - p - q), 1)}</b></span>}<span><i style={`background:${B.col}`} />{B.name} <b>{pct(q, 1)}</b></span></figcaption>
     <svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label={L('Laimėjimo tikimybės kitimas', 'Win probability over time')}><rect width="600" height="120" fill="var(--well)" /><rect width={x} height="120" fill="var(--line)" /><polygon points={`0,0 ${up.join(' ')} ${x},0`} fill={A.col} /><polygon points={`0,120 ${dn.join(' ')} ${x},120`} fill={B.col} /><line x1="0" x2="600" y1="60" y2="60" stroke="var(--panel)" stroke-dasharray="3 5" vector-effect="non-scaling-stroke" /></svg></figure>;
 }
 
-function Events({ m }: { m: Match }) {
-  const st = stepOf(m), { c } = info(m), out: [string, string, string?][] = [];
-  if (m.s === 'f') { const g = Array.from({ length: c.seq.length / 2 }, (_, i) => [c.seq[i * 2], c.seq[i * 2 + 1]]).filter((x) => x[0] <= st).sort((x, y) => x[0] - y[0]); let a = 0, b = 0; for (const [min, s] of g) { s ? b++ : a++; const t = TEAMS.f[s ? m.a : m.h]; out.push([min + '′', `${t.name} ${a}:${b}`, t.col]); } }
-  if (m.s === 'k') { let a = 0, b = 0; for (let i = 0; i < Math.min(st, c.steps); i++) { i % 2 ? (b += c.seq[i]) : (a += c.seq[i]); if (i + 1 <= 152 && (i + 1) % 38 === 0) out.push([L(`${(i + 1) / 38} kėlinys`, `Quarter ${(i + 1) / 38}`), `${a}:${b}`]); } }
-  if (!out.length) return null; return <ul class="events">{out.map(([a, b, col], i) => <li key={i}><b style={col ? `background:${col};color:${inkOn(col)}` : ''}>{a}</b>{b}</li>)}</ul>;
-}
-
 function Centre({ m }: { m: Match }) {
-  const st = stepOf(m), d = dist(m, st), s = score(m, st), A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], ms = markets(info(m).p).map((k) => ({ ...k, q: k.picks.map(([id]) => prob(m.s, d, [id])) })), left = ms.filter((k) => k.q.some((v) => v > 0 && v < 1)), settled = ms.length - left.length;
+  const st = stepOf(m), d = dist(m, st), s = score(m, st), A = TEAMS[m.s][m.h], B = TEAMS[m.s][m.a], ms = markets(info(m).p).map((k) => ({ ...k, q: k.picks.map(([id]) => prob(m.s, d, [id])) })), left = ms.filter((k) => k.q.some((v) => v > 0 && v < 1)), settled = ms.length - left.length, on = openFor(m), [tab, setTab] = useState<'o' | 'e' | 's'>('o');
   return <div class="centre">
     <header class="board" style={`--a:${A.col};--b:${B.col}`}><div class="sideA"><Crest t={A} /><h1><small>{m.s === 't' ? '\u00a0' : A.place}</small>{A.name}</h1></div><div class="sc"><strong key={s.a + s.b}>{s.a || '–'}<i>:</i>{s.b || '–'}</strong><span class={s.live ? 'live' : ''}>{s.when}</span></div><div class="sideB"><h1><small>{m.s === 't' ? '\u00a0' : B.place}</small>{B.name}</h1><Crest t={B} /></div>{s.sub && <p>{s.sub}</p>}</header>
     <div class={'pitch ' + m.s}><Field key={m.hash} m={m} /></div>
-    <Curve m={m} /><Events m={m} />
-    {openFor(m) && <First gone={cart.value.length > 0} />}
-    <div class="markets">{left.map((k) => { const ids = k.picks.map((x) => x[0]); return <section key={k.id}><h3>{T(k.name)}</h3><div class={'n' + k.picks.length}>{k.picks.map(([id, t], i) => <Odds key={id} m={m} id={id} group={ids} q={k.q[i]} text={/^(1|w1|s1)$/.test(id) ? A.name : /^(2|w2|s2)$/.test(id) ? B.name : T(t).replace(/^1 /, A.name + ' ').replace(/^2 /, B.name + ' ')} />)}</div></section>; })}{m.s === 'f' && openFor(m) && <ScoreMap m={m} d={d} />}</div>
-    {settled > 0 && <p class="soft small">{openFor(m) ? L(`Jau aiškūs ir paslėpti spėjimai: ${settled}`, `Bets already decided and hidden: ${settled}`) : L('Rungtynės baigtos, spėjimai įskaityti.', 'The match is over and its bets are settled.')}</p>}
+    <Curve m={m} /><Last m={m} st={st} />
+    <Seg value={tab} onChange={setTab} options={[['o', L('Spėjimai', 'Bets')], ['e', L('Eiga', 'Story')], ['s', L('Statistika', 'Stats')]]} label={L('Rungtynių skiltys', 'Match sections')} />
+    {tab === 's' ? <Stats m={m} st={st} /> : (tab === 'e' || !on) && <Story m={m} st={st} />}
+    {tab === 'o' && <>{on && <First gone={cart.value.length > 0} />}
+    <div class="markets">{left.map((k) => { const ids = k.picks.map((x) => x[0]); return <section key={k.id}><h3>{T(k.name)}</h3><div class={'n' + k.picks.length}>{k.picks.map(([id, t], i) => <Odds key={m.no + id} m={m} id={id} group={ids} q={k.q[i]} text={/^(1|w1|s1)$/.test(id) ? A.name : /^(2|w2|s2)$/.test(id) ? B.name : T(t).replace(/^1 /, A.name + ' ').replace(/^2 /, B.name + ' ')} />)}</div></section>; })}{m.s === 'f' && openFor(m) && <ScoreMap m={m} d={d} />}</div>
+    {settled > 0 && <p class="soft small">{on ? L(`Jau aiškūs ir paslėpti spėjimai: ${settled}`, `Bets already decided and hidden: ${settled}`) : L('Rungtynės baigtos, spėjimai įskaityti.', 'The match is over and its bets are settled.')}</p>}</>}
     <p class="soft small hashline">{L(`${league(m)}, rungtynės nr. ${m.no}. Eigos atspaudas (maiša), paskelbtas prieš pradžią: `, `${league(m)}, match no. ${m.no}. Match fingerprint (hash), published before the start: `)}<span class="mono">{m.hash}</span></p>
   </div>;
 }
 
 function Slip({ go }: { go: (no: number) => void }) {
   const [mode, setMode] = useState<'k' | 'a'>('k'), legs = cart.value, by = [...new Set(legs.map((l) => l.no))], q = chance(legs), k = legs.every((l) => { const m = known(l.no); return m && openFor(m); }) ? oddsOf(q) : null, solo = mode === 'a' && legs.length > 1, clash = legs.length > 1 && q <= 0 && legs.every((l) => chance([l]) > 0);
-  if (!legs.length) return <p class="soft">{L('Paspausk koeficientą, ir spėjimas atsiras čia. Juostelė mygtuke rodo tikrąją tikimybę.', 'Tap any odds to add a bet here. The bar in each button shows the true chance.')}</p>;
+  // Koeficientas krito prieš pat paspaudimą: pirmas paspaudimas tik parodo naują, antras spėja
+  const jump = useRef({ legs, k, from: 0, at: 0 }).current; if (jump.legs !== legs) Object.assign(jump, { legs, k, at: 0 }); else if (k !== jump.k) { if (k && jump.k && k < jump.k * 0.9) { jump.from = jump.k; jump.at = Date.now(); } jump.k = k; }
   const each = legs.map((l) => ({ l, m: known(l.no)!, p: chance([l]) })), odds = each.map((x) => (openFor(x.m) ? oddsOf(x.p) : null)), ok = solo ? odds.every((x) => x !== null) : k !== null;
   return <>
-    <ul class="legs">{each.map(({ l, m, p }, i) => <li key={l.no + l.pick}><button type="button" class="x" aria-label={L('Pašalinti', 'Remove')} onClick={() => (cart.value = legs.filter((x) => x !== l))}>×</button><button type="button" class="t" onClick={() => go(l.no)}><b>{T(label(m, l.pick))}</b><small>{title(m)}</small></button><span><b>{odds[i] === null ? '–' : odd(odds[i]!)}</b><small>{pct(p, 1)}</small></span></li>)}</ul>
+    <ul class="legs">{each.map(({ l, m, p }, i) => <li key={l.no + l.pick}><button type="button" class="x" aria-label={L('Pašalinti', 'Remove')} onClick={() => (cart.value = legs.filter((x) => x !== l))}>×</button><button type="button" class="t" onClick={() => go(l.no)}><b>{T(label(m, l.pick))}</b><small>{title(m)}</small></button><span><b>{odds[i] === null ? '–' : odd(odds[i]!)}</b><small>{l.k && odds[i] && l.k !== odds[i] ? L(`buvo ${odd(l.k)}`, `was ${odd(l.k)}`) : pct(p, 1)}</small></span></li>)}</ul>
+    <button type="button" class="link more" onClick={() => (quick.value = true)}>{L('Pridėti iš kitų rungtynių', 'Add from other matches')}</button>
     {legs.length > 1 && <Seg value={mode} onChange={setMode} options={[['k', L('Vienas kuponas', 'One slip')], ['a', L('Atskirai', 'Separately')]]} label={L('Kupono rūšis', 'Slip type')} />}
     {!solo && legs.length > 1 && by.length < legs.length && <p class="soft small">{L('Tų pačių rungtynių spėjimai susiję, todėl skaičiuojama tikimybė, kad pasitvirtins visi kartu, o ne koeficientų sandauga.', 'Picks from the same match are linked, so the odds use the chance of all of them coming true together, not the odds multiplied.')}</p>}
     {clash && <p class="bad"><b>{L('Šie spėjimai kartu pasitvirtinti negali.', 'These picks cannot all come true.')}</b></p>}
     {!solo && <dl class="price"><div><dt>{L('Koeficientas', 'Odds')}</dt><dd>{k === null ? '–' : odd(k)}</dd></div><div><dt>{L('Tikroji tikimybė', 'True chance')}</dt><dd>{pct(q, q < 0.01 ? 3 : 1)}</dd></div><div><dt>{L('Teisingas koeficientas', 'Fair odds')}</dt><dd>{q > 0 ? odd(1 / q) : '–'}</dd></div><div><dt>{L('Mūsų marža', 'Our margin')}</dt><dd>{k === null ? '–' : pct(1 - k * q, 1)}</dd></div></dl>}
     <BetInput label={solo ? L('Kiekvienam spėjimui', 'Per pick') : undefined} />
-    <MainBtn tip={false} disabled={!ok} onClick={() => { if (place(solo ? legs.map((l) => [l]) : [legs], bet.value)) cart.value = []; }}>{ok ? solo ? L(`Spėti ${legs.length} kartus`, `Place ${legs.length} bets`) : <>{L('Spėti', 'Place bet')}<em>{L(`galima grąža ${cr(Math.floor(bet.value * k!))}`, `could return ${cr(Math.floor(bet.value * k!))}`)}</em></> : L('Spėti nebegalima', 'Betting closed')}</MainBtn>
+    <MainBtn tip={false} disabled={!ok} onClick={() => { if (!solo && k && Date.now() - jump.at < 400) { jump.at = 0; toast(L(`Koeficientas ką tik pasikeitė: ${odd(jump.from)} → ${odd(k)}. Jei tinka, spausk dar kartą.`, `The odds just changed: ${odd(jump.from)} → ${odd(k)}. Press again to accept.`), 'warn'); return; } if (place(solo ? legs.map((l) => [l]) : [legs], bet.value)) cart.value = []; }}>{ok ? solo ? L(`Spėti ${legs.length} kartus`, `Place ${legs.length} bets`) : <>{L('Spėti', 'Bet')} {cr(bet.value)}<em>{L(`galima grąža ${cr(Math.floor(bet.value * k!))}`, `could return ${cr(Math.floor(bet.value * k!))}`)}</em></> : L('Spėti nebegalima', 'Betting closed')}</MainBtn>
   </>;
+}
+/** Artimiausių rungtynių pagrindinė rinka: spėjimas vienu paspaudimu, neatidarant rungtynių. */
+function Quick({ go }: { go: (no: number) => void }) {
+  const n = cart.value.length, k = oddsOf(chance(cart.value));
+  return <section class="quick"><h3>{L('Gyvos ir artimiausios', 'Live and next')}</h3><ul>{list.value.filter(openFor).slice(0, 7).map((m) => { const st = stepOf(m), s = score(m, st), d = dist(m, st), picks = markets(info(m).p)[0].picks, ids = picks.map((x) => x[0]); return <li key={m.no}>
+    <button type="button" class="t" onClick={() => go(m.no)} aria-label={`${title(m)}, ${s.when}`}><span class={s.live ? 'live' : ''}>{T(SPORT[m.s])}, {s.when}</span><b>{s.a && `${s.a}:${s.b}`} ›</b></button>
+    <div class={'n' + ids.length}>{ids.map((id) => { const o = oddsOf(prob(m.s, d, [id])), on = cart.value.some((l) => l.no === m.no && l.pick === id), name = id === 'X' ? L('Lygiosios', 'Draw') : TEAMS[m.s][id.endsWith('1') ? m.h : m.a].name; return <button type="button" key={id} aria-pressed={on} disabled={!o && !on} onClick={() => toggle(m.no, id, ids, true)}><span>{name}</span> <b>{o ? odd(o) : '–'}</b></button>; })}</div></li>; })}</ul>
+    {n > 0 && <button type="button" class="btn dark wide toslip" onClick={(e) => { const a = e.currentTarget.closest<HTMLElement>('.slip')!; quick.value = false; a.scrollTop = 0; a.focus({ preventScroll: true }); }}>{L('Į kuponą', 'Go to slip')}: {n}, {k ? '×' + odd(k) : '–'}</button>}</section>;
 }
 const status = (b: Bet) => (b.end!.how === 'won' ? L('Laimėta', 'Won') : b.end!.how === 'cash' ? L('Atsiimta', 'Cashed out') : L('Pralaimėta', 'Lost'));
 function BetCard({ b, go }: { b: Bet; go: (no: number) => void }) {
-  const p = b.end ? 0 : chance(b.legs), v = b.end ? b.end.payout : cashOf(b);
+  const p = b.end ? 0 : chance(b.legs), v = b.end ? b.end.payout : cashOf(b), k = num(b.odds, 2, 2);
   return <li class={'betcard ' + (b.end?.how ?? '')}><ul>{b.legs.map((l) => { const m = b.m.find((x) => x.no === l.no)!, st = stepOf(m), s = score(m, st), z = prob(m.s, dist(m, st), [l.pick]); return <li key={l.no + l.pick}><button type="button" class="t" onClick={() => go(l.no)}><b>{T(label(m, l.pick))}</b><small>{title(m)} {s.a !== '' ? `${s.a}:${s.b}, ` : ''}{s.when}</small></button><span class={z >= 1 ? 'good' : z <= 0 ? 'soft' : ''}>{z >= 1 ? L('taip', 'yes') : z <= 0 ? L('ne', 'no') : pct(z, 0)}</span></li>; })}</ul>
-    <p>{cr(b.stake)} × {odd(b.odds)} = <b>{cr(Math.floor(b.stake * b.odds + 1e-6))}</b></p>
-    {b.end ? <p class={b.end.payout > b.stake ? 'good' : ''}><b>{status(b)}</b> {signed(b.end.payout - b.stake)}</p> : <><div class="pbar" style={`--p:${(p * 100).toFixed(1)}%`}><span>{L('Tikimybė dabar', 'Chance now')} {pct(p, 1)}</span></div><button class="btn dark wide" disabled={!v} onClick={() => cashOut(b)}>{L('Atsiimti', 'Cash out')} {cr(v)}</button></>}
+    <p>{cr(b.stake)} × {k}{!b.end && <> = <b>{cr(Math.floor(b.stake * b.odds + 1e-6))}</b></>}</p>
+    {b.end ? <p class={b.end.payout > b.stake ? 'good' : ''}><b>{status(b)}</b> {signed(b.end.payout - b.stake)}</p> : <><div class="pbar" style={`--p:${(p * 100).toFixed(1)}%;--was:${(b.p * 100).toFixed(1)}%`}><span>{L('Tikimybė', 'Chance')} {pct(p, 1)}<small>{L('spėjant', 'when placed')} {pct(b.p, 1)}</small></span></div><button class="btn dark wide" disabled={!v} onClick={() => cashOut(b)}>{L('Atsiimti', 'Cash out')} {cr(v)}<em>{signed(v - b.stake)}</em></button></>}
   </li>;
 }
 
@@ -107,12 +114,11 @@ function Check({ m, close }: { m: Match; close: () => void }) {
   const p = info(m).p, again = run(new FairStream(m.server, m.client, m.no), p), same = commit(m.server) === m.hash && again.end.join() === info(m).c.end.join(), F: [string, string][] = [[L('Maiša, paskelbta prieš pradžią', 'Hash, published before the start'), m.hash], [L('Atskleista rungtynių sėkla', 'Revealed match seed'), m.server], [L('Tavo kliento sėkla', 'Your client seed'), m.client], [L('Rungtynių numeris', 'Match number'), String(m.no)], [L('Modelio parametrai', 'Model parameters'), JSON.stringify(p)]];
   return <Dialog title={title(m)} close={close} big><div class="stack"><p class={same ? 'good' : 'bad'}><b>{same ? L(`Sutampa: iš sėklos vėl gaunama ${again.end[0]}:${again.end[1]}, o sėklos SHA-256 yra ta pati maiša.`, `It matches: the seed gives ${again.end[0]}:${again.end[1]} again, and its SHA-256 is the same hash.`) : L('Nesutampa.', 'It does not match.')}</b></p>{F.map(([a, b]) => <div class="field" key={a}><span class="lab">{a}</span><span class="mono">{b}</span></div>)}<button class="btn dark" onClick={close}>{L('Uždaryti', 'Close')}</button></div></Dialog>;
 }
-type Bin = { n: number; p: number; hit: number };
 function Calibration() {
-  const D = K as unknown as Record<Sport, { n: number; pre: Bin[]; live: Bin[] }>, col = { f: '#0f7a3e', k: '#d06a10', t: '#2f61a8' };
+  const D = K, col = { f: '#0f7a3e', k: '#d06a10', t: '#2f61a8' };
   return <div class="stack"><p class="prose">{L(`Ar parodyta tikimybė tikra? Sužaista po ${num(D.f.n)} kiekvienos šakos rungtynių ir palyginta, kaip dažnai spėjimai pasitvirtino. Jei modelis teisingas, taškai guli ant įstrižainės.`, `Are the chances we show real? ${num(D.f.n)} matches of each sport were played and we counted how often picks came true. If the model is right, the dots lie on the diagonal.`)}</p>
-    <div class="cal"><svg viewBox="-34 -8 348 330" role="img" aria-label={L('Kalibravimo grafikas', 'Calibration chart')}>{[0, 25, 50, 75, 100].map((v) => <g key={v}><line x1="0" x2="300" y1={300 - v * 3} y2={300 - v * 3} stroke="var(--line)" /><text x="-6" y={304 - v * 3} text-anchor="end">{v}</text><text x={v * 3} y="318" text-anchor="middle">{v}</text></g>)}<line x1="0" y1="300" x2="300" y2="0" stroke="var(--ink)" stroke-width="1.5" />{(['f', 'k', 't'] as Sport[]).flatMap((s) => D[s].pre.map((b, i) => <circle key={s + i} cx={b.p * 300} cy={300 - b.hit * 300} r="4.5" fill={col[s]} stroke="var(--panel)" stroke-width="1.5" />))}</svg>
-    <div class="scroll"><table><thead><tr><th>{L('Sportas', 'Sport')}</th><th class="r">{L('Didžiausias skirtumas prieš rungtynes', 'Largest gap before the match')}</th><th class="r">{L('Gyvai patikrinta kainų', 'Live prices checked')}</th></tr></thead><tbody>{(['f', 'k', 't'] as Sport[]).map((s) => <tr key={s}><td><i class="dot" style={`background:${col[s]}`} />{T(SPORT[s])}</td><td class="r">{num(Math.max(...D[s].pre.map((b) => Math.abs(b.hit - b.p))) * 100, 2, 2)} {L('proc. p.', 'pp')}</td><td class="r">{num(D[s].live.reduce((a, b) => a + b.n, 0))}</td></tr>)}</tbody></table><p class="soft small">{L('X ašis – parodyta tikimybė, %, Y ašis – kaip dažnai įvyko, %. Pakartoti gali pats: node tools/lyga.mjs', 'X axis: shown probability, %. Y axis: how often it happened, %. Repeat it yourself: node tools/lyga.mjs')}</p></div></div></div>;
+    <div class="cal"><svg viewBox="-34 -8 348 330" role="img" aria-label={L('Kalibravimo grafikas', 'Calibration chart')}>{[0, 25, 50, 75, 100].map((v) => <g key={v}><line x1="0" x2="300" y1={300 - v * 3} y2={300 - v * 3} stroke="var(--line)" /><text x="-6" y={304 - v * 3} text-anchor="end">{v}</text><text x={v * 3} y="318" text-anchor="middle">{v}</text></g>)}<line x1="0" y1="300" x2="300" y2="0" stroke="var(--ink)" stroke-width="1.5" />{(['f', 'k', 't'] as Sport[]).flatMap((s) => D[s].pre.map(([p, hit], i) => <circle key={s + i} cx={p * 0.003} cy={300 - hit * 0.003} r="4.5" fill={col[s]} stroke="var(--panel)" stroke-width="1.5" />))}</svg>
+    <div class="scroll"><table><thead><tr><th>{L('Sportas', 'Sport')}</th><th class="r">{L('Didžiausias skirtumas prieš rungtynes', 'Largest gap before the match')}</th><th class="r">{L('Gyvai patikrinta kainų', 'Live prices checked')}</th></tr></thead><tbody>{(['f', 'k', 't'] as Sport[]).map((s) => <tr key={s}><td><i class="dot" style={`background:${col[s]}`} />{T(SPORT[s])}</td><td class="r">{num(Math.max(...D[s].pre.map(([p, hit]) => Math.abs(hit - p))) / 1000, 2, 2)} {L('proc. p.', 'pp')}</td><td class="r">{num(D[s].live)}</td></tr>)}</tbody></table><p class="soft small">{L('X ašis – parodyta tikimybė, %, Y ašis – kaip dažnai įvyko, %. Pakartoti gali pats: node tools/lyga.mjs', 'X axis: shown probability, %. Y axis: how often it happened, %. Repeat it yourself: node tools/lyga.mjs')}</p></div></div></div>;
 }
 function Model({ m }: { m: Match }) {
   const p = info(m).p, A = TEAMS[m.s][m.h].name, B = TEAMS[m.s][m.a].name, d = distAt(p, null, 0); let x = 0, y = 0; d.p.forEach((q, i) => { x += q * d.x[i]; y += q * d.y[i]; });
@@ -123,15 +129,16 @@ function Model({ m }: { m: Match }) {
 export function LygaView({ sub }: { sub: string[] }) {
   const all = list.value, liveFirst = all.find((m) => openFor(m) && stepOf(m) >= 0) ?? all.find(openFor) ?? all[0], [no, setNo] = useState(Number(sub[0]) || liveFirst?.no), [verify, setVerify] = useState<Match | null>(null), [sheet, setSheet] = useState(false);
   const chosen = all.find((m) => m.no === no) ?? known(no) ?? liveFirst, m = chosen!, open = bets.value.filter((b) => !b.end), done = bets.value.filter((b) => b.end).slice(0, 5), st = stats.value.rungtynes; const go = (n: number) => { setNo(n); setSheet(false); };
-  const n = cart.value.length, q = chance(cart.value), k = oddsOf(q);
+  const n = cart.value.length, q = chance(cart.value), k = oddsOf(q), fresh = done.find((b) => b.end!.how !== 'cash' && b.end!.at > (seconds.value - 8) * 1000), wide = sheet || matchMedia('(min-width: 861px)').matches, picking = !n || quick.value;
   return <>
     <Ticker sel={m.no} pick={go} />
     <div class="league">
       <Centre m={m} />
-      <aside class={'panel slip' + (sheet ? ' up' : '')}>
-        <button type="button" class="grab only-m" aria-expanded={sheet} onClick={() => setSheet(!sheet)}><b>{L('Kuponas', 'Slip')}</b><span>{n ? `${n}, ${k ? '×' + odd(k) : '–'}` : open.length ? L(`laukia: ${open.length}`, `open: ${open.length}`) : L('tuščias', 'empty')}</span></button>
-        <div class="slip-in"><h2>{L('Kuponas', 'Slip')}</h2><Slip go={go} />
+      <aside tabIndex={-1} aria-label={L('Kuponas', 'Slip')} class={'panel slip' + (sheet ? ' up' : '')}>
+        <button type="button" class="grab only-m" aria-expanded={sheet} onClick={() => setSheet(!sheet)}><b>{L('Kuponas', 'Slip')}</b><span>{n ? `${n}, ${k ? '×' + odd(k) : '–'}` : fresh ? `${status(fresh)} ${signed(fresh.end!.payout - fresh.stake)}` : open.length ? L(`laukia: ${open.length}`, `open: ${open.length}`) + (open.length === 1 ? ' · ' + pct(chance(open[0].legs), 0) : '') : L('tuščias', 'empty')}</span></button>
+        <div class="slip-in"><h2>{L('Kuponas', 'Slip')}</h2>{picking ? <p class="soft">{L('Paspausk koeficientą, ir spėjimas atsiras čia. Juostelė mygtuke rodo tikrąją tikimybę.', 'Tap any odds to add a bet here. The bar in each button shows the true chance.')}</p> : <Slip go={go} />}
           {open.length > 0 && <><h2>{L('Laukia', 'Open')} <small>{open.length}</small></h2><ul class="cards">{open.map((b) => <BetCard key={b.id} b={b} go={go} />)}</ul><p class="soft small">{L('Atsiimti gali nelaukęs pabaigos: gausi statymas × koeficientas × dabartinė tikimybė. Papildomos maržos nėra.', 'You can cash out before the end and get stake × odds × current chance. No extra margin.')}</p></>}
+          {picking && wide && <Quick go={go} />}
           {done.length > 0 && <><h2>{L('Baigti', 'Settled')}</h2><ul class="cards">{done.map((b) => <BetCard key={b.id} b={b} go={go} />)}</ul></>}</div>
       </aside>
     </div>
