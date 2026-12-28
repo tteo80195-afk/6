@@ -65,8 +65,9 @@ describe('Mokyklos mokinys', () => {
   });
   it('outs ir kaina', () => {
     expect(outs(c('As 5s'), c('Ks 9s 2d'))).toBe(9); expect(outs(c('9c 8d'), c('7s 6h 2d'))).toBe(8); expect(outs(c('9c 8d'), c('6s 5h 2d'))).toBe(4); expect(outs(c('9c 8d'), c('7s 6h 2d Kc 3s'))).toBe(0);
-    // 9 kortos: 18 % vienai kortai. Statymas 100 į 600 – kaina 12,5 %, 300 į 600 – 25 %
-    expect(spot('8s 5s', 'Ks 9s 2d', 100)(8).kind).toBe('call'); expect(spot('8s 5s', 'Ks 9s 2d', 300)(7).kind).toBe('call'); expect(spot('8s 5s', 'Ks 9s 2d', 300)(8).kind).toBe('fold');
+    // 9 kortos: 18 % vienai kortai. Statymas 300 į 600 – kaina 25 %, bet kol yra žetonų, užtenka 16,7 %; 600 į 600 – 33 %, reikia 22 %
+    expect(spot('8s 5s', 'Ks 9s 2d', 100)(8).kind).toBe('call'); expect(spot('8s 5s', 'Ks 9s 2d', 300)(7).kind).toBe('call'); expect(spot('8s 5s', 'Ks 9s 2d', 300)(8).kind).toBe('call');
+    expect(spot('8s 5s', 'Ks 9s 2d', 600)(7).kind).toBe('call'); expect(spot('8s 5s', 'Ks 9s 2d', 600)(8).kind).toBe('fold');
   });
   it('silpnesnė pora ir vertės statymas', () => {
     const f = spot('8s 5d', 'Ks 8c 2d', 300); expect(f(8).kind).toBe('call'); expect(f(9).kind).toBe('fold'); expect(spot('Kh 5d', 'Ks 8c 2d', 300)(10).kind).toBe('call'); expect(spot('8s 5d', 'Ks 8c 2d', 200)(9).kind).toBe('call');
@@ -81,6 +82,7 @@ describe('Mokyklos mokinys', () => {
     expect(data.bots).toEqual(BOTAI); expect(data.hands % (SERIJA * 6)).toBe(0); expect(data.hands).toBeGreaterThanOrEqual(100000); expect(Number.isInteger(data.seed)).toBe(true);
     expect(data.steps.map((s) => s.lesson)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const s of data.steps) { expect(s.se).toBeGreaterThan(0); for (const k of ['vpip', 'pfr', 'showdown'] as const) expect(s[k] > 0 && s[k] < 100).toBe(true); expect(s.pfr).toBeLessThanOrEqual(s.vpip); }
+    expect(data.known.bb100 / data.known.se).toBeGreaterThan(5);
     expect(data.diff.bb100 / data.diff.se).toBeGreaterThan(5); expect(Math.abs(data.steps[10].bb100 - data.steps[0].bb100 - data.diff.bb100)).toBeLessThan(0.02);
   });
 });

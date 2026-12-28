@@ -22,6 +22,8 @@ export const TVARKA: readonly (keyof Zinios)[] = ['rankos', 'eiga', 'kelimas', '
 export const zinios = (n: number): Zinios => Object.fromEntries(TVARKA.map((k, i) => [k, i < n])) as unknown as Zinios;
 export type Politika = (s: VieszaBusena, hole: readonly number[]) => Action;
 
+/** 8 pamokos nuolaida. Griežta kaina (be jos) davė −2,4 ± 0,9 bb/100, su ja −0,9 ± 0,9 (kitos kortos): žalos nebematyti, bet ir naudos neįrodyta. */
+export const VELIAU = 2 / 3;
 const T = 8, J = 9, Q = 10, K = 11, A = 12; // rangai: 0 – dviakė
 interface Dvi { hi: number; lo: number; same: boolean; pair: boolean }
 const dvi = (h: readonly number[]): Dvi => { const x = pr(h[0]), y = pr(h[1]); return { hi: Math.max(x, y), lo: Math.min(x, y), same: ps(h[0]) === ps(h[1]), pair: x === y }; };
@@ -91,7 +93,9 @@ function sprendimas(z: Zinios, s: VieszaBusena, hole: readonly number[]): Action
   if (z.outs) {
     if (river) return fold();
     const two = s.street === 1 && pay >= s.stacks[i], chance = (o * (two ? 4 : 2)) / 100;
-    return (z.kaina ? chance > 0 && chance >= pay / (pot + pay) : chance >= 0.1 && size <= 1) ? flat() : fold();
+    // 8 pamoka: kaina = mokėti / (bankas + mokėti). Kol abu dar turi žetonų, pataikius laimima ir vėliau – užtenka dviejų trečdalių kainos
+    const later = pay < s.stacks[i] && s.stacks.some((x, j) => j !== i && x > 0 && !s.folded[j]), price = (pay / (pot + pay)) * (later ? VELIAU : 1);
+    return (z.kaina ? chance > 0 && chance >= price : chance >= 0.1 && size <= 1) ? flat() : fold();
   }
   const backdoor = s.street === 1 && d.same && spalvu(board)[ps(hole[0])] >= 1;
   if (!river && (o > 0 || backdoor) && size <= 1) return flat();
