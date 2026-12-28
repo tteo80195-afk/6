@@ -62,3 +62,12 @@ export function showdownEquity(holes: readonly (readonly number[])[], board: rea
   else for (let t = 0; t < iters; t++) { const a = left; for (let i = 0; i < need; i++) { const j = i + ((r.next() * (a.length - i)) | 0), x = a[i]; a[i] = a[j]; a[j] = x; } add([...board, ...a.slice(0, need)]); }
   return out.map((x) => x / n);
 }
+
+/** Visos likusios lentos be atrankos: prieš flopą dviem – 1 712 304, trims – 1 370 754. */
+export function exactEquity(holes: readonly (readonly number[])[], board: readonly number[] = [], dead: readonly number[] = []) {
+  const k = holes.length, win = holes.map(() => 0), tie = holes.map(() => 0), eq = holes.map(() => 0), used = new Set([...holes.flat(), ...board, ...dead]), left = Array.from({ length: 52 }, (_, i) => i).filter((c) => !used.has(c)), b = new Int32Array(4), sc = new Int32Array(k); let n = 0;
+  const hb = holes.map((h) => { const m = new Int32Array(4); bits(h, m); return m; }); bits(board, b);
+  const show = () => { let m = -1, w = 0; for (let i = 0; i < k; i++) { const h = hb[i], s = (sc[i] = score(b[0] | h[0], b[1] | h[1], b[2] | h[2], b[3] | h[3])); if (s > m) { m = s; w = 1; } else if (s === m) w++; } for (let i = 0; i < k; i++) if (sc[i] === m) { eq[i] += 1 / w; if (w === 1) win[i]++; else tie[i]++; } n++; };
+  const go = (from: number, need: number) => { if (!need) return show(); for (let i = from; i <= left.length - need; i++) { const c = left[i], s = ps(c), x = 1 << pr(c); b[s] |= x; go(i + 1, need - 1); b[s] &= ~x; } }; go(0, 5 - board.length);
+  return { equity: eq.map((x) => x / n), win: win.map((x) => x / n), tie: tie.map((x) => x / n), boards: n };
+}

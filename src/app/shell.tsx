@@ -3,7 +3,7 @@ import { signal, effect, computed } from '@preact/signals';
 import { render, type ComponentType } from 'preact';
 import { useState } from 'preact/hooks';
 import { L, T, clock, cr, lang, num, signed } from './i18n';
-import { REFILL_BELOW, balance, endSession, limits, now, onBreak, profile, refill, session, sessionNet, settings, toast, toasts } from './bank';
+import { REFILL_BELOW, balance, limits, now, onBreak, profile, refill, session, sessionNet, settings, toast, toasts } from './bank';
 import { Dialog, Icon } from '../ui/bits';
 import { YARDS, home, url, yard } from './yards';
 
@@ -32,7 +32,7 @@ function WalletDialog() {
       </dl>
       <button class="btn dark" disabled={!low} onClick={() => { refill(); toast(L('Balansas vėl 10 000.', 'Your balance is 10,000 again.')); close(); }}>{L('Nemokamai papildyti iki 10 000', 'Free top-up to 10,000')}</button>
       {!low && <p class="soft small">{L('Papildyti galima, kai lieka mažiau nei 1 000 kreditų. Laukti nereikia.', 'Top-up opens when you have less than 1,000 credits. There is no waiting.')}</p>}
-      <div class="row"><a class="btn" href={home('kaina')} onClick={close}>{L('Kiek tai kainuotų?', 'What would it cost?')}</a><button class="btn" onClick={close}>{L('Uždaryti', 'Close')}</button></div>
+      <div class="row"><a class="btn" href={home('matematika')} onClick={close}>{L('Tavo matematika', 'Your maths')}</a><a class="btn" href={home('kaina')} onClick={close}>{L('Kiek tai kainuotų?', 'What would it cost?')}</a><button class="btn" onClick={close}>{L('Uždaryti', 'Close')}</button></div>
     </Dialog>
   );
 }
@@ -104,7 +104,7 @@ function Reminder() {
     <Dialog title={L('Sustok minutei', 'Pause for a minute')}>
       <p>{L('Žaidi jau', 'You have been playing for')} <b>{clock(now.value - session.value.start)}</b>. {L('Rezultatas', 'Net result')}: <b>{signed(sessionNet.value)}</b>, {L('raundų', 'rounds')}: <b>{num(session.value.n)}</b>.</p>
       <div class="row">
-        <button class="btn dark" onClick={() => { endSession(); reminded.value = 0; location.href = home('limitai'); }}>{L('Baigti', 'Stop here')}</button>
+        <button class="btn dark" onClick={() => { reminded.value = 0; location.href = home('matematika'); }}>{L('Baigti', 'Stop here')}</button>
         <button class="btn" onClick={ok}>{L('Tęsti', 'Continue')}</button>
       </div>
     </Dialog>
@@ -116,7 +116,7 @@ function Foot() {
     <footer class="foot">
       <nav aria-label={L('Apie', 'About')}>
         <a href={home('tikrinti')}>{L('Tikrinti raundus', 'Verify rounds')}</a><a href={home('kaina')}>{L('Kiek tai kainuotų tikrais pinigais', 'What this would cost in real money')}</a>
-        <a href={home('limitai')}>{L('Limitai ir pertrauka', 'Limits and breaks')}</a><a href={home('profilis')}>{L('Profilis ir istorija', 'Profile and history')}</a>
+        <a href={home('matematika')}>{L('Tavo matematika', 'Your maths')}</a><a href={home('limitai')}>{L('Limitai ir pertrauka', 'Limits and breaks')}</a><a href={home('profilis')}>{L('Profilis ir istorija', 'Profile and history')}</a>
         <LangLink />
       </nav>
       <p>{GAP_TEXT()}. {TRUTH()} {HELP()}</p>

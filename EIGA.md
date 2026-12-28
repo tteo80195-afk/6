@@ -51,6 +51,13 @@ Atnaujinama po kiekvieno gabalo. Užduotys – šakos `uzduotys` faile `UZDUOTYS
 - K12: „Miško šventė“ su 4× lėtinimu – p95 16,8 ms trijuose matavimuose iš eilės (buvo 33 ms). Pirmi 2–3 kadrai po paspaudimo dar būna 33–67 ms.
 - K13: linija jungia tik gretimus laimėjusius langelius.
 
+### 12 užduotis ir 15:30 patikros punktai
+- `node tools/pokeris.mjs --lygybe`: žinomos rankos skaičiuojamos tiksliai (dviem prieš flopą – visos 1 712 304 lentos, 0,2 s). 200 atsitiktinių flopo ir turno situacijų sutapo su vadovo nepriklausomu vertintoju. Prieš flopą palyginta tik AA prieš KK su žinoma verte.
+- Treniruoklis: 240 situacijų, 5 rūšys × 3 lygiai, atsakymas paprastais žodžiais. Testas tikrina, kad kiekvienas atsakymas išplaukia iš parodytų skaičių.
+- „Pakartok šį sprendimą“ rankos atkūrime, „Silpnos vietos“ su savaitės 3 dažniausiomis klaidomis ir treniruoklio rezultatais.
+- „Tavo matematika“: vidurkis, sėkmė, nuostolis per valandą kiekviename kieme ir 1 000 žaidėjų animacija.
+- Kambariai: kreditų juose ir anksčiau nebuvo, dabar pervadinta į taškus. Testas su dviem atskirais profiliais: vienam tyčia pralaimėjus viską, abiejų balansas, istorija ir limitai nepasikeičia.
+
 ## Neveikia arba nebaigta
 - Komandų vardus greitai patikrinau paieškoje, sutapimų su tikrais klubais neradau, bet tai nėra išsami patikra.
 - Kambariai veikia tik paleidus serverį (`npm run kambariai`); be jo puslapis tai aiškiai parašo. Serveris niekur neskelbiamas, internete nebandytas.

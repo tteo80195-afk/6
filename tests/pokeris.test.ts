@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { compare, run } from '../src/core/poker/tool';
 import { apply, deal, options, settle, type Action } from '../src/core/poker/engine';
-import { evalCards } from '../src/core/poker/eval';
+import { evalCards, parseCard } from '../src/core/poker/eval';
+import { exactEquity, showdownEquity } from '../src/core/poker/equity';
+import { drill, levelOfDrill, seeded, type DrillType } from '../src/core/poker/drill';
+import { Rollout } from '../src/core/poker/rollout';
+import type { Played } from '../src/core/poker/review';
 import { FairStream, pick } from '../src/core/sg1';
 
 describe('Pokerio variklis', () => {
@@ -33,4 +37,24 @@ describe('Pokerio variklis', () => {
       if (s.stacks.reduce((a, b) => a + b) !== all || s.stacks.some((x) => x < 0)) throw new Error('suma ' + JSON.stringify(s));
     }
   }, 30000);
+});
+
+describe('treniruoklis ir pakartojimas', () => {
+  it('tiksli lygybė: AA prieš KK ir simetrija', () => {
+    const c = (s: string) => s.split(' ').map(parseCard), a = exactEquity([c('As Ah'), c('Kd Kc')]); expect(a.boards).toBe(1712304); expect(a.equity[0]).toBeCloseTo(0.8126, 4); expect(a.equity[0] + a.equity[1]).toBeCloseTo(1, 12);
+    expect(exactEquity([c('Ks Qs'), c('Ah Ad')], c('2s 7s Jd 3c')).equity[0]).toBeCloseTo(9 / 44, 12);
+  });
+  it('240 situacijų: visos atkuriamos, atsakymas išplaukia iš parodytų skaičių, atsakymai subalansuoti', () => {
+    const bank = JSON.parse(readFileSync('src/data/treniruoklis.json', 'utf8')) as [DrillType, 1 | 2 | 3, number[]][]; let n = 0;
+    for (const [t, l, seeds] of bank) { const best: Record<string, number> = {}; expect(new Set(seeds).size).toBe(seeds.length);
+      for (const s of seeds) { const d = drill(t, s)!; n++; expect(d, `${t} ${s}`).not.toBeNull(); expect(levelOfDrill(d)).toBe(l); best[d.best] = (best[d.best] ?? 0) + 1; const x = d.nums;
+        const yes = t === 'vieta' ? x.top <= x.wide : t === 'tesinys' ? x.eb > x.ec : t === 'trumpas' ? x.ev > 0 : x.eq > x.need; expect(['raise', 'call', 'bet', 'all'].includes(d.best)).toBe(yes);
+        if (t === 'sansai') { expect(x.eq).toBeCloseTo(showdownEquity([d.hero, d.villain!], d.board, seeded(1))[0], 12); expect(x.need).toBeCloseTo(x.call / (x.pot + 2 * x.call), 12); } }
+      expect(Object.values(best)).toEqual([8, 8]); }
+    expect(n).toBe(240);
+  });
+  it('pakartojimas: metimas visada 0, riešutai turi mokėti', () => {
+    const c = (s: string) => s.split(' ').map(parseCard), p = { n: 2, me: 0, start: [200, 200], button: 0, sb: 1, bb: 2, ante: 0, holes: [c('As Ks'), c('9d 8d')], board: c('Qs Js Ts 2d 3c'), moves: [[0, 'raiseTo', 6], [1, 'call'], [1, 'check'], [0, 'raiseTo', 8], [1, 'call'], [1, 'check'], [0, 'check'], [1, 'raiseTo', 20], [0, 'fold']] } as unknown as Played;
+    const r = new Rollout(p, 8, [null, 'tvarkingas'], seeded(5)); r.run(300); const e = r.result; expect(e.find((x) => x.alt.kind === 'fold')!.mean).toBe(0); expect(e.find((x) => x.alt.kind === 'call')!.mean).toBe(48); expect(e.find((x) => x.alt.kind === 'raiseTo')!.mean).toBeGreaterThanOrEqual(48);
+  });
 });

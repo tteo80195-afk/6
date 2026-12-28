@@ -13,3 +13,7 @@
 .home-note { margin-top: 20px; max-width: 70ch; }
 @media (max-width: 1180px) { .index { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 860px) { .hero { margin: -14px -14px 0; border-radius: 0; height: 270px; } .doors { padding: 0 2%; } .index { grid-template-columns: 1fr; gap: 8px; } .index a { min-height: 74px; } .index span { padding: 9px 12px; } }
+.mm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; } .mm div { display: grid; } .mm .num { font-size: clamp(30px, 5vw, 56px); line-height: 1.05; }
+.yardsum { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 22px 40px; } .yardsum h3 { font-size: 20px; } .yardsum p { margin-top: 6px; line-height: 1.45; } .yardsum h3 a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 10px; } .yardsum h3 { display: inline; }
+.yb { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; align-items: center; } .yb i { height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--c) var(--w), var(--well) 0); } .yb span { text-align: right; min-width: 138px; }
+@media (max-width: 560px) { .mm { grid-template-columns: 1fr; } .mm div { grid-template-columns: 1fr auto; align-items: baseline; } }

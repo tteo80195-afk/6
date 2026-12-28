@@ -9,13 +9,15 @@ import { STYLES, rangeOf, viesa } from '../core/poker/bots';
 import { equity } from '../core/poker/equity';
 import { CATS, bestFive, evalCards } from '../core/poker/eval';
 import { Felt, Mark, botName } from './Felt';
+import { Trainer } from './Trainer';
+import { Week, syncWeek } from './Week';
 import { HandLine, Replay, verdictOf } from './Review';
 import { LEVELS, LEVEL_HANDS, PAYS, STAKES, act, chips, hands, leave, leaving, levelOf, mine, myOptions, newHand, prizeOf, pump, room, sitCash, sitSng, table, topUp, view, waiting } from './room';
 
 const useUp = () => { const [up, set] = useState(innerWidth < 860); useEffect(() => { const f = () => set(innerWidth < 860); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); return up; };
 
 export function Stalas() {
-  useEffect(() => pump(), []);
+  useEffect(() => pump(), []); useEffect(() => syncWeek(), [hands.value[0]?.at]);
   return <>{room.value ? <Play /> : <Lobby />}<Info /></>;
 }
 
@@ -116,6 +118,8 @@ function Info() {
         <div class="scroll"><table class="hist"><thead><tr><th>{L('Ranka', 'Hand')}</th><th>{L('Pastaba', 'Note')}</th><th class="r">{L('Rezultatas', 'Result')}</th></tr></thead><tbody>{list.slice(0, 20).map((x) => <tr key={x.at} class={x === cur ? 'on' : ''}><td><button class="linkbtn" onClick={() => setOpen(x.id)}>{L('nr.', 'no.')} {x.id}</button></td><td>{x === cur ? L('atidaryta viršuje', 'open above') : <Lazy r={x} />}</td><td class={'r ' + (x.net > 0 ? 'good' : '')}>{x.mode === 'cash' ? signed(x.net) : (x.net > 0 ? '+' : x.net < 0 ? '−' : '') + chips(Math.abs(x.net), x)}</td></tr>)}</tbody></table></div>
         <p class="soft small prose">{L('Vertinimas apytikslis: varžovų diapazonas spėjamas iš jų veiksmų ir ankstesnių rankų, tikrų kortų analizė nenaudoja. Sėkmė vertinimo nekeičia.', 'The assessment is approximate: opponents’ ranges are guessed from their actions and earlier hands, and the real cards are not used. Luck does not change it.')}</p>
       </div>) }] : []),
+    { label: L('Treniruoklis', 'Trainer'), body: () => <Trainer /> },
+    { label: L('Silpnos vietos', 'Weak spots'), body: () => <Week /> },
     { label: L('Varžovai', 'Opponents'), body: () => (
       <div class="stack"><div class="botlist">{STYLES.map((s) => <div key={s.id}><Mark id={s.id} /><h3>{T(s.name)} <small>{L('botas', 'bot')}</small></h3><p>{T(s.about)}</p><p class="soft small">{L(`žaidžia ${s.target.vpip} % rankų, kelia ${s.target.pfr} %`, `plays ${s.target.vpip}% of hands, raises ${s.target.pfr}%`)}</p></div>)}</div>
         <p class="soft small prose">{L('Visi varžovai yra botai. Kiekvienas mato tik savo dvi kortas, lentą ir visų statymus – lygiai tiek pat, kiek tu.', 'All opponents are bots. Each sees only its own two cards, the board and everyone’s bets, exactly what you see.')}</p></div>) },

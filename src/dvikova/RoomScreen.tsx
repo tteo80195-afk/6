@@ -14,7 +14,7 @@ import { deadline, enter, fault, lock, quit, restart, resume, room, setup, statu
 const ERR: Record<string, () => string> = {
   serveris: () => L('Kambarių serveris nepasiekiamas. Jį paleidžia komanda „npm run kambariai“, tada puslapis atidaromas jos parodytu adresu.', 'The room server is not reachable. Start it with “npm run kambariai” and open the page at the address it prints.'),
   'vardas-uzimtas': () => L('Šiame kambaryje toks vardas jau yra. Pasirink kitą.', 'That name is already in this room. Pick another one.'), pilnas: () => L('Kambaryje jau yra du žaidėjai.', 'The room already has two players.'),
-  kodas: () => L('Kodas – nuo 4 iki 6 raidžių A–Z.', 'The code is 4 to 6 letters A–Z.'), vardas: () => L('Įvesk vardą.', 'Enter a name.'), 'per-daug': () => L('Vienas iš jūsų tiek žetonų neturi.', 'One of you does not have that many chips.'),
+  kodas: () => L('Kodas – nuo 4 iki 6 raidžių A–Z.', 'The code is 4 to 6 letters A–Z.'), vardas: () => L('Įvesk vardą.', 'Enter a name.'), 'per-daug': () => L('Vienas iš jūsų tiek taškų neturi.', 'One of you does not have that many points.'),
   'kitas-langas': () => L('Kambarys atidarytas kitame lange.', 'The room is open in another window.'), pasikeite: () => L('Varžovas ką tik pakeitė žaidimą ar statymą. Pažiūrėk ir užrakink iš naujo.', 'Your opponent just changed the game or stake. Check it and lock again.'), pakeistas: () => L('Skaičius neatitiko užrakto, raundas pralaimėtas.', 'The number did not match its lock, so the round is lost.'),
 };
 /** Naršyklė pati perskaičiuoja raundą iš atskleistų skaičių. */
@@ -36,7 +36,7 @@ function Door() {
         <button class="btn main wide" disabled={busy || !name.trim() || onBreak.value} onClick={() => go(newCode())}>{L('Sukurti kambarį', 'Create a room')}</button>
         <form class="row" onSubmit={(e) => { e.preventDefault(); go(code); }}><div class="inp" style="flex:1"><input aria-label={L('Kambario kodas', 'Room code')} placeholder={L('draugo kodas', 'your friend’s code')} value={code} maxLength={6} autocomplete="off" onInput={(e) => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, ''))} /></div><button class="btn" disabled={busy || code.length < 4 || !name.trim() || onBreak.value}>{L('Prisijungti', 'Join')}</button></form>
         {fault.value && <p role="alert"><b>{(ERR[fault.value] ?? (() => fault.value))()}</b></p>}
-        <p class="soft small">{L('Kambaryje žaidžiama atskirais žetonais: abu gaunate po 1 000, o išėjus jie dingsta. Tavo kreditų balansas nesikeičia ir kitam nieko perduoti negalima.', 'Rooms use separate chips: you both get 1,000 and they vanish when you leave. Your credit balance does not change and nothing can be passed to another person.')}</p>
+        <p class="soft small">{L('Kambaryje žaidžiama taškais, ne kreditais: abu gaunate po 1 000, o išėjus jie dingsta. Tyčia pralaimėjus varžovas nieko negauna, todėl kreditų taip perduoti neįmanoma.', 'Rooms use points, not credits: you both get 1,000 and they vanish when you leave. Losing on purpose gives your opponent nothing, so credits cannot be passed this way.')}</p>
       </div>
     </div>
   );
@@ -65,11 +65,11 @@ function Table() {
       <Ring g={g} run={run} foe={0} bot={false} foeName={foeN} route={route} pick={g === 'minos' && !locked && !show ? (t) => { setRun(null); setRoute((x) => (x.includes(t) ? x.filter((y) => y !== t) : x.length < ROUTE ? [...x, t] : x)); } : undefined}
         left={<span class="chips">{num(chips[0])}</span>} right={foe ? <span class="chips">{num(chips[1])}{!foe.on && <em> {L('dingo', 'gone')}</em>}</span> : null} />
       <div class="panel dock dv-dock">
-        {poor && foe ? <button class="btn main" disabled={show} onClick={restart}>{L('Abiem po 1 000 iš naujo', 'Reset both to 1,000')}</button> : <button class="btn main" disabled={no} onClick={go}>{L('Užrakinti', 'Lock in')} {v.stake} {L(plural(v.stake, 'žetoną', 'žetonus', 'žetonų'), 'chips')}</button>}
+        {poor && foe ? <button class="btn main" disabled={show} onClick={restart}>{L('Abiem po 1 000 iš naujo', 'Reset both to 1,000')}</button> : <button class="btn main" disabled={no} onClick={go}>{L('Užrakinti', 'Lock in')} {v.stake} {L(plural(v.stake, 'tašką', 'taškus', 'taškų'), 'points')}</button>}
       </div>
       <div class="panel dv-dock room-set">
         <div class="field"><span class="lab">{L('Žaidimas', 'Game')}</span><Seg value={v.game} disabled={!wait || show} onChange={(x: DuelId) => change(x, v.stake)} options={(Object.keys(DUEL_NAMES) as DuelId[]).map((d) => [d, T(DUEL_SHORT[d])] as const)} /></div>
-        <div class="field"><span class="lab">{L('Statymas', 'Stake')} <em>{L('kambario žetonai', 'room chips')}</em></span><Seg value={v.stake} disabled={!wait || show} onChange={(x) => change(v.game, x)} options={[...new Set([...steps, v.stake])].sort((a, b) => a - b).map((x) => [x, num(x)] as const)} /></div>
+        <div class="field"><span class="lab">{L('Statymas', 'Stake')} <em>{L('kambario taškai', 'room points')}</em></span><Seg value={v.stake} disabled={!wait || show} onChange={(x) => change(v.game, x)} options={[...new Set([...steps, v.stake])].sort((a, b) => a - b).map((x) => [x, num(x)] as const)} /></div>
       </div>
       {fault.value && <p class="note bad" role="alert">{(ERR[fault.value] ?? (() => L('Veiksmas nepriimtas.', 'That did not go through.')))()}</p>}
       <div class="panel under prose"><p>{L('Užrakindamas savo naršyklėje sukuri slaptą skaičių, o varžovas mato tik jo maišą. Užrakinus abiem, skaičiai atskleidžiami ir iš jų kartu apskaičiuojama baigtis. Neatskleidęs per 10 sekundžių pralaimi, todėl išjungti langą blogai besiklostant neverta.', 'Locking in creates a secret number in your browser and your opponent sees only its hash. Once both have locked, the numbers are revealed and the outcome is calculated from both. Whoever does not reveal within 10 seconds loses, so closing the window does not help.')}</p><p class="soft">{L('Namų dalies nėra. Žetonai galioja tik šiame kambaryje.', 'There is no house share. Chips are valid only in this room.')}</p></div>

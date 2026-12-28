@@ -61,10 +61,18 @@
 - **Žodžiai crash žaidime:** vadovas siūlė „Atsiimti“, užsakovas – „sustok“. Laikausi užsakovo: „Sustoti“, „Sustabdyti pusę“. Kituose žaidimuose – „Atsiimti“.
 
 ## Dvikova
-- **Kambariuose su žmonėmis – atskiri žetonai.** Abu gauna po 1 000, žetonai dingsta išėjus, balanso nekeičia. Priežastis: žaidžiant tikrais kreditais jie pereitų iš žmogaus žmogui, o kreditų siųsti kitam negalima.
+- **Kambariuose su žmonėmis – taškai, ne kreditai.** Abu gauna po 1 000, taškai dingsta išėjus, balanso nekeičia. Priežastis: žaidžiant tikrais kreditais jie pereitų iš žmogaus žmogui, o kreditų siųsti kitam negalima.
 - Raundas prasideda tik abiem užrakinus. Užrakinama būtent tai, ką žaidėjas matė (raundas, žaidimas, statymas), todėl varžovas negali paskutinę akimirką pakeisti statymo.
 - Žaidžiant prieš botus visi slapti skaičiai sukuriami žaidėjo naršyklėje. Tai parašyta ekrane: čia tai patikrina programą, o ne apsaugo nuo kito žmogaus.
 - Minų lenktynėse boto maršrutas traukiamas iš bendros sėklos, todėl negali priklausyti nuo žaidėjo pasirinkto.
 - Botai pavadinti metalais, jų ženklas – cheminis simbolis: aišku, kad tai ne žmonės.
 - 4 vietų turnyro prizai – 65/35 %, kaip 8 vietų (užduotyje nenurodyta).
 - Serveriui pridėta viena priklausomybė `ws`, prieinamumo patikrai – `axe-core` (tik kūrimui).
+## Pokerio treniruoklis
+- Treniruoklio atsakymai suskaičiuoti, ne surašyti ranka. Prielaidos paprastos ir parodytos ekrane: varžovas meta, kai nepataikė, o vėliau daugiau nestatoma. „Trumpo steko“ atsakymo dažniai – apytiksliai, ne tikslios pusiausvyros lentelės. „Rankos ir vietos“ ribos – tos pačios kaip rankų analizėje.
+- Kiekviename lygyje teisingų „taip“ ir „ne“ po lygiai, kad atsakymo nebūtų galima atspėti iš dažnio.
+- „Pakartok šį sprendimą“ rodo vidurkį iš iki 6 000 kartojimų ir paklaidą. Jei skirtumas mažesnis už paklaidą, taip ir parašoma.
+- Banko dydis analizėje dabar be tos varžovo statymo dalies, kurios žaidėjas neturi iš ko atsakyti (ji vis tiek grįžta varžovui).
+## „Tavo matematika“
+- Pokeris į bendrą vidurkį neįtraukiamas: ten nėra namų dalies, lemia sprendimai.
+- 1 000 žaidėjų raundai traukiami iš iki 60 000 tikrų raundų imties, o jos vidurkis pakoreguotas iki tikslaus RTP. Laimėjusiųjų skaičius kiekvieną kartą šiek tiek skiriasi.

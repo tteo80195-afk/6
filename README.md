@@ -1,15 +1,51 @@
 # Septyni kiemai
 
-Septyni kazino principo žaidimų puslapiai **tik su nemokamais žaidimo kreditais**. Kreditai neturi jokios piniginės vertės: jų negalima nusipirkti, išsiimti ar iškeisti. 18+.
+Septyni kazino principo žaidimų puslapiai lietuvių ir anglų kalbomis, **tik su nemokamais žaidimo kreditais**. 18+.
+
+> **Tikrų pinigų čia nėra ir be licencijos nebus.** Lošimams iš pinigų Lietuvoje reikia licencijos, o šis projektas jos neturi ir jos nesiekia. Todėl kode nėra nei įnešimų, nei išėmimų, nei kriptovaliutų, nei prizų, nei jiems paliktos vietos. Kreditai neturi piniginės vertės, jų negalima nusipirkti, parduoti ar perduoti kitam žmogui.
+
+## Kaip paleisti
+
+Reikia Node.js 22 ar naujesnės versijos.
 
 ```bash
 npm install
-npm run dev        # kūrimui
+npm run dev        # kūrimui: atidaryk parodytą adresą
 npm run build      # statiniai failai aplanke dist/
-npm test           # vienetų testai
-npm run e2e        # žaidimų eiga tikroje naršyklėje (serverį paleidžia pats)
-npm run kambariai  # „Dvikovos“ kambariai dviem: http://localhost:8787
-npm run sim        # 10 mln. raundų simuliacijos kiekvienam nustatymui → src/data/rtp.json
+npm run preview    # surinktas variantas: http://localhost:4173
 ```
 
-`dist/` veikia iš bet kurio statinio serverio arba tiesiog atidarius `dist/index.html`. Vieno raundo patikra: `node tools/raundas.mjs --pagalba`. Planas – `PLANAS.md`, eiga – `EIGA.md`, sprendimai – `SPRENDIMAI.md`.
+`dist/` veikia iš bet kurio statinio serverio arba tiesiog atidarius `dist/index.html` iš disko. Duomenys lieka naršyklėje, niekur nesiunčiami. Serverio reikia tik kambariams dviem:
+
+```bash
+npm run kambariai  # http://localhost:8787, kiemas „Dvikova“ → „Kambarys“
+```
+
+Kambariuose žaidžiama taškais, ne kreditais. Taip tyčia pralaimint kreditų perduoti neįmanoma.
+
+## Kas viduje
+
+| Kiemas | Kas jame |
+|---|---|
+| Blyksnis | crash, dice, mines, plinko, limbo, hi-lo, keno, ratas |
+| Ąžuolo stalas | Texas Hold’em prieš 6 stilių botus, rankų analizė, sprendimo pakartojimas, 240 situacijų treniruoklis |
+| Skrynios | 12 skrynių su matomais šansais, skrynių dvikovos |
+| Būgnai | 6 automatai su skirtingomis mechanikomis |
+| Aksomas | blackjack, ruletė, bakara su patarėju |
+| Išgalvota lyga | išgalvotos komandos ir gyvai simuliuojamos rungtynės |
+| Dvikova | dvikovos, lenktynės ir turnyrai prieš botus, kambarys dviem |
+
+Bendri puslapiai: „Tikrinti raundus“, „Tavo matematika“ (kiek nulėmė vidurkis, o kiek sėkmė), „Kiek tai kainuotų tikrais pinigais“, limitai ir pertrauka.
+
+## Kaip patikrinti
+
+```bash
+npm test                                 # vienetų testai
+npm run e2e                              # žaidimų eiga tikroje naršyklėje
+npm run sim                              # po 10 mln. raundų kiekvienam nustatymui → src/data/rtp.json
+node tools/raundas.mjs --pagalba         # vieno raundo perskaičiavimas
+node tools/pokeris.mjs --lygybe '{"holes":[["As","Ah"],["Kd","Kc"]],"board":[]}'
+node tools/treniruoklis.mjs --rodyti     # visos treniruoklio situacijos su skaičiais
+```
+
+Planas – `PLANAS.md`, eiga ir žinomi trūkumai – `EIGA.md`, sprendimai – `SPRENDIMAI.md`.

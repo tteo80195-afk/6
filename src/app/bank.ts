@@ -46,9 +46,17 @@ export const balance = persisted<number>('balance', START_BALANCE);
 
 export interface GameStat { n: number; wagered: number; returned: number; best: number }
 export const stats = persisted<Record<string, GameStat>>('stats', {});
-interface Session { start: number; last: number; from: number; added: number; n: number; wagered: number; returned: number; curve: number[] }
-const newSession = (): Session => ({ start: Date.now(), last: Date.now(), from: balance.value, added: 0, n: 0, wagered: 0, returned: 0, curve: [0] });
+/** Vieno kiemo sąskaita: raundai, statymai, rezultatas, teorinis nuostolis ir žaidimo laikas. */
+export interface Tab { n: number; w: number; net: number; exp: number; ms: number }
+interface Session { by: Record<string, Tab>; start: number; last: number; from: number; added: number; n: number; wagered: number; returned: number; curve: number[] }
+const newSession = (): Session => ({ by: {}, start: Date.now(), last: Date.now(), from: balance.value, added: 0, n: 0, wagered: 0, returned: 0, curve: [0] });
 export const session = persisted<Session>('session', newSession());
+/** Tos pačios sąskaitos nuo pat pradžių. */
+export const ledger = persisted<Record<string, Tab>>('mat', {});
+const YARD_OF = (g: string) => g === 'pokeris' || g === 'turnyras' ? 'stalas' : g.startsWith('dv-') ? 'dvikova' : g.startsWith('skryni') ? 'skrynios' : g === 'automatas' ? 'bugnai' : g === 'rungtynes' ? 'lyga' : ['blackjack', 'rulete', 'bakara'].includes(g) ? 'aksomas' : 'blyksnis';
+const USUAL: Record<string, number> = { blackjack: 0.99594, rulete: 36 / 37, bakara: 0.989, skrynia: 0.96, 'skryniu-dvikova': 0.96, automatas: 0.96, rungtynes: 0.95 };
+const theory = (g: string) => (YARD_OF(g) === 'stalas' || YARD_OF(g) === 'dvikova' ? 1 : USUAL[g] ?? 0.99);
+const bump = (t: Record<string, Tab>, y: string, d: Partial<Tab>) => { const a = t[y] ?? { n: 0, w: 0, net: 0, exp: 0, ms: 0 }; return { ...t, [y]: { n: a.n + (d.n ?? 0), w: a.w + (d.w ?? 0), net: a.net + (d.net ?? 0), exp: a.exp + (d.exp ?? 0), ms: a.ms + (d.ms ?? 0) } }; };
 export const endSession = () => { session.value = newSession(); };
 if (Date.now() - session.value.last > 30 * 60_000) session.value = newSession();
 /** Kiek kreditų jau įdėta į dar nebaigtą pokerio ranką (kituose žaidimuose statymas nurašomas iškart). */
@@ -58,6 +66,7 @@ export const sessionNet = computed(() => session.value.returned - session.value.
 export interface Rec {
   id: number; game: string; at: number; bet: number; payout: number; text: Text;
   seed?: SeedRef; p?: unknown;
+  /** Teorinė grąža šiam raundui; istorijoje nesaugoma. */ th?: number;
 }
 export const history = persisted<Rec[]>('history', []);
 const nextId = () => (history.value[0]?.id ?? 0) + 1;
@@ -101,7 +110,7 @@ export function takeBreak(ms: number) {
   limits.value = { ...limits.value, breakUntil: Math.max(limits.value.breakUntil, Date.now() + ms) };
 }
 
-let lastTick = Date.now();
+let lastTick = Date.now(), lastRound = 0; // laikas skaičiuojamas tik žaidžiant: minutę po paskutinio raundo
 export const remindAt = signal(0);
 if (typeof window !== 'undefined') setInterval(() => {
   const t = Date.now(), d = Math.min(t - lastTick, 5000);
@@ -109,7 +118,9 @@ if (typeof window !== 'undefined') setInterval(() => {
   rollDay();
   if (document.visibilityState === 'visible' && !onBreak.value) {
     limits.value = { ...limits.value, dayMs: limits.value.dayMs + d };
-    session.value = { ...session.value, last: t };
+    const y = document.documentElement.dataset.yard, play = !!y && y !== 'index' && t - lastRound < 60_000;
+    session.value = { ...session.value, last: t, ...(play ? { by: bump(session.value.by, y, { ms: d }) } : {}) };
+    if (play) ledger.value = bump(ledger.value, y, { ms: d });
   }
 }, 1000);
 
@@ -176,14 +187,15 @@ export function giveBack(amount: number) {
   });
 }
 /** Užbaigia raundą: išmoka, statistika, istorija. */
-export function settle(r: Omit<Rec, 'id' | 'at'>, count = true, credit = true) {
-  const payout = r.payout;
+export function settle({ th, ...r }: Omit<Rec, 'id' | 'at'>, count = true, credit = true) {
+  const payout = r.payout, y = YARD_OF(r.game), d = { n: 1, w: r.bet, net: payout - r.bet, exp: r.bet * (1 - (th ?? theory(r.game))) }; lastRound = Date.now();
   batch(() => {
     if (credit) balance.value += payout;
     const s = session.value;
     const net = s.returned + payout - s.wagered;
     const curve = s.curve.length >= 240 ? [...s.curve.filter((_, i) => i % 2 === 0), net] : [...s.curve, net];
-    session.value = { ...s, returned: s.returned + payout, n: s.n + 1, last: Date.now(), curve };
+    ledger.value = bump(ledger.value, y, d);
+    session.value = { ...s, by: bump(s.by, y, d), returned: s.returned + payout, n: s.n + 1, last: Date.now(), curve };
     limits.value = { ...limits.value, dayLoss: limits.value.dayLoss - payout };
     if (count) {
       const g = stats.value[r.game] ?? { n: 0, wagered: 0, returned: 0, best: 0 };
@@ -241,7 +253,7 @@ export function resolve<P, O>(def: GameDef<P, O>, p: P, bet: number, show = 8000
   const { ref, stream } = draw();
   const o = def.play(stream, p), mult = def.mult(p, o), payout = def.pay ? def.pay(p, o) : pay(bet, mult);
   const key = ref.hash.slice(0, 8) + ref.nonce;
-  pending.value = { ...pending.value, [key]: { game: def.id, bet, payout, text: def.show(p, o), seed: ref, p, due: Date.now() + show } };
+  pending.value = { ...pending.value, [key]: { game: def.id, bet, payout, text: def.show(p, o), seed: ref, p, th: def.rtp(p), due: Date.now() + show } };
   return { o, mult, payout, net: payout - bet, finish: () => claim(key) };
 }
 

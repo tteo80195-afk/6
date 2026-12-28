@@ -7,6 +7,7 @@ import { Icon } from '../ui/bits';
 import { CATS, evalCards } from '../core/poker/eval';
 import { steps, trueEquity, verdict, review, type Decision } from '../core/poker/review';
 import { Felt } from './Felt';
+import { Retry } from './Retry';
 import { chips, type HandRec } from './room';
 
 const cache = new Map<string, Decision[]>();
@@ -37,6 +38,7 @@ export function Replay({ r, up }: { r: HandRec; up: boolean }) {
         </div>
         <p class="soft small">{L('Procentai – tikra tikimybė laimėti, matant visų kortas.', 'Percentages show the true chance to win with all cards visible.')}</p>
         <ol class="decs">{dec.map((x) => <li key={x.index}><button class={'dec ' + x.level} aria-current={x.index === i || undefined} onClick={() => { setOn(false); setK(x.index); }}>{T(x.text)}{x.loss > 0 && <b>−{num(x.loss / r.bb, 1)} bb</b>}</button></li>)}</ol>
+        {i < last && r.moves[i][0] === r.me ? <Retry key={r.at + '-' + i} r={r} k={i} /> : dec.length > 0 && <p class="soft small">{L('Paspausk sprendimą – galėsi jį pakartoti kitaip ir palyginti.', 'Tap a decision to replay it differently and compare.')}</p>}
       </div>
     </div>
   );

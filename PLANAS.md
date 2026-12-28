@@ -23,3 +23,12 @@ Septyni kiemai, viena kreditų piniginė, vienas sąžiningumo variklis. Tik nem
 - [x] Išvaizdos ratas per visus 7 (390x844 ir 1440x900)
 - [x] Greitaveika: paketų dydis, kadrų dažnis, pirmas užkrovimas
 - [x] Prieinamumas: klaviatūra, sumažintas judesys, kontrastas
+## 5. Kuo skiriamės nuo geriausių
+- [x] Pokerio treniruoklis (240 situacijų), sprendimo pakartojimas, silpnų vietų sąrašas
+- [x] „Tavo matematika“ ir 1 000 žaidėjų po mėnesio
+- [x] Kambariai dviem: kreditų perduoti neįmanoma
+- [x] README su paleidimu ir pinigų riba
+- [ ] Savarankiškas tikrintojas viename faile
+- [ ] Veikia be interneto, puslapio kodas iki 60 KB
+- [ ] Pirmos 10 sekundžių: viena eilutė kiekviename žaidime
+- [ ] Pojūtis: po vieną svarbiausią momentą kiekviename kieme, 60 kadrų/s
