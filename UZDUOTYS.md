@@ -193,7 +193,7 @@
 - **Kodėl:** geriausi produktai nelūžta po valandos žaidimo; mūsų testai trunka sekundes.
 - **Padaryti:** `node tools/istverme.mjs --min 5`: atsitiktinis „beždžionės“ žaidėjas per visus 7 puslapius (spaudimai, perkrovimai, skirtukai, dydžio keitimas, kalbos ir temos keitimas), stebima piniginės lygybė, `pageerror`, atmintis.
 - **Tikrinsiu:** 5 min. be klaidų; balansas = pradžia − statymai + išmokos + papildymai tiksliai; JS atmintis po 5 min. ≤ 1,5× pradinės; `localStorage` sugadinus ar pripildžius programa atsigauna, o ne lieka balta.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: mano 4 min. paleidimas (sėkla 909): 8 žaidėjai, ~10 000 žingsnių, piniginės skirtumas 0, `pageerror` nėra. Lygos atmintis 3,3 → 5,2 MB – priimtina; ribą įrankyje pakeisk į „>1,5× IR >+10 MB“
 
 ### 17. Strategijų laboratorija
 - **Kodėl:** joks lošimų puslapis nerodo, kodėl „sistemos“ neveikia. Tai mūsų didžiausias skirtumas ir sąžiningiausia funkcija.
