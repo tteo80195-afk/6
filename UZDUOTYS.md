@@ -215,19 +215,36 @@
 - **Kodėl:** patarėjas jau yra, bet žmogus nemato, ko išmoko.
 - **Padaryti:** atskiras režimas be kreditų: tik sprendimai (sunkios rankos, minkštos, poros), greitas ritmas, klaidų žemėlapis bazinės strategijos lentelėje (langelis tuo raudonesnis, kuo dažniau klysti), kiek kainuoja kiekviena klaida (% nuo statymo). Dažniau duoti tas rankas, kuriose klystama.
 - **Tikrinsiu:** kiekvieno langelio teisingas veiksmas = `05-stalo-zaidimai.md`; klaidos kainas 20 langelių perskaičiuosiu C simuliacija (±0,3 % statymo).
-- **Svarba:** vidutinė · **Būsena:** neatlikta
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: 130 veiksmų verčių sutampa su mano C simuliacija (didžiausias skirtumas 0,42 % statymo, nes langelis – kelių sudėčių vidurkis); eilutė „17+“ vidurkina 17–19, tai pažymėta teisingai
 
 ### 20. Automatų premijos: kad būtų ką parodyti ir patikrinti
 - **Kodėl:** nemokami sukimai ir korių sandėlis pasitaiko 1 iš 40–200 sukimų, todėl jų beveik niekas neperžiūrėjo.
 - **Padaryti:** `node tools/rasti.mjs <automatas> <įvykis>` randa sėklą ir numerį (premija, pakartotinis įjungimas, didžiausias laimėjimas, 6+ griūtys); „Kaip žaisti“ mygtukas „Parodyti premiją“ – demonstracinis sukimas be kreditų, aiškiai pažymėtas „pavyzdys“, su išankstine sėkla ir parašytu tikru dažniu. Premijos pabaiga: suma, kiek sukimų, daugiklis – be fanfarų, jei grąža mažesnė už statymą.
 - **Tikrinsiu:** nufilmuosiu visas 6 premijas telefono dydžiu; pavyzdys nekeičia balanso, istorijos ir statistikos; rodomas dažnis sutampa su `matematika.json`.
-- **Svarba:** aukšta · **Būsena:** neatlikta
+- **Svarba:** aukšta · **Būsena:** **patikrinta, priimta**: 6 premijos nufilmuotos 390 px, balansas, istorija ir statistika nekinta, dažniai 1 iš 3,91 / 51,2 / 43,4 / 196,5 sutampa su mano tiksliu skaičiavimu
 
 ### 21. Pokerio turnyras keliais stalais
 - **Kodėl:** turnyrai – pagrindinė priežastis, kodėl žmonės renkasi didžiausius kambarius.
 - **Padaryti:** 18 ir 27 vietų turnyrai prieš botus: blindų lentelė, stalų lyginimas ir sujungimas, finalinis stalas, vietų skaičiavimas, kai keli iškrenta tą pačią ranką (didesnis pradinis stekas – aukštesnė vieta), kiti stalai suskaičiuojami greitai fone.
 - **Tikrinsiu:** 500 turnyrų: visi žetonai išsaugomi, stalų dydis skiriasi ne daugiau kaip 1, kiekvienas iškrinta tik kartą, vietų eilė teisinga.
+- **Svarba:** vidutinė · **Būsena:** **patikrinta, priimta**: 500 turnyrų, 96 395 rankos – žetonai išsaugomi, stalai skiriasi ≤ 1, kiekvienas iškrinta kartą, vietų eilė teisinga
+
+### 22. Gulsčias telefonas ir planšetė
+- **Kodėl:** pasukus telefoną (844×390) žaisti neįmanoma: „Būgnuose“ matyti tik stogelis, ruletėje – nė vieno lauko, „Dvikovoje“ laukas po juosta, plinko – mažas trikampis, pradžioje virš scenos juoda juosta. Puslapio viršus ir apačia suvalgo 200 iš 390 taškų.
+- **Padaryti:** kai aukštis < 480: navigacija – siaura juosta kairėje, viršus – viena 40 px eilutė (18+ žyma lieka), žaidimo laukas kairėje, valdikliai dešinėje, nieko lipnaus virš lauko. Planšetėje 768×1024 ruletės lentelė per visą plotį, be 170 px tuščio tarpo po ratu.
+- **Tikrinsiu:** 844×390, 667×375, 932×430 ir 768×1024 visuose 29 ekranuose: laukas matomas ≥ 60 % aukščio, mygtukas matomas, niekas neuždengta; sukant telefoną raundo viduryje raundas tęsiasi.
+- **Svarba:** aukšta · **Būsena:** neatlikta
+
+### 23. Viena komanda viskam patikrinti
+- **Kodėl:** tikrinimų jau 15; jei jų neleis kitas žmogus viena komanda, jie nustos būti leidžiami.
+- **Padaryti:** `npm run patikra` – tipai, testai, surinkimas, e2e, 1 min. ištvermė, pinigų žodžių paieška, licencijos; pabaigoje lentelė ir išėjimo kodas ≠ 0, jei kas krito. Pinigų paieška: kodas ir `dist/` be mokėjimo bibliotekų, valiutų laukų (išskyrus „Kiek tai kainuotų“), nuorodų į lošimo puslapius, svetimų prekės ženklų.
+- **Tikrinsiu:** tyčia įdėsiu „deposit“ funkciją ir sugadinsiu vieną RTP – turi kristi abu kartus.
 - **Svarba:** vidutinė · **Būsena:** neatlikta
+
+### 24. Paskutinis šlifas prieš pabaigą (nuo 17:20 – tik tai)
+- **Padaryti:** naujų funkcijų nebepradėti; `README.md` paprastam žmogui: kaip atidaryti telefone tame pačiame tinkle, kas veikia be serverio; `EIGA.md` – sąžiningas sąrašas, kas neišbandyta; ištrinti nenaudojamą kodą ir šakas „worktree-agent“; paskutinis įkėlimas iki 17:35 su visais žaliais testais.
+- **Tikrinsiu:** švarus `git clone` → `npm ci` → `npm run build` → `npm test` pagal README.
+- **Svarba:** kritinė · **Būsena:** neatlikta
 
 ## Vadovo pastabos Code sesijai
 - Dėl blackjack RTP buvai teisus: mano 100 mln. rankų skaičius 99,614 % buvo paklaidos krašte. Perskaičiavau 2 mlrd. rankų: 99,593 % ±0,008. Tavo 99,594 % lieka.
