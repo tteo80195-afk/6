@@ -80,6 +80,7 @@
   .stage > .bj { padding: 8px 10px 6px; gap: 4px; } .bj-side { gap: 2px; } .bj .card { --cw: 58px !important; } .hands:has(> :nth-child(3)) .card { --cw: 46px !important; } .bj .verdict { font-size: 20px; min-height: 24px; } .bj .sum b { font-size: 22px; } .bj .sum { font-size: 14px; }
   .bj-side:has(> .fan) { grid-template-columns: auto auto; align-items: center; gap: 2px 12px; } .hands:has(> :nth-child(2)) .bj-side { grid-template-columns: auto; } .bj-side .sum { flex-direction: column; align-items: flex-start; gap: 0; } .hands:has(> :nth-child(2)) .sum { flex-direction: row; }
   .first .acts { grid-template-columns: 1fr 1fr !important; gap: 6px; } .first .acts .btn { min-height: 48px; font-size: 15px; padding: 0 4px; line-height: 1.1; }
+  .hands > .bj-side .sum:has(.chip) { display: grid; grid-template-columns: auto auto; gap: 0 14px; justify-items: start; } .hands > .bj-side .sum .chip { grid-column: 2; grid-row: 1 / span 3; }
   .bjt .bj .bj-side { width: auto; grid-template-columns: auto auto; } .bjt .bj .bj-side .fan { grid-column: 1; }
   .bjt .bj .verdict { min-height: 44px; font-size: 19px; } .bjt .verdict small { font-size: 14px; } .bjt .bj .card { --cw: 62px !important; }
   main:has(> .rl) { --kol: 176px; } .rl ~ .dock .chippick, .bac ~ .dock .chippick { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; gap: 2px; } .chippick .chip { --s: 40px !important; } .chippick button { padding: 3px; }
