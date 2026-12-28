@@ -189,6 +189,7 @@
   - **K28. EN laboratorijoje automatai lietuviškai** („Pajūrio gintaras“, „Požeminė kalvė“).
   - **K29. Skrynių dvikova 360×740 ir žemiau:** lipni juosta uždengia pusę radinių juostų – matyti tik gilės viršus. Žaidimo eiga turi matytis visa.
   - **K30. EN „Velvet“ 360 px:** skirtukas „Baccarat“ nukirstas dešinėje.
+  - **K31. Šriftų licencijos.** Visi 9 šriftai – OFL, ji reikalauja kartu platinti autorių teisių ir licencijos tekstą. `dist/` jo nėra. `build` turi surinkti `dist/licencijos.txt` iš `node_modules/*/LICENSE` (šriftai, preact) ir nuoroda „Licencijos“ apačioje.
 - **Tikrinsiu:** `elementFromPoint` kiekvieno lauko centre 390×664 ir 360×640; pokerio testas 10 kartų iš eilės; meniu vardai 1100, 1280, 1366 px vienoje eilutėje.
 - **Svarba:** kritinė · **Būsena:** neatlikta
 
