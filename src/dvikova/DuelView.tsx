@@ -10,7 +10,7 @@ import { reduced, sleep } from '../ui/canvas';
 import { BOMBS, DUEL_DEFS, ROUTE, TILES, power, type CardsO, type CoinO, type DiceO, type DuelId, type DuelO, type MinesO } from '../core/games/dvikovos';
 import { DICE_STEPS, oddsAt } from './odds';
 import { BotTag, Chance, Die, Locks, Moon, Say, Sign, Sun, nameOf } from './parts';
-import { last, note, playDuel, someBots } from './state';
+import { last, note, playDuel, redo, someBots } from './state';
 
 /** Tempas: paskutinis lemiamas veiksmas laukia ilgiau, pakartotiniai ridenimai ir jau aiški pabaiga eina greičiau. */
 const pace = (g: DuelId, o: DuelO, k: number, quick: boolean): number => {
@@ -117,7 +117,7 @@ export function DuelView({ g }: { g: DuelId }) {
         {g === 'minos' && <button class="btn" disabled={busy} onClick={() => { setRun(null); setRes(null); sfx.tap(); setRoute(randomRoute()); }}>{L('Atsitiktinis maršrutas', 'Random route')}</button>}
         <MainBtn disabled={busy} onClick={() => void go()}>{run?.over ? L('Kitas varžovas', 'Next opponent') : L('Pradėti dvikovą', 'Start the duel')}</MainBtn>
       </div>
-      <Locks who={[-1, foe]} round={run ? last.value : null} shown={!!run?.over} />
+      <Locks who={[-1, foe]} round={run ? last.value : null} shown={!!run?.over} redo={redo.value} />
       <RtpStrip def={def as any} p={{}} cfg="dviese" />
       <GameInfo def={def as any} how={<><p>{T(HOW[g]())}</p><p>{L('Namų dalies nėra. Tavo ir varžovo galimybės vienodos, todėl ilgainiui nei laimi, nei pralaimi: skirtumas yra tik sėkmė.', 'There is no house edge. You and your opponent have equal chances, so over time you neither win nor lose: any difference is luck.')}</p><p class="soft small">{L('Klavišas: tarpas – kita dvikova.', 'Key: Space starts the next duel.')}</p></>} />
     </>

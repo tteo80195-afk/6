@@ -7,7 +7,7 @@ import { reduced, sleep } from '../ui/canvas';
 import { UNIT } from '../core/units';
 import { katilas, type PotO } from '../core/games/dvikovos';
 import { BotTag, Locks, Say, Sign, nameOf } from './parts';
-import { last, note, playDuel, someBots } from './state';
+import { last, note, playDuel, redo, someBots } from './state';
 
 export const HUES = ['#f5b301', '#fff4d9', '#b4552d', '#5f8f86', '#8a7a4a', '#d98c5f', '#3f6d8c', '#a9b7a0'];
 interface Guest { who: number; x: number }
@@ -38,10 +38,10 @@ export function PotView() {
             <g class="needle" style={`transform:rotate(${turn * 360}deg);transition-duration:${busy && turn && !reduced() && !settings.value.fast ? 2.6 : 0}s`}><path d="M100 2 92 26h16z" /></g></svg>
           <div class="hub"><span>{L('Katile', 'In the pot')}</span><b>{crs(all)}</b></div>
         </div>
-        <ol class="shares">{stakes.map((x, i) => <li key={i} class={(i ? '' : 'me') + (win === i ? ' won' : win >= 0 ? ' lost' : '')} style={`--h:${HUES[i]}`}><Sign i={who[i]} small /><span class="nm">{nameOf(who[i])} <BotTag i={who[i]} /></span><span>{crs(x)}</span><b>{pct(x / all, 1)}</b></li>)}</ol>
+        <ol class="shares">{stakes.map((x, i) => <li key={i} class={(i ? '' : 'me') + (win === i ? ' won' : win >= 0 ? ' lost' : '')} style={`--h:${HUES[i]}`}><Sign i={who[i]} small /><span class="nm">{nameOf(who[i])}</span><BotTag i={who[i]} /><span class="put">{crs(x)}</span><b>{pct(x / all, 1)}</b></li>)}</ol>
       </div>
       <div class="panel dock dv-dock"><BetInput label={L('Tavo įnašas', 'Your stake')} disabled={!!run} /><MainBtn disabled={busy} cool={!run?.over} onClick={() => void go()}>{run?.over ? L('Naujas katilas', 'New pot') : L('Mesti į katilą', 'Throw it in')}</MainBtn></div>
-      <Locks who={who} round={run ? last.value : null} shown={!!run?.over} />
+      <Locks who={who} round={run ? last.value : null} shown={!!run?.over} redo={redo.value} />
       <RtpStrip def={katilas} p={{ stakes: [1] }} />
       <GameInfo def={katilas} how={<><p>{L('Kiekvienas įmeta, kiek nori. Traukiamas vienas bilietas; katilas atitenka tam, kieno dalyje jis yra. Botų įnašus matai prieš statydamas.', 'Everyone throws in as much as they like. One ticket is drawn and the pot goes to the player whose share it falls in. You see the bots’ stakes before you bet.')}</p><p>{L('Didesnis įnašas duoda didesnę galimybę, bet ne pelną: vidutiniškai atgauni lygiai tiek, kiek įmetei.', 'A bigger stake gives a bigger chance but no profit: on average you get back exactly what you put in.')}</p></>} />
     </>
