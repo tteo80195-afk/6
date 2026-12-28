@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS, WORDS, known, type Step } from '../src/core/poker/pamokos';
-import { BB, BOT, BOTS, HANDS, LESSON_RULES, ME, START, botMove, cardsOf, chance, finish, hit, newLive, outsOf, ownUsed, priceOf, stateOf, suits, validLive, type Live } from '../src/core/poker/mokykla';
+import { BB, BOT, BOTS, HANDS, LESSON_RULES, ME, START, botMove, cardsOf, chance, finish, hit, newLive, outsOf, needOf, ownUsed, priceOf, ruleChance, stateOf, suits, validLive, type Live } from '../src/core/poker/mokykla';
 import { evalCards, parseCard } from '../src/core/poker/eval';
 import { apply, deal, options, settle } from '../src/core/poker/engine';
 import { equity, exactEquity, pctOf } from '../src/core/poker/equity';
@@ -42,7 +42,8 @@ const PROOF: Record<string, () => number> = {
   '7e': () => { const o = outsOf(row(get('7e'), 0), row(get('7e'), 1)); expect(o.length).toBe(4); says('7e', (hit(4, 47, 2) * 100).toFixed(1)); return near([4, 16, 40], hit(4, 47, 2)); },
   '8a': () => ['150', '200', '250'].indexOf(String(100 + 50 + 50)),
   '8c': () => near([25, 33, 50], priceOf({ toCall: 100, pot: 200 })),
-  '8d': () => draw('8d', 20, 180), '8e': () => draw('8e', 100, 200),
+  '8d': () => draw('8d', 20, 180), '8e': () => { says('8e', pc((need(100, 200) * 2) / 3)); return draw('8e', 100, 200) || +(0.18 >= (need(100, 200) * 2) / 3); },
+  '8f': () => { const n = need(300, 900); says('8f', pc(n)); says('8f', pc((n * 2) / 3)); expect(outsOf(row(get('8f'), 0), row(get('8f'), 1), 5).length).toBe(9); return 0.18 >= (n * 2) / 3 ? 1 : 0; },
   '9a': () => { says('9a', pc(need(100, 500))); return need(100, 500) > 0.1 ? 1 : 0; },
   '9b': () => { const [me, bot, b] = [0, 1, 2].map((i) => row(get('9b'), i)), x = exactEquity([me, bot], b); expect(x.boards).toBe(44); says('9b', pc(x.equity[0])); return ['2', '5', '8'].indexOf(String(Math.round(x.win[0] * 44))); },
   '9c': () => (options(flop()).toCall === 0 ? 1 : 0),
@@ -119,6 +120,23 @@ describe('Pokerio mokykla: rankos', () => {
   });
 });
 
+describe('Pokerio mokykla: 8 pamokos taisyklė', () => {
+  it('du trečdaliai kainos, kol abu turi žetonų; visa kaina, kai kas nors pastatė viską', () => {
+    const a = { toCall: 300, pot: 900, later: true, street: 2 }, b = { ...a, toCall: 600, pot: 1200 };
+    expect(needOf(a, 9)).toBeCloseTo(1 / 6, 9); expect(ruleChance(a, 9)).toBe(0.18); expect(needOf(b, 9)).toBeCloseTo(2 / 9, 9);
+    expect(needOf({ ...a, later: false }, 9)).toBe(0.25); expect(needOf(a, 0)).toBe(0.25); expect(ruleChance({ street: 1, later: false }, 9)).toBe(0.36); expect(ruleChance({ street: 1, later: true }, 9)).toBe(0.18);
+  });
+  it('mokinio sprendimas laukiant kortos sutampa su sakiniu po rankos', () => {
+    let n = 0;
+    for (let seed = 1; seed < 30; seed++) for (const l of [7, 8]) {
+      let x = newLive(l, seed); for (let g = 0; g < 30 && !stateOf(x).hand.over; g++) { const h = stateOf(x).hand, o = options(h); x = { ...x, moves: [...x.moves, h.toAct === ME ? [o.toCall ? 'call' : 'check', 0] : botMove(x)] }; }
+      const e = finish(x); if (!/trūko vienos kortos/.test(e.coach[0])) continue; n++;
+      const worth = /buvo verta/.test(e.coach[0]), m = e.mine.filter((d) => d.toCall && e.coach[0].includes(`${d.toCall} iš ${d.pot + d.toCall}`))[0], board = e.cards.board.slice(0, [0, 3, 4, 5][m.street]);
+      const o = outsOf(e.cards.me, board).length, chanceNow = (o * (m.street === 1 && !m.later ? 4 : 2)) / 100, price = (m.toCall / (m.pot + m.toCall)) * (m.later ? 2 / 3 : 1); expect(worth).toBe(chanceNow >= price);
+    }
+    expect(n).toBeGreaterThan(10);
+  }, 30_000);
+});
 describe('Pokerio mokykla: pradžios ir pabaigos testai', () => {
   const T = data as unknown as { a: Spot[]; b: Spot[] }, all = [...T.a, ...T.b];
   it('po 10 situacijų tomis pačiomis temomis, skirtingos kortos, panašus sunkumas', () => {

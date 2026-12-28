@@ -7,7 +7,7 @@ import { finishLesson, progress, setAt } from './progress';
 import { StepView } from './Steps';
 import { Hands } from './Hands';
 import { Compare, Exam, exams, taken } from './Exam';
-import { Proof } from './Proof';
+import { Lead, Proof } from './Proof';
 
 const N = LESSONS.length;
 export function Mokykla({ sub }: { sub: string[] }) {
@@ -28,6 +28,7 @@ function List() {
         <a class="btn main wide" href={next < 0 ? url('stalas') : '#/' + (next + 1)}>{next < 0 ? L('Eiti prie stalo', 'Go to the table') : started >= 0 ? L(`Tęsti ${next + 1} pamoką`, `Continue lesson ${next + 1}`) : L(`Pradėti ${next + 1} pamoką`, `Start lesson ${next + 1}`)}</a>
         <p class="small soft">{L('Rankose naudojami mokyklos žetonai, ne kreditai. Tavo balanso, istorijos ir statistikos jie nekeičia.', 'The hands use school chips, not credits. Your balance, history and statistics stay as they are.')}</p>
       </div></header>
+      <Lead />
       <Tests done={done} />
       <ol class="mk-list">{LESSONS.map((x, i) => <li key={i}><a class="panel" href={'#/' + (i + 1)}><b class="mk-no" aria-hidden="true">{i + 1}</b><span><strong>{T(x.name)}</strong><small>{T(x.about)}</small></span><em class={p.done[i] && !p.at[i] ? 'good' : ''}>{p.at[i] ? L('Pradėta', 'Started') : p.done[i] ? L('Baigta', 'Finished') : ''}</em></a></li>)}</ol>
       <p class="soft small">{L('Pamokas gali atversti bet kuria tvarka ir kartoti, kiek nori. Atsakymai suskaičiuoti tuo pačiu varikliu, kuris veikia prie Ąžuolo stalo.', 'Open the lessons in any order and repeat them as often as you like. The answers are calculated by the same engine that runs the Oak Table.')}</p>
