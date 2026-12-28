@@ -11,14 +11,28 @@ import { load } from './bundle.mjs';
 
 /** Iš šriftų paketų lieka tik lotyniškos raidės (lietuviškos yra latin-ext): kitų raštų puslapiuose nėra. */
 const fonts = { name: 'fonts', enforce: 'pre', transform: (c, id) => (id.includes('@fontsource') && id.endsWith('.css') ? c.replace(/@font-face\s*{[^}]*}/g, (b) => (/-latin(-ext)?-/.test(b) ? b : '')) : null) };
+/** Iš simuliacijų santraukos puslapiams reikia tik šių laukų. */
+const slim = { name: 'slim', enforce: 'pre', transform: (c, id) => (id.endsWith('data/rtp.json') ? JSON.stringify(JSON.parse(c), (k, v) => (['theory', 'max', 'sd'].includes(k) ? undefined : v)) : null) };
 rmSync('dist', { recursive: true, force: true });
-const classic = { name: 'classic', enforce: 'post', transformIndexHtml: (h) => h.replace(/<script type="module" crossorigin/g, '<script defer').replace(/<link rel="stylesheet" crossorigin/g, '<link rel="stylesheet"') };
+/** Jei puslapis nepasileido ar sulūžo, vietoj balto lapo – kelias atgal. Atkūrimas palieka kreditus, limitus, statistiką, kalbą. */
+const RESCUE = `<script>function gelbek(a){a.innerHTML='<div style="font:17px/1.5 system-ui;max-width:36em;margin:6vh auto;padding:0 20px"><h1>Puslapis sugedo</h1><p>Pirma perkrauk. Jei nepadeda, atkurk: nebaigti raundai ir istorija bus ištrinti, o kreditai, limitai ir statistika liks.</p><p lang="en">This page broke. Reload first. If that does not help, repair it: unfinished rounds and the history will be erased; credits, limits and statistics stay.</p><p><button class="btn dark" style="padding:12px 18px">Perkrauti / Reload</button> <button class="btn" id="r2" style="padding:12px 18px">Atkurti / Repair</button></p></div>';var b=a.querySelectorAll('button');b[0].onclick=function(){location.reload()};b[1].onclick=function(){Object.keys(localStorage).forEach(function(k){if(k.indexOf('sk:')===0&&['limits','balance','papildyta','stats','mat','profile','settings','lang'].indexOf(k.slice(3))<0)localStorage.removeItem(k)});location.reload()}}addEventListener('load',function(){setTimeout(function(){var a=document.getElementById('app');if(a.hasAttribute('data-laukia'))gelbek(a)},1500)})</script>`;
+/** Prieš viską: tema be blyksnio, o nutrauktas puslapių perėjimas (naršyklė jį atmeta, kai spaudžiama greitai) nelaikomas klaida. */
+const EARLY = `<style>@view-transition{navigation:auto}</style><script>addEventListener('unhandledrejection',function(e){if(/^Transition was/.test(e.reason&&e.reason.message))e.preventDefault()});try{if(JSON.parse(localStorage['sk:settings']).theme==='night'&&/^(index|blyksnis|bugnai|lyga)$/.test(document.documentElement.dataset.yard))document.documentElement.dataset.theme='night'}catch(e){}</script>`;
+const classic = { name: 'classic', enforce: 'post', transformIndexHtml: (h) => h.replace(/<script type="module" crossorigin/g, '<script defer').replace(/<link rel="stylesheet" crossorigin/g, '<link rel="stylesheet"').replace('</head>', EARLY + '</head>').replace('</body>', RESCUE + '</body>') };
 const t0 = Date.now();
 await Promise.all(PAGES.filter((p) => existsSync(p + '.html')).map((p, i) => build({
-  configFile: false, base: './', logLevel: 'warn', plugins: [preact(), fonts, classic], publicDir: i ? false : 'public',
+  configFile: false, base: './', logLevel: 'warn', plugins: [preact(), fonts, slim, classic], publicDir: i ? false : 'public',
   build: { target: 'es2022', outDir: 'dist', emptyOutDir: false, cssCodeSplit: false, chunkSizeWarningLimit: 900, modulePreload: false, assetsInlineLimit: 0,
     rollupOptions: { input: p + '.html', output: { format: 'iife', entryFileNames: `assets/${p}-[hash].js`, assetFileNames: 'assets/[name]-[hash][extname]' } } },
 })));
+/** Stiliai įdedami į patį HTML, o viršus ir „18+“ eilutė nupiešiami dar prieš programą: pirmas vaizdas – vos atėjus puslapiui, be papildomų užklausų. */
+const { YARDS } = await load('src/app/yards.ts');
+for (const p of PAGES) {
+  let h = readFileSync(`dist/${p}.html`, 'utf8'); const y = YARDS.find((x) => x.id === p), css = h.match(/<link rel="stylesheet" href="\.\/(assets\/[^"]+)">/); if (!css) throw new Error('nėra stiliaus: ' + p);
+  const text = readFileSync('dist/' + css[1], 'utf8').replace(/url\((["']?)(?!data:|#)(?:\.\/)?/g, 'url($1./assets/'); rmSync('dist/' + css[1]);
+  const top = `<header><div class="top"><div class="top-in"><span class="brand"><b>7</b><span><strong>${y ? y.name[0] : 'Septyni kiemai'}</strong>${y ? '<small>Septyni kiemai</small>' : ''}</span></span></div></div><p class="tagbar only-m">18+ · žaidimo kreditai be piniginės vertės</p><div class="strip"><div class="strip-in"><span class="tag">18+ · žaidimo kreditai be piniginės vertės</span></div></div></header>`;
+  h = h.replace(css[0], () => `<style>${text}</style>`).replace('<div id="app"></div>', () => `<div id="app" data-laukia>${top}</div>`); writeFileSync(`dist/${p}.html`, h);
+}
 // Simuliacijos gija – atskiras failas, kurį „Tikrinti“ puslapis įkelia tik paspaudus „Simuliuoti“
 const sim = await esbuild({ entryPoints: ['src/app/simworker.ts'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022' });
 writeFileSync('dist/assets/simuliacija.js', 'window.simuliacija=' + JSON.stringify(sim.outputFiles[0].text));

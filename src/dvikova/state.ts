@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { play, type Played, type SeedRef } from '../app/bank';
-import { persisted } from '../app/store';
+import { each, persisted } from '../app/store';
 import type { GameDef, Text } from '../core/game';
 import { FairStream, commit, randomHex } from '../core/sg1';
 import { jointSeed } from '../core/games/dvikovos';
@@ -15,7 +15,7 @@ interface Next { code: string; nonce: number; s: string[] }
 const fresh = (): string[] => Array.from({ length: 16 }, () => randomHex(32));
 export const next = persisted<Next>('dvkitas', { code: Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join(''), nonce: 1, s: fresh() });
 export interface Opened { hash: string; code: string; nonce: number; s: string[] }
-export const opened = persisted<Opened[]>('dvslapti', []);
+export const opened = persisted<Opened[]>('dvslapti', [], each(() => true));
 export const last = signal<Opened | null>(null);
 /** Raundas su `n` dalyvių. Sėkla atskleidžiama iškart po starto, kitam raundui paruošiami nauji skaičiai. */
 export function playDuel<P, O>(def: GameDef<P, O>, p: P, bet: number, n: number, gap: number, show: number): Played<O> | null {
@@ -28,7 +28,7 @@ export function playDuel<P, O>(def: GameDef<P, O>, p: P, bet: number, n: number,
 
 /* ---------- Lentelė: tik čia iš tikrųjų sužaistos dvikovos ---------- */
 export interface Row { n: number; w: number; cups: number; net: number }
-export const board = persisted<Record<string, Row>>('dvlentele', {});
+export const board = persisted<Record<string, Row>>('dvlentele', {}, each(() => true));
 /** who: −1 – žaidėjas, kitaip boto numeris. */
 export function note(list: { who: number; n?: number; w?: number; cups?: number; net?: number }[]) {
   const b = { ...board.value };

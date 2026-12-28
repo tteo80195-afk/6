@@ -1,5 +1,5 @@
 import { batch, computed, signal } from '@preact/signals';
-import { persisted, syncAll } from './store';
+import { persisted, each, syncAll } from './store';
 import { FairStream, cleanClient, commit, randomHex } from '../core/sg1';
 import type { GameDef, Text } from '../core/game';
 import { UNIT, payout as pay } from '../core/units';
@@ -12,7 +12,7 @@ function freshSeeds(): SeedState {
   const server = randomHex(32), next = randomHex(32);
   return { server, hash: commit(server), next, nextHash: commit(next), client: randomHex(8), nonce: 0, from: 0, revealed: [] };
 }
-export const seeds = persisted<SeedState>('seeds', freshSeeds());
+export const seeds = persisted<SeedState>('seeds', freshSeeds(), (s) => commit(s.server) === s.hash && commit(s.next) === s.nextHash && Number.isSafeInteger(s.nonce) && s.nonce >= 0 && s.client !== '');
 
 /** Atskleidžia dabartinę serverio sėklą ir pereina prie kitos, kurios maiša buvo parodyta iš anksto. */
 export function rotateSeeds(client?: string): boolean {
@@ -42,17 +42,19 @@ export function streamOf(ref: SeedRef) {
 /* ============ Piniginė, sesija, statistika ============ */
 export const START_BALANCE = 10_000 * UNIT;
 export const REFILL_BELOW = 1_000 * UNIT;
-export const balance = persisted<number>('balance', START_BALANCE);
+export const balance = persisted<number>('balance', START_BALANCE, (b) => Number.isSafeInteger(b) && b >= 0);
+/** Kiek kreditų iš viso papildyta nemokamai: su ja balansas visada susiskaičiuoja iki vieneto. */
+export const refilled = persisted<number>('papildyta', 0);
 
 export interface GameStat { n: number; wagered: number; returned: number; best: number }
-export const stats = persisted<Record<string, GameStat>>('stats', {});
+export const stats = persisted<Record<string, GameStat>>('stats', {}, each((x) => x.n >= 0 && x.wagered >= 0 && x.returned >= 0));
 /** Vieno kiemo sąskaita: raundai, statymai, rezultatas, teorinis nuostolis ir žaidimo laikas. */
 export interface Tab { n: number; w: number; net: number; exp: number; ms: number }
 interface Session { by: Record<string, Tab>; start: number; last: number; from: number; added: number; n: number; wagered: number; returned: number; curve: number[] }
 const newSession = (): Session => ({ by: {}, start: Date.now(), last: Date.now(), from: balance.value, added: 0, n: 0, wagered: 0, returned: 0, curve: [0] });
-export const session = persisted<Session>('session', newSession());
+export const session = persisted<Session>('session', newSession(), (s) => each((x) => x.n >= 0)(s.by));
 /** Tos pačios sąskaitos nuo pat pradžių. */
-export const ledger = persisted<Record<string, Tab>>('mat', {});
+export const ledger = persisted<Record<string, Tab>>('mat', {}, each((x) => x.n >= 0));
 const YARD_OF = (g: string) => g === 'pokeris' || g === 'turnyras' ? 'stalas' : g.startsWith('dv-') ? 'dvikova' : g.startsWith('skryni') ? 'skrynios' : g === 'automatas' ? 'bugnai' : g === 'rungtynes' ? 'lyga' : ['blackjack', 'rulete', 'bakara'].includes(g) ? 'aksomas' : 'blyksnis';
 const USUAL: Record<string, number> = { blackjack: 0.99594, rulete: 36 / 37, bakara: 0.989, skrynia: 0.96, 'skryniu-dvikova': 0.96, automatas: 0.96, rungtynes: 0.95 };
 const theory = (g: string) => (YARD_OF(g) === 'stalas' || YARD_OF(g) === 'dvikova' ? 1 : USUAL[g] ?? 0.99);
@@ -68,7 +70,7 @@ export interface Rec {
   seed?: SeedRef; p?: unknown;
   /** Teorinė grąža šiam raundui; istorijoje nesaugoma. */ th?: number;
 }
-export const history = persisted<Rec[]>('history', []);
+export const history = persisted<Rec[]>('history', [], each((x) => x.id > 0 && x.text && x.game));
 const nextId = () => (history.value[0]?.id ?? 0) + 1;
 
 /* ============ Limitai ir pertrauka ============ */
@@ -219,7 +221,8 @@ export function tableRound(r: Omit<Rec, 'id' | 'at'>) {
   });
 }
 export function refill() {
-  if (balance.value >= REFILL_BELOW) return;
+  syncAll(); if (balance.value >= REFILL_BELOW) return;
+  refilled.value += START_BALANCE - balance.value;
   session.value = { ...session.value, added: session.value.added + START_BALANCE - balance.value };
   balance.value = START_BALANCE;
 }
@@ -233,7 +236,7 @@ export const firstSeen = persisted<Record<string, 1>>('pirmas', {});
  * Įrašas šalinamas prieš išmokant, todėl du skirtukai to paties raundo dukart neišmokės.
  */
 type Pend = Omit<Rec, 'id' | 'at'> & { due: number };
-const pending = persisted<Record<string, Pend>>('pending', {});
+const pending = persisted<Record<string, Pend>>('pending', {}, each((x) => x.game && x.text && x.bet >= 0 && x.payout >= 0 && x.due));
 function claim(key: string) {
   syncAll();
   const r = pending.value[key];
@@ -261,7 +264,7 @@ export function resolve<P, O>(def: GameDef<P, O>, p: P, bet: number, show = 8000
 }
 
 /** Pradėti, bet nebaigti raundai (minos, hi-lo, blackjack…), išliekantys perkrovus puslapį. */
-export const active = persisted<Record<string, any>>('active', {});
+export const active = persisted<Record<string, any>>('active', {}, each((x) => x.ref?.hash || x.buyin));
 export function setActive(game: string, v: unknown | null) {
   if (v === null) { const { [game]: _, ...rest } = active.value; active.value = rest; }
   else active.value = { ...active.value, [game]: v };

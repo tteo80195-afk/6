@@ -4,7 +4,8 @@ import '@fontsource-variable/big-shoulders-stencil/wght.css';
 import '@fontsource-variable/hanken-grotesk/wght.css';
 import '../ui/style.css';
 import { signal, effect, computed } from '@preact/signals';
-import { render, type ComponentType } from 'preact';
+import { Component, render, type ComponentChildren, type ComponentType } from 'preact';
+import { storageFull } from './store';
 import { useState } from 'preact/hooks';
 import { L, T, clock, cr, lang, num, signed } from './i18n';
 import { REFILL_BELOW, balance, limits, now, onBreak, profile, refill, session, sessionNet, settings, toast, toasts } from './bank';
@@ -12,7 +13,8 @@ import { Dialog, Icon } from '../ui/bits';
 import { YARDS, home, url, yard } from './yards';
 
 export const route = signal<string[]>([]);
-const read = () => { route.value = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); };
+const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+const read = () => { route.value = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decode); };
 read();
 addEventListener('hashchange', () => { read(); scrollTo(0, 0); });
 
@@ -129,6 +131,15 @@ function Foot() {
 }
 
 type Page = ComponentType<{ sub: string[] }>;
+/** Jei puslapio dalis sugenda (dažniausiai dėl sugadintų duomenų), lieka viršus ir aiškus kelias atgal, o ne baltas ekranas. */
+class Safe extends Component<{ children: ComponentChildren }, { bad: boolean }> {
+  state = { bad: false };
+  static getDerivedStateFromError() { return { bad: true }; }
+  componentDidCatch(e: unknown) { console.warn('Puslapio klaida:', e); }
+  render() {
+    return this.state.bad ? <section class="panel broken" role="alert" ref={(e) => { if (e) (window as any).gelbek(e); }} /> : this.props.children;
+  }
+}
 /** Kiekvienas iš 8 HTML puslapių paleidžiamas čia: vartai, juosta, piniginė ir limitai visur vienodi. */
 export function mount(id: string, View: Page) {
   const y = yard(id); offline();
@@ -144,7 +155,8 @@ export function mount(id: string, View: Page) {
       <Top id={id} />
       <main>
         {onBreak.value && y && <div class="panel onbreak"><b>{L('Pertrauka.', 'On a break.')}</b> {L('Statymai grįš po', 'Betting returns in')} {clock(limits.value.breakUntil - now.value)}.</div>}
-        <View sub={route.value} />
+        {storageFull.value && <div class="panel onbreak" role="status">{L('Naršyklės saugykla pilna arba uždrausta: žaisti galima, bet uždarius puslapį naujausi pokyčiai dings.', 'Browser storage is full or blocked: you can play, but the latest changes will be lost when you close the page.')}</div>}
+        <Safe><View sub={route.value} /></Safe>
       </main>
       <Foot />
       {showWallet.value && <WalletDialog />}
@@ -152,5 +164,5 @@ export function mount(id: string, View: Page) {
       <div class="toasts" role="status">{toasts.value.map((t) => <div key={t.id} class={'toast ' + t.kind}>{t.text}</div>)}</div>
     </>
   );
-  render(<App />, document.getElementById('app')!);
+  const el = document.getElementById('app')!; el.textContent = ''; el.removeAttribute('data-laukia'); render(<App />, el);
 }

@@ -1,5 +1,5 @@
 import { L, T, num, plural } from '../app/i18n';
-import { persisted } from '../app/store';
+import { each, persisted } from '../app/store';
 import type { Text } from '../core/game';
 import type { Leak } from '../core/poker/review';
 import { DRILLS, type DrillType } from '../core/poker/drill';
@@ -9,7 +9,7 @@ import { openTrainer, scoreOf } from './Trainer';
 
 interface Day { at: number; n: number; d: number; m: [code: Leak, bb: number][] }
 /** Lengvas savaitės žurnalas: tik klaidų rūšys ir kaina, be kortų. */
-const week = persisted<Day[]>('pokersav', []);
+const week = persisted<Day[]>('pokersav', [], each(() => true));
 const WEEK = 7 * 864e5; let timer = 0;
 /** Naujos rankos išanalizuojamos po vieną laisvu metu. */
 export function syncWeek() {

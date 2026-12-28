@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import { L, cr, T, num } from '../app/i18n';
-import { persisted, syncAll } from '../app/store';
+import { each, persisted, syncAll } from '../app/store';
 import { begin, seeds, settle, toast } from '../app/bank';
 import { sfx } from '../app/audio';
 import { FairStream, commit, randomHex } from '../core/sg1';
@@ -13,8 +13,8 @@ export interface Leg { no: number; pick: string }
 export interface Bet { id: number; at: number; stake: number; odds: number; p: number; legs: Leg[]; /** Rungtynių aprašai, kad kuponas liktų ir joms pasibaigus. */ m: Match[]; end?: { how: 'won' | 'lost' | 'cash'; payout: number; at: number } }
 type Row = [w: number, d: number, l: number, f: number, a: number];
 interface Store { no: number; list: Match[]; past: Match[]; table: Record<Sport, Record<number, Row>> }
-const store = persisted<Store>('lyga', { no: 0, list: [], past: [], table: { f: {}, k: {}, t: {} } });
-export const bets = persisted<Bet[]>('lygos-spejimai', []);
+const store = persisted<Store>('lyga', { no: 0, list: [], past: [], table: { f: {}, k: {}, t: {} } }, (s) => each((m) => m.hash && m.s)([...s.list, ...s.past]));
+export const bets = persisted<Bet[]>('lygos-spejimai', [], each((b) => b.id && b.legs && b.m));
 export const GAP = 22_000;
 const ORDER: Sport[] = ['f', 'k', 'f', 't'], STEP: Record<Sport, number> = { f: 1000, k: 560, t: 640 };
 
@@ -80,7 +80,7 @@ function close(b: Bet, how: 'won' | 'lost' | 'cash', pay: number) {
   if (pay > b.stake) sfx.win(pay / b.stake); return true;
 }
 export function cashOut(b: Bet) { tick(); const v = cashOf(b); if (chance(b.legs) >= 1) return check(); if (v > 0 && close(b, 'cash', v)) toast(L(`Atsiimta ${cr(v)}`, `Cashed out ${cr(v)}`)); }
-function check() { for (const b of bets.value) if (!b.end) { const p = chance(b.legs, (m) => stepAt(m)); if (p <= 1e-12) close(b, 'lost', 0); else if (p === 1) close(b, 'won', payout(b.stake, b.odds)); } }
+function check() { if (document.hidden) return; for (const b of bets.value) if (!b.end) { const p = chance(b.legs, (m) => stepAt(m)); if (p <= 1e-12) close(b, 'lost', 0); else if (p === 1) close(b, 'won', payout(b.stake, b.odds)); } }
 
 /** Trumpas spėjimo pavadinimas kuponui. */
 export function label(m: Match, pick: string): readonly [string, string] {
@@ -91,8 +91,9 @@ export function label(m: Match, pick: string): readonly [string, string] {
 export const title = (m: Match) => `${TEAMS[m.s][m.h].name} – ${TEAMS[m.s][m.a].name}`;
 export const league = (m: Match) => T(LEAGUE[m.s]);
 
+let awake = false; document.addEventListener('visibilitychange', () => { awake = !document.hidden; }); // kuponus įskaito tik matomas skirtukas: du vienu metu galėtų užrašyti vienas kito statistiką
 export function tick() {
   const t = Date.now(); archive(t); schedule(t); const n: Record<number, number> = {}; let diff = false; for (const m of store.value.list) { n[m.no] = stepAt(m, t); if (n[m.no] !== steps.value[m.no]) diff = true; }
-  if (diff || Object.keys(n).length !== Object.keys(steps.value).length) { steps.value = n; check(); } const s = Math.floor(t / 1000); if (s !== seconds.value) seconds.value = s;
+  if (diff || awake || Object.keys(n).length !== Object.keys(steps.value).length) { steps.value = n; awake = false; check(); } const s = Math.floor(t / 1000); if (s !== seconds.value) seconds.value = s;
 }
 tick(); setInterval(tick, 100);

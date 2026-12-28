@@ -17,7 +17,7 @@ export function Reel({ c, spin, done, up, lit, quiet }: { c: Chest; spin: Spin |
   const tiles = useMemo(() => { const t = filler(c, target + 9); if (spin) t[target] = spin.item; return t; }, [spin?.id, c.id]);
   useEffect(() => {
     const el = belt.current!, tile = () => { const f = el.firstElementChild as HTMLElement; return up ? f.offsetHeight : f.offsetWidth; };
-    const at = (k: number) => { const s = tile(), w = up ? box.current!.clientHeight : box.current!.clientWidth, x = w / 2 - s * (k + 0.5); el.style.transform = up ? `translate3d(0,${x}px,0)` : `translate3d(${x}px,0,0)`; };
+    const at = (k: number) => { if (!box.current) return; const s = tile(), w = up ? box.current!.clientHeight : box.current!.clientWidth, x = w / 2 - s * (k + 0.5); el.style.transform = up ? `translate3d(0,${x}px,0)` : `translate3d(${x}px,0,0)`; };
     if (!spin) { at(target); const f = () => at(target); addEventListener('resize', f); return () => removeEventListener('resize', f); }
     const from = up ? 1.5 : 4, ms = fast ? 220 : spin.ms, t0 = performance.now(); let raf = 0, last = from, over = false;
     const end = () => { if (over) return; over = true; cancelAnimationFrame(raf); at(target); cb.current?.(); };

@@ -1,6 +1,6 @@
 import { batch, computed, signal } from '@preact/signals';
 import { active, balance, inPot, closeRound, drawStream, fromTable, setActive, settings, stopReason, streamOf, tableRound, take, toast, toTable, type SeedRef } from '../app/bank';
-import { persisted, syncAll } from '../app/store';
+import { each, persisted, syncAll } from '../app/store';
 import { L, crs } from '../app/i18n';
 import { sfx } from '../app/audio';
 import { UNIT } from '../core/units';
@@ -16,8 +16,8 @@ export interface Room { mode: 'cash' | 'sng'; seats: Seat[]; me: number; button:
 interface Live { ref: SeedRef; start: number[]; button: number; sb: number; bb: number; moves: Move[] }
 export interface HandRec extends Played { id: number; at: number; ref: SeedRef; bots: (string | null)[]; mode: 'cash' | 'sng'; net: number; win: number[]; shown: number[] }
 
-export const room = persisted<Room | null>('poker', null);
-export const hands = persisted<HandRec[]>('pokerhist', []);
+export const room = persisted<Room | null>('poker', null, (r) => !r || (Array.isArray(r.seats) && Array.isArray(r.seen) && r.bb > 0 && r.seats.every((s) => s?.stack >= 0) && !!r.seats[r.me]));
+export const hands = persisted<HandRec[]>('pokerhist', [], each((x) => x.ref && x.moves && x.holes));
 export const mine = persisted<Tally>('pokerstat', tally());
 export const table = persisted('pokertable', { odds: false, auto: true });
 

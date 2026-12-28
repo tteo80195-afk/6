@@ -10,7 +10,7 @@ import { home } from '../app/yards';
 import { sfx } from '../app/audio';
 import rtpData from '../data/rtp.json';
 
-export type Row = { theory: number; sim: number; se: number; sd: number; hit: number; max: number; rounds: number };
+export type Row = { sim: number; se: number; hit: number; rounds: number };
 export const SIM = rtpData as unknown as Record<string, Record<string, Row>>;
 
 export function Seg<V extends string | number>(p: { value: V; options: readonly (readonly [V, ComponentChildren])[]; onChange: (v: V) => void; disabled?: boolean; label?: string }) {
@@ -93,7 +93,7 @@ export function Verify({ game }: { game: string }) {
 
 /** Telefone nuslinkus žemyn lenta gali būti nematoma: jei matoma mažiau nei pusė, švelniai parodoma. */
 function showStage() {
-  const el = document.querySelector<HTMLElement>('.table .stage'); if (!el || innerWidth > 860) return; const r = el.getBoundingClientRect(), top = 100, bottom = innerHeight - 82;
+  const el = document.querySelector<HTMLElement>('.table .stage, main .cab, main .ring, main .opening, main .pot'); if (!el || innerWidth > 860) return; const r = el.getBoundingClientRect(), top = 100, bottom = innerHeight - 82;
   if (Math.min(r.bottom, bottom) - Math.max(r.top, top) < Math.min(r.height, bottom - top) / 2) scrollTo({ top: scrollY + r.top - top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 /** Pagrindinis mygtukas. Kol nepraėjo tempo laikas, paspaudimai ignoruojami, o juostelė rodo likusį laiką. */
@@ -187,7 +187,7 @@ export function useAuto(round: () => Promise<number | null>) {
       setLeft(n);
       const wait = readyAt.value - Date.now(); // tempo riba galioja ir automatiniam žaidimui
       if (wait > 0) await new Promise((r) => setTimeout(r, wait + 5));
-      if (!run.current) break;
+      if (!run.current || document.hidden) break; // kol žaidėjas nežiūri, automatiškai nestatoma
       const r = await fn.current();
       if (r === null) break;
       net += r; n--;

@@ -3,7 +3,7 @@ import type { Text } from '../core/game';
 import { UNIT } from '../core/units';
 
 export type Lang = 'lt' | 'en';
-export const lang = persisted<Lang>('lang', 'lt');
+export const lang = persisted<Lang>('lang', 'lt', (l) => l === 'lt' || l === 'en');
 
 /** Tekstas dabartine kalba: vertimai laikomi šalia vietos, kurioje naudojami. */
 export const L = (lt: string, en: string) => (lang.value === 'lt' ? lt : en);
